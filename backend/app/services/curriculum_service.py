@@ -1,0 +1,181 @@
+import sqlite3
+from typing import Optional
+from fastapi import HTTPException
+from app.repositories.base_repo import BaseRepository
+from app.schemas.curriculum import (
+    LessonCreate, LessonUpdate, SubjectCreate, SubjectUpdate, TopicCreate, TopicUpdate
+)
+
+
+class CurriculumService:
+    # --- PHÂN MÔN STEM (stem_subjects) ---
+    @staticmethod
+    def list_subjects() -> list[dict]:
+        return BaseRepository.fetch_all(
+            """
+            SELECT s.*,
+                   (SELECT COUNT(*) FROM topics t WHERE t.subject_id = s.subject_id) AS topic_count,
+                   (SELECT COUNT(*) FROM lessons l JOIN topics t ON l.topic_id = t.topic_id
+                    WHERE t.subject_id = s.subject_id) AS lesson_count
+            FROM stem_subjects s
+            ORDER BY s.subject_id ASC
+            """
+        )
+
+    @staticmethod
+    def create_subject(payload: SubjectCreate, actor: dict) -> dict:
+        try:
+            res = BaseRepository.execute(
+                "INSERT INTO stem_subjects (code, name, description, accent_color) VALUES (?, ?, ?, ?)",
+                (payload.code, payload.name.strip(), payload.description, payload.accent_color),
+            )
+        except sqlite3.IntegrityError:
+            raise HTTPException(status_code=409, detail="Mã hoặc tên phân môn STEM đã tồn tại.")
+        BaseRepository.log_audit(actor["user_id"], "CREATE_SUBJECT", "stem_subjects", res["lastrowid"], f"Tạo phân môn {payload.code}")
+        return BaseRepository.fetch_one("SELECT * FROM stem_subjects WHERE subject_id = ?", (res["lastrowid"],))
+
+    @staticmethod
+    def update_subject(subject_id: int, payload: SubjectUpdate, actor: dict) -> dict:
+        exists = BaseRepository.fetch_one("SELECT subject_id FROM stem_subjects WHERE subject_id = ?", (subject_id,))
+        if not exists:
+            raise HTTPException(status_code=404, detail="Không tìm thấy phân môn STEM.")
+        try:
+            BaseRepository.execute(
+                "UPDATE stem_subjects SET name = ?, description = ?, accent_color = ? WHERE subject_id = ?",
+                (payload.name.strip(), payload.description, payload.accent_color, subject_id),
+            )
+        except sqlite3.IntegrityError:
+            raise HTTPException(status_code=409, detail="Tên phân môn bị trùng lặp.")
+        BaseRepository.log_audit(actor["user_id"], "UPDATE_SUBJECT", "stem_subjects", subject_id, f"Cập nhật phân môn #{subject_id}")
+        return BaseRepository.fetch_one("SELECT * FROM stem_subjects WHERE subject_id = ?", (subject_id,))
+
+    # --- CHỦ ĐỀ HỌC TẬP (topics) ---
+    @staticmethod
+    def list_topics(subject_id: Optional[int] = None, grade_level: Optional[int] = None) -> list[dict]:
+        sql = """
+            SELECT t.*, s.code AS subject_code, s.name AS subject_name, s.accent_color
+            FROM topics t
+            JOIN stem_subjects s ON s.subject_id = t.subject_id
+            WHERE 1=1
+        """
+        params: list = []
+        if subject_id:
+            sql += " AND t.subject_id = ?"
+            params.append(subject_id)
+        if grade_level:
+            sql += " AND t.grade_level = ?"
+            params.append(grade_level)
+        sql += " ORDER BY t.subject_id ASC, t.display_order ASC"
+        return BaseRepository.fetch_all(sql, tuple(params))
+
+    @staticmethod
+    def create_topic(subject_id: int, payload: TopicCreate, actor: dict) -> dict:
+        if not BaseRepository.fetch_one("SELECT subject_id FROM stem_subjects WHERE subject_id = ?", (subject_id,)):
+            raise HTTPException(status_code=404, detail="Phân môn STEM không tồn tại.")
+        try:
+            res = BaseRepository.execute(
+                """
+                INSERT INTO topics (subject_id, title, grade_level, difficulty, learning_goal, display_order)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (subject_id, payload.title.strip(), payload.grade_level, payload.difficulty, payload.learning_goal, payload.display_order),
+            )
+        except sqlite3.IntegrityError:
+            raise HTTPException(status_code=409, detail="Chủ đề này đã tồn tại trong phân môn.")
+        BaseRepository.log_audit(actor["user_id"], "CREATE_TOPIC", "topics", res["lastrowid"], f"Tạo chủ đề: {payload.title}")
+        return BaseRepository.fetch_one("SELECT * FROM topics WHERE topic_id = ?", (res["lastrowid"],))
+
+    @staticmethod
+    def update_topic(topic_id: int, payload: TopicUpdate, actor: dict) -> dict:
+        if not BaseRepository.fetch_one("SELECT topic_id FROM topics WHERE topic_id = ?", (topic_id,)):
+            raise HTTPException(status_code=404, detail="Không tìm thấy chủ đề.")
+        try:
+            BaseRepository.execute(
+                """
+                UPDATE topics
+                SET title = ?, grade_level = ?, difficulty = ?, learning_goal = ?, display_order = ?
+                WHERE topic_id = ?
+                """,
+                (payload.title.strip(), payload.grade_level, payload.difficulty, payload.learning_goal, payload.display_order, topic_id),
+            )
+        except sqlite3.IntegrityError:
+            raise HTTPException(status_code=409, detail="Tên chủ đề bị trùng trong cùng phân môn.")
+        BaseRepository.log_audit(actor["user_id"], "UPDATE_TOPIC", "topics", topic_id, f"Cập nhật chủ đề #{topic_id}")
+        return BaseRepository.fetch_one("SELECT * FROM topics WHERE topic_id = ?", (topic_id,))
+
+    @staticmethod
+    def delete_topic(topic_id: int, actor: dict) -> dict:
+        try:
+            res = BaseRepository.execute("DELETE FROM topics WHERE topic_id = ?", (topic_id,))
+        except sqlite3.IntegrityError:
+            raise HTTPException(status_code=409, detail="Không thể xóa chủ đề đang có bài học hoặc gợi ý AI tham chiếu (ON DELETE RESTRICT).")
+        if res["rowcount"] == 0:
+            raise HTTPException(status_code=404, detail="Không tìm thấy chủ đề cần xóa.")
+        BaseRepository.log_audit(actor["user_id"], "DELETE_TOPIC", "topics", topic_id, f"Xóa chủ đề #{topic_id}")
+        return {"deleted": True, "topic_id": topic_id}
+
+    # --- BÀI HỌC STEM (lessons) ---
+    @staticmethod
+    def list_lessons(subject_id: Optional[int] = None, topic_id: Optional[int] = None, status_filter: Optional[str] = None, q: Optional[str] = None) -> list[dict]:
+        sql = """
+            SELECT l.*, t.title AS topic_title, t.grade_level, s.code AS subject_code,
+                   s.name AS subject_name, u.full_name AS author_name
+            FROM lessons l
+            JOIN topics t ON t.topic_id = l.topic_id
+            JOIN stem_subjects s ON s.subject_id = t.subject_id
+            JOIN users u ON u.user_id = l.author_id
+            WHERE 1=1
+        """
+        params: list = []
+        if subject_id:
+            sql += " AND s.subject_id = ?"
+            params.append(subject_id)
+        if topic_id:
+            sql += " AND l.topic_id = ?"
+            params.append(topic_id)
+        if status_filter:
+            sql += " AND l.status = ?"
+            params.append(status_filter)
+        if q:
+            sql += " AND (LOWER(l.title) LIKE LOWER(?) OR LOWER(t.title) LIKE LOWER(?))"
+            like_q = f"%{q.strip()}%"
+            params.extend([like_q, like_q])
+        sql += " ORDER BY l.lesson_id DESC"
+        return BaseRepository.fetch_all(sql, tuple(params))
+
+    @staticmethod
+    def create_lesson(payload: LessonCreate, actor: dict) -> dict:
+        if not BaseRepository.fetch_one("SELECT topic_id FROM topics WHERE topic_id = ?", (payload.topic_id,)):
+            raise HTTPException(status_code=404, detail="Chủ đề học tập không tồn tại.")
+        res = BaseRepository.execute(
+            """
+            INSERT INTO lessons (topic_id, author_id, title, content_md, duration_min, status)
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            (payload.topic_id, actor["user_id"], payload.title.strip(), payload.content_md, payload.duration_min, payload.status),
+        )
+        BaseRepository.log_audit(actor["user_id"], "CREATE_LESSON", "lessons", res["lastrowid"], f"Tạo bài học: {payload.title}")
+        return BaseRepository.fetch_one("SELECT * FROM lessons WHERE lesson_id = ?", (res["lastrowid"],))
+
+    @staticmethod
+    def update_lesson(lesson_id: int, payload: LessonUpdate, actor: dict) -> dict:
+        if not BaseRepository.fetch_one("SELECT lesson_id FROM lessons WHERE lesson_id = ?", (lesson_id,)):
+            raise HTTPException(status_code=404, detail="Không tìm thấy bài học.")
+        BaseRepository.execute(
+            """
+            UPDATE lessons
+            SET topic_id = ?, title = ?, content_md = ?, duration_min = ?, status = ?, updated_at = CURRENT_TIMESTAMP
+            WHERE lesson_id = ?
+            """,
+            (payload.topic_id, payload.title.strip(), payload.content_md, payload.duration_min, payload.status, lesson_id),
+        )
+        BaseRepository.log_audit(actor["user_id"], "UPDATE_LESSON", "lessons", lesson_id, f"Cập nhật bài học #{lesson_id}")
+        return BaseRepository.fetch_one("SELECT * FROM lessons WHERE lesson_id = ?", (lesson_id,))
+
+    @staticmethod
+    def delete_lesson(lesson_id: int, actor: dict) -> dict:
+        res = BaseRepository.execute("DELETE FROM lessons WHERE lesson_id = ?", (lesson_id,))
+        if res["rowcount"] == 0:
+            raise HTTPException(status_code=404, detail="Không tìm thấy bài học cần xóa.")
+        BaseRepository.log_audit(actor["user_id"], "DELETE_LESSON", "lessons", lesson_id, f"Xóa bài học #{lesson_id}")
+        return {"deleted": True, "lesson_id": lesson_id}
