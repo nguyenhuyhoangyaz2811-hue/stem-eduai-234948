@@ -1,0 +1,98 @@
+================================================================================
+STEM-EduAI (Topic 125) - G4.2 SECURITY & REGRESSION TEST EXECUTION LOG
+Student : Nguyen Huy Hoang | MSSV: 234948 | Class: DH23TIN05 | DNC
+Version : 1.3.1-secpatch
+Executed: 2026-12-04 02:04:18 +07:00
+Command : pytest -v --durations=10 backend/tests/test_g4_1_suite.py backend/tests/test_g4_2_security.py
+================================================================================
+============================= test session starts =============================
+platform win32 -- Python 3.14.7, pytest-9.2.0, pluggy-1.7.0 -- C:\Đồ ÁN CƠ SƠ 2\G2.3_KhungDuAn_STEM_EduAI_234948\stem-eduai\backend\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Đồ ÁN CƠ SƠ 2\G2.3_KhungDuAn_STEM_EduAI_234948\stem-eduai
+configfile: pytest.ini
+plugins: anyio-4.16.0
+collecting ... collected 70 items
+
+backend/tests/test_g4_1_suite.py::test_g4_1_case[TC-01] PASSED           [  1%]
+backend/tests/test_g4_1_suite.py::test_g4_1_case[TC-02] PASSED           [  2%]
+backend/tests/test_g4_1_suite.py::test_g4_1_case[TC-03] PASSED           [  4%]
+backend/tests/test_g4_1_suite.py::test_g4_1_case[TC-04] PASSED           [  5%]
+backend/tests/test_g4_1_suite.py::test_g4_1_case[TC-05] PASSED           [  7%]
+backend/tests/test_g4_1_suite.py::test_g4_1_case[TC-06] PASSED           [  8%]
+backend/tests/test_g4_1_suite.py::test_g4_1_case[TC-07] PASSED           [ 10%]
+backend/tests/test_g4_1_suite.py::test_g4_1_case[TC-08] PASSED           [ 11%]
+backend/tests/test_g4_1_suite.py::test_g4_1_case[TC-09] PASSED           [ 12%]
+backend/tests/test_g4_1_suite.py::test_g4_1_case[TC-10] PASSED           [ 14%]
+backend/tests/test_g4_1_suite.py::test_g4_1_case[TC-11] PASSED           [ 15%]
+backend/tests/test_g4_1_suite.py::test_g4_1_case[TC-12] PASSED           [ 17%]
+backend/tests/test_g4_1_suite.py::test_g4_1_case[TC-13] PASSED           [ 18%]
+backend/tests/test_g4_1_suite.py::test_g4_1_case[TC-14] PASSED           [ 20%]
+backend/tests/test_g4_1_suite.py::test_g4_1_case[TC-15] PASSED           [ 21%]
+backend/tests/test_g4_1_suite.py::test_g4_1_case[TC-16] PASSED           [ 22%]
+backend/tests/test_g4_1_suite.py::test_g4_1_case[TC-17] PASSED           [ 24%]
+backend/tests/test_g4_1_suite.py::test_g4_1_case[TC-18] PASSED           [ 25%]
+backend/tests/test_g4_1_suite.py::test_g4_1_case[TC-19] PASSED           [ 27%]
+backend/tests/test_g4_1_suite.py::test_g4_1_case[TC-20] PASSED           [ 28%]
+backend/tests/test_g4_1_suite.py::test_g4_1_case[TC-21] PASSED           [ 30%]
+backend/tests/test_g4_1_suite.py::test_g4_1_case[TC-22] PASSED           [ 31%]
+backend/tests/test_g4_1_suite.py::test_g4_1_case[TC-23] PASSED           [ 32%]
+backend/tests/test_g4_1_suite.py::test_g4_1_case[TC-24] PASSED           [ 34%]
+backend/tests/test_g4_1_suite.py::test_g4_1_case[TC-25] PASSED           [ 35%]
+backend/tests/test_g4_1_suite.py::test_g4_1_case[TC-26] PASSED           [ 37%]
+backend/tests/test_g4_1_suite.py::test_g4_1_case[TC-27] PASSED           [ 38%]
+backend/tests/test_g4_1_suite.py::test_g4_1_case[TC-28] PASSED           [ 40%]
+backend/tests/test_g4_1_suite.py::test_g4_1_case[TC-29] PASSED           [ 41%]
+backend/tests/test_g4_1_suite.py::test_g4_1_case[TC-30] PASSED           [ 42%]
+backend/tests/test_g4_1_suite.py::test_g4_1_case[TC-31] PASSED           [ 44%]
+backend/tests/test_g4_1_suite.py::test_g4_1_case[TC-32] PASSED           [ 45%]
+backend/tests/test_g4_1_suite.py::test_g4_1_case[TC-33] PASSED           [ 47%]
+backend/tests/test_g4_1_suite.py::test_g4_1_case[TC-34] PASSED           [ 48%]
+backend/tests/test_g4_1_suite.py::test_g4_1_case[TC-35] PASSED           [ 50%]
+backend/tests/test_g4_1_suite.py::test_g4_1_case[TC-36] PASSED           [ 51%]
+backend/tests/test_g4_1_suite.py::test_g4_1_case[TC-37] PASSED           [ 52%]
+backend/tests/test_g4_1_suite.py::test_g4_1_case[TC-38] PASSED           [ 54%]
+backend/tests/test_g4_1_suite.py::test_g4_1_case[TC-39] PASSED           [ 55%]
+backend/tests/test_g4_1_suite.py::test_g4_1_case[TC-40] PASSED           [ 57%]
+backend/tests/test_g4_1_suite.py::test_g4_1_case[TC-41] PASSED           [ 58%]
+backend/tests/test_g4_1_suite.py::test_g4_1_case[TC-42] PASSED           [ 60%]
+backend/tests/test_g4_2_security.py::test_sec01_sqli_login_tautology PASSED [ 61%]
+backend/tests/test_g4_2_security.py::test_sec02_sqli_login_admin_comment_bypass PASSED [ 62%]
+backend/tests/test_g4_2_security.py::test_sec03_sqli_login_union_select PASSED [ 64%]
+backend/tests/test_g4_2_security.py::test_sec04_sqli_lessons_search_wildcard_bypass PASSED [ 65%]
+backend/tests/test_g4_2_security.py::test_sec05_sqli_stacked_drop_table_users_intact PASSED [ 67%]
+backend/tests/test_g4_2_security.py::test_sec06_sqli_dashboard_filter_params PASSED [ 68%]
+backend/tests/test_g4_2_security.py::test_sec07_stored_xss_register_script_tag PASSED [ 70%]
+backend/tests/test_g4_2_security.py::test_sec08_stored_xss_lesson_img_onerror PASSED [ 71%]
+backend/tests/test_g4_2_security.py::test_sec09_stored_xss_question_javascript_uri_and_svg PASSED [ 72%]
+backend/tests/test_g4_2_security.py::test_sec10_unit_csv_formula_injection_sanitizer PASSED [ 74%]
+backend/tests/test_g4_2_security.py::test_sec11_e2e_csv_formula_injection_export PASSED [ 75%]
+backend/tests/test_g4_2_security.py::test_sec12_http_security_headers_present PASSED [ 77%]
+backend/tests/test_g4_2_security.py::test_sec13_frontend_static_scan_no_unsafe_dom PASSED [ 78%]
+backend/tests/test_g4_2_security.py::test_sec14_frontend_401_interceptor_configured PASSED [ 80%]
+backend/tests/test_g4_2_security.py::test_sec15_rbac_student_blocked_write_curriculum_and_quiz PASSED [ 81%]
+backend/tests/test_g4_2_security.py::test_sec16_rbac_student_blocked_dashboard_and_csv PASSED [ 82%]
+backend/tests/test_g4_2_security.py::test_sec17_rbac_student_blocked_admin_users_and_backup PASSED [ 84%]
+backend/tests/test_g4_2_security.py::test_sec18_rbac_student_blocked_view_answer_bank PASSED [ 85%]
+backend/tests/test_g4_2_security.py::test_sec19_rbac_teacher_blocked_admin_users PASSED [ 87%]
+backend/tests/test_g4_2_security.py::test_sec20_rbac_teacher_blocked_create_subject PASSED [ 88%]
+backend/tests/test_g4_2_security.py::test_sec21_rbac_teacher_blocked_admin_backup PASSED [ 90%]
+backend/tests/test_g4_2_security.py::test_sec22_idor_student_read_other_student_ai_recs PASSED [ 91%]
+backend/tests/test_g4_2_security.py::test_sec23_idor_student_rate_other_student_ai_rec PASSED [ 92%]
+backend/tests/test_g4_2_security.py::test_sec24_idor_student_complete_other_student_ai_rec PASSED [ 94%]
+backend/tests/test_g4_2_security.py::test_sec25_idor_teacher_cannot_modify_student_ai_rating PASSED [ 95%]
+backend/tests/test_g4_2_security.py::test_sec26_jwt_payload_role_tampering_rejected PASSED [ 97%]
+backend/tests/test_g4_2_security.py::test_sec27_jwt_alg_none_attack_rejected PASSED [ 98%]
+backend/tests/test_g4_2_security.py::test_sec28_jwt_expired_and_wrong_secret_rejected PASSED [100%]
+
+============================ slowest 10 durations =============================
+0.85s setup    backend/tests/test_g4_2_security.py::test_sec01_sqli_login_tautology
+0.65s setup    backend/tests/test_g4_1_suite.py::test_g4_1_case[TC-01]
+0.18s call     backend/tests/test_g4_1_suite.py::test_g4_1_case[TC-33]
+0.14s call     backend/tests/test_g4_1_suite.py::test_g4_1_case[TC-02]
+0.14s call     backend/tests/test_g4_2_security.py::test_sec11_e2e_csv_formula_injection_export
+0.12s call     backend/tests/test_g4_1_suite.py::test_g4_1_case[TC-18]
+0.11s call     backend/tests/test_g4_1_suite.py::test_g4_1_case[TC-06]
+0.11s call     backend/tests/test_g4_1_suite.py::test_g4_1_case[TC-12]
+0.11s call     backend/tests/test_g4_1_suite.py::test_g4_1_case[TC-17]
+0.10s call     backend/tests/test_g4_2_security.py::test_sec07_stored_xss_register_script_tag
+============================= 70 passed in 6.71s ==============================

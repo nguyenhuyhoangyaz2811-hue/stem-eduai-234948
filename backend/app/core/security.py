@@ -7,6 +7,7 @@ from app.core.config import settings
 from app.repositories.base_repo import BaseRepository
 
 bearer_scheme = HTTPBearer(auto_error=False)
+ALLOWED_JWT_ALGORITHMS = ("HS256", "HS384", "HS512")
 
 
 def hash_password(plain_password: str) -> str:
@@ -23,8 +24,16 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
         return False
 
 
+def _get_safe_jwt_algorithm() -> str:
+    alg = (settings.JWT_ALGORITHM or "HS256").strip().upper()
+    if alg not in ALLOWED_JWT_ALGORITHMS:
+        raise HTTPException(status_code=401, detail="Thuật toán ký JWT không được phép.")
+    return alg
+
+
 def create_access_token(user_id: int, username: str, role: str) -> str:
     """Sinh JWT Access Token kèm vai trò RBAC (STUDENT / TEACHER / ADMIN)."""
+    alg = _get_safe_jwt_algorithm()
     expire = datetime.now(timezone.utc) + timedelta(minutes=settings.JWT_EXPIRE_MINUTES)
     payload = {
         "sub": str(user_id),
@@ -32,11 +41,18 @@ def create_access_token(user_id: int, username: str, role: str) -> str:
         "role": role,
         "exp": expire,
     }
-    return jwt.encode(payload, settings.JWT_SECRET_KEY, algorithm=settings.JWT_ALGORITHM)
+    return jwt.encode(payload, settings.JWT_SECRET_KEY, algorithm=alg)
 
 
 def decode_access_token(token: str) -> dict:
-    return jwt.decode(token, settings.JWT_SECRET_KEY, algorithms=[settings.JWT_ALGORITHM])
+    """Giải mã JWT với danh sách thuật toán tường minh (chặn tuyệt đối alg='none')."""
+    alg = _get_safe_jwt_algorithm()
+    return jwt.decode(
+        token,
+        settings.JWT_SECRET_KEY,
+        algorithms=[alg],
+        options={"require": ["exp", "sub"]},
+    )
 
 
 def get_current_user(
@@ -50,9 +66,11 @@ def get_current_user(
     try:
         payload = decode_access_token(credentials.credentials)
         user_id = int(payload.get("sub", 0))
+        if user_id <= 0:
+            raise ValueError("Invalid subject")
     except jwt.ExpiredSignatureError:
         raise HTTPException(status_code=401, detail="Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.")
-    except (jwt.InvalidTokenError, ValueError):
+    except (jwt.InvalidTokenError, ValueError, TypeError):
         raise HTTPException(status_code=401, detail="JWT Token không hợp lệ.")
 
     user = BaseRepository.fetch_one(

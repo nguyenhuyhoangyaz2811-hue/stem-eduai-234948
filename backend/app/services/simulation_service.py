@@ -1,5 +1,6 @@
 import json
 from fastapi import HTTPException
+from app.core.sanitizer import sanitize_text
 from app.repositories.base_repo import BaseRepository
 from app.schemas.quiz import SimInteractionCreate, SimulationUpdate
 
@@ -49,18 +50,20 @@ class SimulationService:
     def upsert_simulation(lesson_id: int, payload: SimulationUpdate, actor: dict) -> dict:
         if not BaseRepository.fetch_one("SELECT lesson_id FROM lessons WHERE lesson_id = ?", (lesson_id,)):
             raise HTTPException(status_code=404, detail="Không tìm thấy bài học.")
+        clean_title = sanitize_text(payload.title)
+        clean_guide = sanitize_text(payload.guide_text)
         params_str = json.dumps(payload.default_params, ensure_ascii=False)
         existing = BaseRepository.fetch_one("SELECT sim_id FROM simulations WHERE lesson_id = ?", (lesson_id,))
         if existing:
             BaseRepository.execute(
                 "UPDATE simulations SET sim_type = ?, title = ?, default_params = ?, guide_text = ? WHERE sim_id = ?",
-                (payload.sim_type, payload.title.strip(), params_str, payload.guide_text, existing["sim_id"]),
+                (payload.sim_type, clean_title, params_str, clean_guide, existing["sim_id"]),
             )
             sim_id = existing["sim_id"]
         else:
             res = BaseRepository.execute(
                 "INSERT INTO simulations (lesson_id, sim_type, title, default_params, guide_text) VALUES (?, ?, ?, ?, ?)",
-                (lesson_id, payload.sim_type, payload.title.strip(), params_str, payload.guide_text),
+                (lesson_id, payload.sim_type, clean_title, params_str, clean_guide),
             )
             sim_id = res["lastrowid"]
 

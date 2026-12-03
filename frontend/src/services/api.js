@@ -14,4 +14,21 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+// Tự động dọn phiên hết hạn / không hợp lệ khi API trả về 401 Unauthorized (G4.2)
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const status = error.response?.status;
+    const reqUrl = error.config?.url || '';
+    if (status === 401 && !reqUrl.includes('/auth/login')) {
+      localStorage.removeItem('stem_jwt_token');
+      localStorage.removeItem('stem_user');
+      if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
+        window.location.href = '/login';
+      }
+    }
+    return Promise.reject(error);
+  }
+);
+
 export default api;

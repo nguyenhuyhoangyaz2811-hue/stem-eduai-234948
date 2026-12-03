@@ -1,5 +1,5 @@
 import json
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from app.core.security import get_current_user
 from app.repositories.base_repo import BaseRepository
 from app.schemas.quiz import RecommendationRateRequest
@@ -14,6 +14,18 @@ def _format_rec_rows(rows: list[dict]) -> list[dict]:
         except Exception:
             r["recommended_items_list"] = []
     return rows
+
+
+def _log_idor_block(request: Request, current_user: dict, entity_id: int, detail: str) -> None:
+    ip = request.client.host if request.client else "127.0.0.1"
+    BaseRepository.log_audit(
+        user_id=current_user["user_id"],
+        action_type="BLOCK_403",
+        entity_name="IDOR_AI_REC",
+        entity_id=entity_id,
+        details=detail,
+        ip_address=ip,
+    )
 
 
 @router.get("/recommendations/me")
@@ -33,8 +45,18 @@ def get_my_recommendations(current_user: dict = Depends(get_current_user)):
 
 
 @router.get("/recommendations/{user_id}")
-def get_recommendations(user_id: int, current_user: dict = Depends(get_current_user)):
+def get_recommendations(
+    user_id: int,
+    request: Request,
+    current_user: dict = Depends(get_current_user),
+):
     if current_user["role"] == "STUDENT" and current_user["user_id"] != user_id:
+        _log_idor_block(
+            request,
+            current_user,
+            user_id,
+            f"Chặn IDOR: {current_user['username']} cố đọc gợi ý AI của user #{user_id}",
+        )
         raise HTTPException(status_code=403, detail="Học sinh chỉ được xem lộ trình AI của chính mình.")
     rows = BaseRepository.fetch_all(
         """
@@ -53,12 +75,19 @@ def get_recommendations(user_id: int, current_user: dict = Depends(get_current_u
 def rate_recommendation(
     rec_id: int,
     payload: RecommendationRateRequest,
+    request: Request,
     current_user: dict = Depends(get_current_user),
 ):
     rec = BaseRepository.fetch_one("SELECT * FROM ai_recommendations WHERE rec_id = ?", (rec_id,))
     if not rec:
         raise HTTPException(status_code=404, detail="Không tìm thấy gợi ý AI.")
-    if current_user["role"] == "STUDENT" and rec["user_id"] != current_user["user_id"]:
+    if rec["user_id"] != current_user["user_id"]:
+        _log_idor_block(
+            request,
+            current_user,
+            rec_id,
+            f"Chặn IDOR: {current_user['username']} cố chấm sao gợi ý AI #{rec_id} của user #{rec['user_id']}",
+        )
         raise HTTPException(status_code=403, detail="Không thể đánh giá gợi ý của người khác.")
     BaseRepository.execute(
         "UPDATE ai_recommendations SET user_rating = ? WHERE rec_id = ?",
@@ -68,11 +97,21 @@ def rate_recommendation(
 
 
 @router.patch("/recommendations/{rec_id}/complete")
-def toggle_complete_recommendation(rec_id: int, current_user: dict = Depends(get_current_user)):
+def toggle_complete_recommendation(
+    rec_id: int,
+    request: Request,
+    current_user: dict = Depends(get_current_user),
+):
     rec = BaseRepository.fetch_one("SELECT * FROM ai_recommendations WHERE rec_id = ?", (rec_id,))
     if not rec:
         raise HTTPException(status_code=404, detail="Không tìm thấy gợi ý AI.")
-    if current_user["role"] == "STUDENT" and rec["user_id"] != current_user["user_id"]:
+    if rec["user_id"] != current_user["user_id"]:
+        _log_idor_block(
+            request,
+            current_user,
+            rec_id,
+            f"Chặn IDOR: {current_user['username']} cố cập nhật trạng thái gợi ý AI #{rec_id} của user #{rec['user_id']}",
+        )
         raise HTTPException(status_code=403, detail="Không thể cập nhật lộ trình của người khác.")
     new_val = 0 if rec["is_completed"] == 1 else 1
     BaseRepository.execute("UPDATE ai_recommendations SET is_completed = ? WHERE rec_id = ?", (new_val, rec_id))

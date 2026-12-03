@@ -1,5 +1,6 @@
 import sqlite3
 from fastapi import HTTPException
+from app.core.sanitizer import sanitize_text
 from app.core.security import create_access_token, hash_password, verify_password
 from app.repositories.base_repo import BaseRepository
 from app.schemas.auth import AdminCreateUserRequest, LoginRequest, RegisterRequest
@@ -36,6 +37,8 @@ class AuthService:
 
     @staticmethod
     def register_student(payload: RegisterRequest, ip_address: str = "127.0.0.1") -> dict:
+        clean_username = sanitize_text(payload.username)
+        clean_fullname = sanitize_text(payload.full_name)
         pwd_hash = hash_password(payload.password)
         try:
             res = BaseRepository.execute(
@@ -44,10 +47,10 @@ class AuthService:
                 VALUES (?, ?, ?, ?, 'STUDENT', ?, 'ACTIVE')
                 """,
                 (
-                    payload.username.strip(),
+                    clean_username,
                     payload.email.strip().lower(),
                     pwd_hash,
-                    payload.full_name.strip(),
+                    clean_fullname,
                     payload.grade_level,
                 ),
             )
@@ -57,9 +60,9 @@ class AuthService:
         user_id = res["lastrowid"]
         BaseRepository.log_audit(
             user_id, "REGISTER", "users", user_id,
-            f"Học sinh đăng ký mới: {payload.username}", ip_address,
+            f"Học sinh đăng ký mới: {clean_username}", ip_address,
         )
-        token = create_access_token(user_id, payload.username.strip(), "STUDENT")
+        token = create_access_token(user_id, clean_username, "STUDENT")
         user_out = BaseRepository.fetch_one(
             "SELECT user_id, username, email, full_name, role, grade_level, status FROM users WHERE user_id = ?",
             (user_id,),
@@ -68,6 +71,8 @@ class AuthService:
 
     @staticmethod
     def admin_create_user(payload: AdminCreateUserRequest, admin_user: dict, ip_address: str) -> dict:
+        clean_username = sanitize_text(payload.username)
+        clean_fullname = sanitize_text(payload.full_name)
         grade = payload.grade_level if payload.role == "STUDENT" else None
         pwd_hash = hash_password(payload.password)
         try:
@@ -77,10 +82,10 @@ class AuthService:
                 VALUES (?, ?, ?, ?, ?, ?, 'ACTIVE')
                 """,
                 (
-                    payload.username.strip(),
+                    clean_username,
                     payload.email.strip().lower(),
                     pwd_hash,
-                    payload.full_name.strip(),
+                    clean_fullname,
                     payload.role,
                     grade,
                 ),
@@ -91,7 +96,7 @@ class AuthService:
         new_id = res["lastrowid"]
         BaseRepository.log_audit(
             admin_user["user_id"], "CREATE_USER", "users", new_id,
-            f"Admin {admin_user['username']} tạo tài khoản {payload.username} ({payload.role})", ip_address,
+            f"Admin {admin_user['username']} tạo tài khoản {clean_username} ({payload.role})", ip_address,
         )
         return BaseRepository.fetch_one(
             "SELECT user_id, username, email, full_name, role, grade_level, status, created_at FROM users WHERE user_id = ?",

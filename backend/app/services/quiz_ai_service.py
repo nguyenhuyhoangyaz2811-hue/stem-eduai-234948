@@ -2,6 +2,7 @@ import json
 from fastapi import HTTPException
 from app.ai_engine.competency_classifier import generate_ai_recommendation
 from app.core.database import get_db_connection
+from app.core.sanitizer import sanitize_text
 from app.repositories.base_repo import BaseRepository
 from app.schemas.quiz import QuestionCreate, QuestionUpdate, QuizCreate, QuizSubmitRequest, QuizUpdate
 
@@ -31,27 +32,29 @@ class QuizAIService:
     def create_quiz(payload: QuizCreate, actor: dict) -> dict:
         if not BaseRepository.fetch_one("SELECT lesson_id FROM lessons WHERE lesson_id = ?", (payload.lesson_id,)):
             raise HTTPException(status_code=404, detail="Bài học liên kết không tồn tại.")
+        clean_title = sanitize_text(payload.title)
         res = BaseRepository.execute(
             """
             INSERT INTO quizzes (lesson_id, title, time_limit_min, pass_score, is_active)
             VALUES (?, ?, ?, ?, ?)
             """,
-            (payload.lesson_id, payload.title.strip(), payload.time_limit_min, payload.pass_score, payload.is_active),
+            (payload.lesson_id, clean_title, payload.time_limit_min, payload.pass_score, payload.is_active),
         )
-        BaseRepository.log_audit(actor["user_id"], "CREATE_QUIZ", "quizzes", res["lastrowid"], f"Tạo đề thi: {payload.title}")
+        BaseRepository.log_audit(actor["user_id"], "CREATE_QUIZ", "quizzes", res["lastrowid"], f"Tạo đề thi: {clean_title}")
         return BaseRepository.fetch_one("SELECT * FROM quizzes WHERE quiz_id = ?", (res["lastrowid"],))
 
     @staticmethod
     def update_quiz(quiz_id: int, payload: QuizUpdate, actor: dict) -> dict:
         if not BaseRepository.fetch_one("SELECT quiz_id FROM quizzes WHERE quiz_id = ?", (quiz_id,)):
             raise HTTPException(status_code=404, detail="Không tìm thấy đề kiểm tra.")
+        clean_title = sanitize_text(payload.title)
         BaseRepository.execute(
             """
             UPDATE quizzes
             SET lesson_id = ?, title = ?, time_limit_min = ?, pass_score = ?, is_active = ?
             WHERE quiz_id = ?
             """,
-            (payload.lesson_id, payload.title.strip(), payload.time_limit_min, payload.pass_score, payload.is_active, quiz_id),
+            (payload.lesson_id, clean_title, payload.time_limit_min, payload.pass_score, payload.is_active, quiz_id),
         )
         BaseRepository.log_audit(actor["user_id"], "UPDATE_QUIZ", "quizzes", quiz_id, f"Cập nhật đề thi #{quiz_id}")
         return BaseRepository.fetch_one("SELECT * FROM quizzes WHERE quiz_id = ?", (quiz_id,))
@@ -87,9 +90,16 @@ class QuizAIService:
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
-                quiz_id, payload.content.strip(), payload.option_a.strip(), payload.option_b.strip(),
-                payload.option_c.strip(), payload.option_d.strip(), payload.correct_option,
-                payload.difficulty, payload.weight, payload.explanation.strip(),
+                quiz_id,
+                sanitize_text(payload.content),
+                sanitize_text(payload.option_a),
+                sanitize_text(payload.option_b),
+                sanitize_text(payload.option_c),
+                sanitize_text(payload.option_d),
+                payload.correct_option,
+                payload.difficulty,
+                payload.weight,
+                sanitize_text(payload.explanation),
             ),
         )
         BaseRepository.log_audit(actor["user_id"], "CREATE_QUESTION", "questions", res["lastrowid"], f"Thêm câu hỏi vào đề #{quiz_id}")
@@ -107,9 +117,16 @@ class QuizAIService:
             WHERE question_id = ?
             """,
             (
-                payload.content.strip(), payload.option_a.strip(), payload.option_b.strip(),
-                payload.option_c.strip(), payload.option_d.strip(), payload.correct_option,
-                payload.difficulty, payload.weight, payload.explanation.strip(), question_id,
+                sanitize_text(payload.content),
+                sanitize_text(payload.option_a),
+                sanitize_text(payload.option_b),
+                sanitize_text(payload.option_c),
+                sanitize_text(payload.option_d),
+                payload.correct_option,
+                payload.difficulty,
+                payload.weight,
+                sanitize_text(payload.explanation),
+                question_id,
             ),
         )
         BaseRepository.log_audit(actor["user_id"], "UPDATE_QUESTION", "questions", question_id, f"Cập nhật câu hỏi #{question_id}")

@@ -2,6 +2,7 @@ import csv
 import io
 from datetime import datetime, timezone
 from typing import Optional
+from app.core.sanitizer import sanitize_csv_cell
 from app.repositories.base_repo import BaseRepository
 
 ALL_TABLES_3NF = [
@@ -17,6 +18,7 @@ ALL_TABLES_3NF = [
     "ai_recommendations",
     "audit_logs",
 ]
+_ALLOWED_TABLES_WHITELIST = frozenset(ALL_TABLES_3NF)
 
 
 class AnalyticsService:
@@ -293,11 +295,23 @@ class AnalyticsService:
         for r in rows:
             passed_txt = "ĐẠT" if float(r["score"]) >= float(r["pass_score"]) else "CẦN ÔN TẬP"
             writer.writerow([
-                r["submission_id"], r["username"], r["full_name"], r["grade_level"] or "",
-                r["subject_code"], r["subject_name"], r["topic_title"], r["quiz_title"],
-                r["score"], r["pass_score"], passed_txt, r["correct_count"],
-                r["total_questions"], r["time_spent_sec"], r["competency_level"],
-                r["ai_source"], r["submitted_at"],
+                r["submission_id"],
+                sanitize_csv_cell(r["username"]),
+                sanitize_csv_cell(r["full_name"]),
+                r["grade_level"] or "",
+                sanitize_csv_cell(r["subject_code"]),
+                sanitize_csv_cell(r["subject_name"]),
+                sanitize_csv_cell(r["topic_title"]),
+                sanitize_csv_cell(r["quiz_title"]),
+                r["score"],
+                r["pass_score"],
+                passed_txt,
+                r["correct_count"],
+                r["total_questions"],
+                r["time_spent_sec"],
+                sanitize_csv_cell(r["competency_level"]),
+                sanitize_csv_cell(r["ai_source"]),
+                sanitize_csv_cell(r["submitted_at"]),
             ])
 
         BaseRepository.log_audit(
@@ -313,6 +327,8 @@ class AnalyticsService:
         tables_data = {}
         summary = {}
         for tbl in ALL_TABLES_3NF:
+            if tbl not in _ALLOWED_TABLES_WHITELIST:
+                raise ValueError(f"Bảng không hợp lệ trong danh sách whitelist: {tbl}")
             if tbl == "users":
                 rows = BaseRepository.fetch_all(
                     "SELECT user_id, username, email, full_name, role, grade_level, status, created_at FROM users ORDER BY user_id ASC"
