@@ -137,9 +137,9 @@ class CurriculumService:
             sql += " AND l.status = ?"
             params.append(status_filter)
         if q:
-            sql += " AND (LOWER(l.title) LIKE LOWER(?) OR LOWER(t.title) LIKE LOWER(?))"
+            sql += " AND (LOWER(l.title) LIKE LOWER(?) OR LOWER(t.title) LIKE LOWER(?) OR LOWER(l.content_md) LIKE LOWER(?))"
             like_q = f"%{q.strip()}%"
-            params.extend([like_q, like_q])
+            params.extend([like_q, like_q, like_q])
         sql += " ORDER BY l.lesson_id DESC"
         return BaseRepository.fetch_all(sql, tuple(params))
 
