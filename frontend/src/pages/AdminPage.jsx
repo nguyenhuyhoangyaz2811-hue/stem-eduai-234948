@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Database } from 'lucide-react';
 import AppShell from '../components/Layout/AppShell';
 import api from '../services/api';
 
@@ -17,6 +18,24 @@ export default function AdminPage() {
   };
 
   useEffect(() => { loadAdminData(); }, []);
+
+  const handleBackupDB = async () => {
+    try {
+      const res = await api.get('/admin/backup', { responseType: 'blob' });
+      const url = window.URL.createObjectURL(new Blob([res.data], { type: 'application/json' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.setAttribute('download', `stem_eduai_backup_${new Date().toISOString().slice(0, 10)}.json`);
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+      setMsg('Đã sao lưu toàn bộ 11 bảng CSDL 3NF thành công (có ghi nhận vào audit_logs).');
+      loadAdminData();
+    } catch {
+      setMsg('Lỗi khi sao lưu cơ sở dữ liệu.');
+    }
+  };
 
   const toggleStatus = async (u) => {
     const nextStatus = u.status === 'ACTIVE' ? 'LOCKED' : 'ACTIVE';
@@ -55,10 +74,21 @@ export default function AdminPage() {
   };
 
   return (
-    <AppShell title="UI-06: Quản trị Tài khoản RBAC & Nhật ký truy vết (FR-02, FR-14)">
-      {msg && <div className="mb-4 p-3 rounded-lg bg-sky-50 border border-sky-200 text-sm text-[#1F4E79]">{msg}</div>}
+    <AppShell title="UI-06: Quản trị Tài khoản RBAC, Nhật ký truy vết & Sao lưu CSDL (FR-02, FR-14)">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <p className="text-xs text-slate-600">
+          Khu vực dành riêng cho vai trò <b>ADMIN</b> — mọi thao tác phân quyền & sao lưu đều ghi vết tự động.
+        </p>
+        <button
+          onClick={handleBackupDB}
+          className="inline-flex items-center gap-2 bg-[#0F766E] hover:bg-teal-800 text-white text-xs font-semibold px-4 py-2 rounded-lg shadow-sm"
+        >
+          <Database size={15} /> Sao lưu CSDL (Backup JSON 11 bảng)
+        </button>
+      </div>
 
-      {/* Form tạo tài khoản GV/Admin */}
+      {msg && <div className="mb-4 p-3 rounded-lg bg-sky-50 border border-sky-200 text-xs font-semibold text-[#1F4E79]">{msg}</div>}
+
       <form onSubmit={handleCreateUser} className="bg-white rounded-xl border border-slate-200 p-5 mb-6 grid grid-cols-1 md:grid-cols-6 gap-3">
         <input required placeholder="Họ tên *" value={newUser.full_name} onChange={(e) => setNewUser({ ...newUser, full_name: e.target.value })} className="border rounded-lg px-3 py-2 text-xs" />
         <input required placeholder="Username *" value={newUser.username} onChange={(e) => setNewUser({ ...newUser, username: e.target.value })} className="border rounded-lg px-3 py-2 text-xs" />
@@ -72,7 +102,6 @@ export default function AdminPage() {
         <button className="bg-[#1F4E79] text-white text-xs font-semibold rounded-lg py-2">+ Tạo tài khoản</button>
       </form>
 
-      {/* Bảng quản lý người dùng */}
       <div className="bg-white rounded-xl border border-slate-200 overflow-hidden mb-6">
         <div className="bg-[#1F4E79] text-white px-4 py-3 text-sm font-bold">
           QUẢN LÝ TÀI KHOẢN & PHÂN QUYỀN RBAC ({users.length} tài khoản)
@@ -130,7 +159,6 @@ export default function AdminPage() {
         </div>
       </div>
 
-      {/* Nhật ký truy vết audit_logs */}
       <div className="bg-white rounded-xl border border-slate-200 p-4">
         <h3 className="text-sm font-bold text-[#1F4E79] mb-3">Nhật ký truy vết bảo mật (audit_logs)</h3>
         <div className="space-y-2 max-h-64 overflow-y-auto">

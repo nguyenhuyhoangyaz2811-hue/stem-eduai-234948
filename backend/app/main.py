@@ -14,7 +14,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title=settings.APP_NAME,
-    version="1.2.0-sprint2",
+    version="1.3.0-beta",
     description="Hệ thống Hỗ trợ Việc Học STEM cho Học sinh (Đề tài 125 — Đồ án Cơ sở 2, Khoa CNTT, ĐH Nam Cần Thơ)",
     lifespan=lifespan,
 )
