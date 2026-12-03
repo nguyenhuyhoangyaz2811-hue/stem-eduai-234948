@@ -3,19 +3,18 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 from app.core.database import init_sqlite_db
-from app.routers import auth, subjects, lessons, quizzes, ai, dashboard, admin
+from app.routers import admin, ai, auth, dashboard, lessons, quizzes, simulations, subjects
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Tự động khởi tạo CSDL SQLite chuẩn 3NF (11 bảng) khi chạy lần đầu
     init_sqlite_db()
     yield
 
 
 app = FastAPI(
     title=settings.APP_NAME,
-    version=settings.APP_VERSION,
+    version="1.2.0-sprint2",
     description="Hệ thống Hỗ trợ Việc Học STEM cho Học sinh (Đề tài 125 — Đồ án Cơ sở 2, Khoa CNTT, ĐH Nam Cần Thơ)",
     lifespan=lifespan,
 )
@@ -28,10 +27,10 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Đăng ký 7 cụm Router RESTful API
 app.include_router(auth.router)
 app.include_router(subjects.router)
 app.include_router(lessons.router)
+app.include_router(simulations.router)
 app.include_router(quizzes.router)
 app.include_router(ai.router)
 app.include_router(dashboard.router)
