@@ -6,7 +6,8 @@ const SHORTCUT_GROUPS = [
     title: 'Điều hướng & Giao diện toàn hệ thống',
     items: [
       { keys: 'Ctrl + K', desc: 'Mở hộp thoại tìm kiếm nhanh học liệu, mô phỏng và đề thi' },
-      { keys: 'Alt + T', desc: 'Chuyển nhanh giữa Chế độ Nền Sáng và Chế độ Nền Tối' },
+      { keys: 'Alt + C', desc: 'Mở Bộ Công cụ STEM (Máy tính khoa học, Đổi đơn vị, Bảng Tuần hoàn)' },
+      { keys: 'Alt + T', desc: 'Chuyển nhanh giữa Chế độ Sáng (Editorial Daylight) và Nền Tối (Warm Graphite)' },
       { keys: '[', desc: 'Thu gọn hoặc mở rộng thanh điều hướng Sidebar bên trái' },
       { keys: '?', desc: 'Mở bảng tra cứu phím tắt hiện tại' },
     ],
@@ -30,7 +31,7 @@ const SHORTCUT_GROUPS = [
 
 export default function ShortcutHelpModal({ open, onClose }) {
   return (
-    <Modal open={open} title="Bảng phím tắt học tập nhanh (STEM-EduAI V3.0)" onClose={onClose} maxWidth="max-w-xl">
+    <Modal open={open} title="Bảng phím tắt học tập nhanh (STEM-EduAI V4.0)" onClose={onClose} maxWidth="max-w-xl">
       <div className="space-y-4">
         {SHORTCUT_GROUPS.map((group) => (
           <section key={group.title} className="space-y-2">

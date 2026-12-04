@@ -5,13 +5,16 @@ import {
   BookMarked,
   BookOpen,
   Brain,
+  Calculator,
   ChevronDown,
   ClipboardCheck,
   Compass,
   FileSpreadsheet,
+  Flame,
   FlaskConical,
   Keyboard,
   LogOut,
+  Map as MapIcon,
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
@@ -21,69 +24,101 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import api from '../../services/api';
 import CommandSearchModal from '../UI/CommandSearchModal';
 import ShortcutHelpModal from '../UI/ShortcutHelpModal';
+import StemToolkitModal from '../UI/StemToolkitModal';
 import ThemeToggle from '../UI/ThemeToggle';
 
-const NAV_ITEMS = [
+const NAV_GROUPS = [
   {
-    path: '/student/home',
-    label: 'Góc học tập cá nhân',
-    roles: ['STUDENT'],
-    Icon: Compass,
+    id: 'explore',
+    label: 'KHÁM PHÁ & HỌC TẬP',
+    items: [
+      {
+        path: '/student/home',
+        label: 'Góc học tập',
+        roles: ['STUDENT'],
+        Icon: Compass,
+      },
+      {
+        path: '/student/path',
+        label: 'Cây Lộ trình Kỹ năng',
+        roles: ['STUDENT', 'TEACHER'],
+        Icon: MapIcon,
+      },
+      {
+        path: '/curriculum',
+        label: '8 Môn học & Bài 5E',
+        roles: ['STUDENT', 'TEACHER', 'ADMIN'],
+        matchPrefix: ['/curriculum', '/lessons/'],
+        excludeSubstring: '/simulation',
+        Icon: BookOpen,
+      },
+    ],
   },
   {
-    path: '/student/review',
-    label: 'Ôn tập SM-2 & Công thức',
-    roles: ['STUDENT', 'TEACHER'],
-    Icon: Brain,
+    id: 'practice',
+    label: 'LUYỆN TẬP & PHÒNG LAB',
+    items: [
+      {
+        path: '/simulations',
+        label: '16 Phòng Thí nghiệm',
+        roles: ['STUDENT', 'TEACHER', 'ADMIN'],
+        matchPrefix: ['/simulations'],
+        matchSubstring: '/simulation',
+        Icon: FlaskConical,
+      },
+      {
+        path: '/student/arena',
+        label: 'Thử thách 5 phút & XP',
+        roles: ['STUDENT', 'TEACHER'],
+        Icon: Flame,
+      },
+      {
+        path: '/student/review',
+        label: 'Ôn công thức SM-2',
+        roles: ['STUDENT', 'TEACHER'],
+        Icon: Brain,
+      },
+      {
+        path: '/quizzes',
+        label: 'Kiểm tra & Đánh giá AI',
+        roles: ['STUDENT', 'TEACHER'],
+        matchPrefix: ['/quizzes'],
+        Icon: ClipboardCheck,
+      },
+      {
+        path: '/student/mistakes',
+        label: 'Sổ tay câu sai',
+        roles: ['STUDENT'],
+        Icon: BookMarked,
+      },
+    ],
   },
   {
-    path: '/curriculum',
-    label: 'Danh mục & Bài học 5E',
-    roles: ['STUDENT', 'TEACHER', 'ADMIN'],
-    matchPrefix: ['/curriculum', '/lessons/'],
-    excludeSubstring: '/simulation',
-    Icon: BookOpen,
-  },
-  {
-    path: '/simulations',
-    label: 'Phòng Thí nghiệm Ảo',
-    roles: ['STUDENT', 'TEACHER', 'ADMIN'],
-    matchPrefix: ['/simulations'],
-    matchSubstring: '/simulation',
-    Icon: FlaskConical,
-  },
-  {
-    path: '/quizzes',
-    label: 'Luyện tập & Kiểm tra AI',
-    roles: ['STUDENT', 'TEACHER'],
-    matchPrefix: ['/quizzes'],
-    Icon: ClipboardCheck,
-  },
-  {
-    path: '/student/mistakes',
-    label: 'Sổ tay câu sai',
-    roles: ['STUDENT'],
-    Icon: BookMarked,
-  },
-  {
-    path: '/teacher/quizzes-master-detail',
-    label: 'Soạn Đề & Ma trận Bloom',
-    roles: ['TEACHER', 'ADMIN'],
-    Icon: FileSpreadsheet,
-  },
-  {
-    path: '/teacher/dashboard',
-    label: 'Dashboard Sư phạm lớp',
-    roles: ['TEACHER', 'ADMIN'],
-    Icon: BarChart3,
-  },
-  {
-    path: '/admin/system',
-    label: 'Quản trị Hệ thống',
-    roles: ['ADMIN'],
-    Icon: ShieldCheck,
+    id: 'manage',
+    label: 'GIẢNG DẠY & QUẢN TRỊ',
+    items: [
+      {
+        path: '/teacher/quizzes-master-detail',
+        label: 'Soạn Đề & Ma trận Bloom',
+        roles: ['TEACHER', 'ADMIN'],
+        Icon: FileSpreadsheet,
+      },
+      {
+        path: '/teacher/dashboard',
+        label: 'Dashboard Sư phạm lớp',
+        roles: ['TEACHER', 'ADMIN'],
+        Icon: BarChart3,
+      },
+      {
+        path: '/admin/system',
+        label: 'Quản trị Hệ thống',
+        roles: ['ADMIN'],
+        Icon: ShieldCheck,
+      },
+    ],
   },
 ];
 
@@ -109,12 +144,31 @@ export default function AppShell({
     () => localStorage.getItem('stem_sidebar_collapsed') === 'true'
   );
   const [searchOpen, setSearchOpen] = useState(false);
+  const [toolkitOpen, setToolkitOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [xpBadge, setXpBadge] = useState(null);
   const menuRef = useRef(null);
 
   const effectiveCollapsed = forceCollapsed || collapsed;
-  const visibleNav = NAV_ITEMS.filter((item) => !user || item.roles.includes(user.role));
+
+  const visibleGroups = NAV_GROUPS.map((g) => ({
+    ...g,
+    items: g.items.filter((item) => !user || item.roles.includes(user.role)),
+  })).filter((g) => g.items.length > 0);
+
+  useEffect(() => {
+    if (!user || user.role !== 'STUDENT') return;
+    api
+      .get('/student/gamification')
+      .then((res) =>
+        setXpBadge({
+          xp: res.data?.total_xp ?? 0,
+          levelTitle: res.data?.level?.level_title || 'Tập sự STEM',
+        })
+      )
+      .catch(() => {});
+  }, [user]);
 
   const toggleCollapsed = useCallback(() => {
     setCollapsed((prev) => {
@@ -129,6 +183,11 @@ export default function AppShell({
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setSearchOpen((prev) => !prev);
+        return;
+      }
+      if (e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'c') {
+        e.preventDefault();
+        setToolkitOpen((prev) => !prev);
         return;
       }
       const tag = document.activeElement?.tagName;
@@ -169,28 +228,28 @@ export default function AppShell({
 
   return (
     <div className="min-h-screen flex bg-canvas text-ink">
-      {/* Sidebar Desktop gọn gàng (hỗ trợ thu gọn 72px bằng phím '[') + Mobile Drawer */}
+      {/* Sidebar Sáng Editorial Daylight (#FFFFFF Light / Warm Graphite Dark) có phân nhóm rõ ràng */}
       <aside
         aria-label="Điều hướng chính"
-        className={`no-print fixed inset-y-0 left-0 z-40 bg-sidebar text-white border-r border-white/10 flex flex-col p-3 transition-all duration-150 ease-out shrink-0 ${
+        className={`no-print fixed inset-y-0 left-0 z-40 bg-sidebar text-ink border-r border-borderline flex flex-col p-3 transition-all duration-150 ease-out shrink-0 ${
           mobileOpen ? 'translate-x-0 w-64' : '-translate-x-full w-64'
-        } md:static md:translate-x-0 ${effectiveCollapsed ? 'md:w-[72px]' : 'md:w-60'}`}
+        } md:static md:translate-x-0 ${effectiveCollapsed ? 'md:w-[72px]' : 'md:w-[244px]'}`}
       >
         <div
-          className={`flex items-center pb-3.5 mb-3 border-b border-white/10 ${
+          className={`flex items-center pb-3.5 mb-3 border-b border-bordersubtle ${
             effectiveCollapsed ? 'md:justify-center' : 'justify-between px-1'
           }`}
         >
           <Link to="/" className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-[#0D7A6F] flex items-center justify-center font-heading font-bold text-[14px] text-white shrink-0">
+            <div className="w-8 h-8 rounded-[10px] bg-primary-solid flex items-center justify-center font-heading font-extrabold text-[13.5px] text-white shrink-0">
               SE
             </div>
             <div className={effectiveCollapsed ? 'md:hidden min-w-0' : 'min-w-0'}>
-              <span className="font-heading text-[15.5px] font-bold tracking-tight block truncate text-white">
+              <span className="font-heading text-[15.5px] font-extrabold tracking-tight block truncate text-ink">
                 STEM-EduAI
               </span>
-              <span className="text-[11px] text-slate-300 block truncate">
-                Học liệu 5E & 12 Lab
+              <span className="text-[11px] text-ink-muted block truncate">
+                8 Môn · 16 Phòng Lab
               </span>
             </div>
           </Link>
@@ -198,56 +257,72 @@ export default function AppShell({
             type="button"
             onClick={() => setMobileOpen(false)}
             aria-label="Đóng menu điều hướng"
-            className="md:hidden p-1 rounded-lg text-slate-300 hover:text-white"
+            className="md:hidden p-1 rounded-lg text-ink-muted hover:text-ink hover:bg-subtle"
           >
             <X size={18} strokeWidth={1.75} />
           </button>
         </div>
 
-        <nav className="flex-1 space-y-1">
-          {visibleNav.map((item) => {
-            const active = isNavItemActive(pathname, item);
-            const IconComp = item.Icon;
-            return (
-              <Link
-                key={item.path}
-                to={item.path}
-                title={effectiveCollapsed ? item.label : undefined}
-                onClick={() => setMobileOpen(false)}
-                className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-[13.5px] font-medium transition duration-150 ease-out ${
-                  effectiveCollapsed ? 'md:justify-center md:px-0' : ''
-                } ${
-                  active
-                    ? 'bg-[#0D7A6F] text-white'
-                    : 'text-slate-300 hover:bg-white/10 hover:text-white'
-                }`}
-              >
-                <IconComp size={18} strokeWidth={1.75} className="shrink-0" />
-                <span className={effectiveCollapsed ? 'md:hidden truncate' : 'truncate'}>
-                  {item.label}
-                </span>
-              </Link>
-            );
-          })}
+        <nav className="flex-1 space-y-4 overflow-y-auto pr-0.5">
+          {visibleGroups.map((group) => (
+            <div key={group.id} className="space-y-1">
+              {!effectiveCollapsed && (
+                <p className="px-2.5 pb-1 text-[10.5px] font-bold tracking-wider uppercase text-ink-muted">
+                  {group.label}
+                </p>
+              )}
+              {group.items.map((item) => {
+                const active = isNavItemActive(pathname, item);
+                const IconComp = item.Icon;
+                return (
+                  <Link
+                    key={item.path}
+                    to={item.path}
+                    title={effectiveCollapsed ? item.label : undefined}
+                    onClick={() => setMobileOpen(false)}
+                    className={`relative flex items-center gap-2.5 px-3 py-2 rounded-[10px] text-[13px] font-medium transition duration-150 ease-out ${
+                      effectiveCollapsed ? 'md:justify-center md:px-0' : ''
+                    } ${
+                      active
+                        ? 'bg-primary-soft text-primary font-semibold'
+                        : 'text-ink-secondary hover:bg-subtle hover:text-ink'
+                    }`}
+                  >
+                    {active && !effectiveCollapsed && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r bg-primary"
+                      />
+                    )}
+                    <IconComp size={17} strokeWidth={1.75} className="shrink-0" />
+                    <span className={effectiveCollapsed ? 'md:hidden truncate' : 'truncate'}>
+                      {item.label}
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          ))}
         </nav>
 
         {user && (
           <div
-            className={`pt-3 mt-3 border-t border-white/10 flex items-center gap-2.5 ${
+            className={`pt-3 mt-3 border-t border-bordersubtle flex items-center gap-2.5 ${
               effectiveCollapsed ? 'md:justify-center' : 'px-1'
             }`}
           >
             <div
               title={`${user.full_name} (@${user.username})`}
-              className="w-8 h-8 rounded-lg bg-white/10 border border-white/15 flex items-center justify-center font-heading text-[13px] font-bold text-teal-300 shrink-0"
+              className="w-8 h-8 rounded-[10px] bg-primary-soft border border-primary/20 flex items-center justify-center font-heading text-[13px] font-bold text-primary shrink-0"
             >
               {userInitial}
             </div>
             <div className={effectiveCollapsed ? 'md:hidden min-w-0 flex-1' : 'min-w-0 flex-1'}>
-              <p className="text-[12.5px] font-semibold text-white truncate">{user.full_name}</p>
-              <p className="text-[11px] text-slate-300 truncate">
-                {user.role}
-                {user.grade_level ? ` • Khối ${user.grade_level}` : ''}
+              <p className="text-[12.5px] font-semibold text-ink truncate">{user.full_name}</p>
+              <p className="text-[11px] text-ink-muted truncate tabular-nums">
+                {xpBadge
+                  ? `${xpBadge.levelTitle} • ${xpBadge.xp} XP`
+                  : `${user.role}${user.grade_level ? ` • Khối ${user.grade_level}` : ''}`}
               </p>
             </div>
           </div>
@@ -257,20 +332,20 @@ export default function AppShell({
       {mobileOpen && (
         <div
           onClick={() => setMobileOpen(false)}
-          className="no-print fixed inset-0 bg-black/55 z-30 md:hidden"
+          className="no-print fixed inset-0 bg-black/40 z-30 md:hidden"
         />
       )}
 
-      {/* Vùng nội dung chính max-w-[1520px] thoáng đãng */}
+      {/* Vùng nội dung chính max-w-[1520px] sáng rõ */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Header 56px tinh gọn tuyệt đối: Trái (Toggle + Tiêu đề 1 dòng) | Phải (Tối đa 3 phần tử: Search, Theme, User Menu) */}
+        {/* Header 56px tối giản: Trái (Toggle + Tiêu đề 1 dòng) | Phải (4 nút gọn: Ctrl K, Toolkit, Theme, Avatar Menu) */}
         <header className="no-print sticky top-0 z-20 h-14 bg-surface border-b border-borderline px-4 md:px-6 lg:px-8 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label="Mở menu điều hướng"
-              className="md:hidden p-1.5 rounded-lg border border-borderline text-ink hover:bg-subtle"
+              className="md:hidden p-1.5 rounded-[10px] border border-borderline text-ink hover:bg-subtle"
             >
               <Menu size={18} strokeWidth={1.75} />
             </button>
@@ -280,7 +355,7 @@ export default function AppShell({
               onClick={toggleCollapsed}
               aria-label={effectiveCollapsed ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng'}
               title={effectiveCollapsed ? 'Mở rộng Sidebar ([)' : 'Thu gọn Sidebar ([)'}
-              className="hidden md:inline-flex items-center justify-center p-1.5 rounded-lg border border-borderline bg-subtle hover:bg-surface text-ink-secondary hover:text-ink transition duration-150"
+              className="hidden md:inline-flex items-center justify-center p-1.5 rounded-[10px] border border-borderline bg-subtle/70 hover:bg-subtle text-ink-secondary hover:text-ink transition duration-150"
             >
               {effectiveCollapsed ? (
                 <PanelLeftOpen size={17} strokeWidth={1.75} />
@@ -295,11 +370,11 @@ export default function AppShell({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            {/* Phần tử 1: Tìm nhanh Ctrl K */}
+            {/* 1. Ô tìm kiếm Ctrl K */}
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
-              className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-borderline bg-subtle hover:bg-surface text-[12px] text-ink-secondary hover:text-ink transition duration-150"
+              className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-[10px] border border-borderline bg-subtle/60 hover:bg-subtle text-[12px] text-ink-secondary hover:text-ink transition duration-150"
             >
               <Search size={15} strokeWidth={1.75} />
               <span className="hidden sm:inline">Tìm nhanh</span>
@@ -308,10 +383,21 @@ export default function AppShell({
               </kbd>
             </button>
 
-            {/* Phần tử 2: Chuyển Sáng / Tối */}
+            {/* 2. Bộ Công cụ Tính toán STEM & Bảng Tuần hoàn Mini (Alt + C) */}
+            <button
+              type="button"
+              onClick={() => setToolkitOpen(true)}
+              aria-label="Mở Bộ Công cụ STEM"
+              title="Máy tính khoa học, Đổi đơn vị & Bảng Tuần hoàn (Alt + C)"
+              className="inline-flex items-center justify-center p-1.5 rounded-[10px] border border-borderline bg-subtle/60 hover:bg-subtle text-ink-secondary hover:text-primary transition duration-150"
+            >
+              <Calculator size={16} strokeWidth={1.75} />
+            </button>
+
+            {/* 3. Nút đổi Sáng / Tối (Alt + T) */}
             <ThemeToggle />
 
-            {/* Phần tử 3: Menu tài khoản gộp Phím tắt, In A4 và Đăng xuất */}
+            {/* 4. Avatar Dropdown (XP, Phím tắt, In A4, Đăng xuất) */}
             <div className="relative" ref={menuRef}>
               <button
                 type="button"
@@ -319,12 +405,12 @@ export default function AppShell({
                 aria-expanded={menuOpen}
                 aria-haspopup="menu"
                 aria-label="Menu tài khoản"
-                className="inline-flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-lg border border-borderline bg-subtle hover:bg-surface text-[12.5px] font-medium text-ink transition duration-150"
+                className="inline-flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-[10px] border border-borderline bg-subtle/60 hover:bg-subtle text-[12.5px] font-medium text-ink transition duration-150"
               >
                 <span className="w-6 h-6 rounded-md bg-primary-solid text-white font-heading text-[12px] font-bold flex items-center justify-center">
                   {userInitial}
                 </span>
-                <span className="hidden sm:inline max-w-[120px] truncate">
+                <span className="hidden sm:inline max-w-[115px] truncate">
                   {user?.full_name || user?.username}
                 </span>
                 <ChevronDown size={14} strokeWidth={1.75} className="text-ink-muted" />
@@ -333,10 +419,10 @@ export default function AppShell({
               {menuOpen && (
                 <div
                   role="menu"
-                  className="absolute right-0 mt-1.5 w-56 rounded-lg bg-surface border border-borderline shadow-lg py-1.5 z-50"
+                  className="absolute right-0 mt-1.5 w-60 rounded-[10px] bg-surface border border-borderline shadow-xl py-1.5 z-50"
                 >
                   {user && (
-                    <div className="px-3 py-2 border-b border-bordersubtle">
+                    <div className="px-3.5 py-2.5 border-b border-bordersubtle space-y-0.5">
                       <p className="text-[12.5px] font-semibold text-ink truncate">
                         {user.full_name}
                       </p>
@@ -344,6 +430,11 @@ export default function AppShell({
                         @{user.username} • {user.role}
                         {user.grade_level ? ` (Khối ${user.grade_level})` : ''}
                       </p>
+                      {xpBadge && (
+                        <p className="text-[11.5px] font-semibold text-accent pt-0.5 tabular-nums">
+                          {xpBadge.levelTitle} — {xpBadge.xp} XP
+                        </p>
+                      )}
                     </div>
                   )}
 
@@ -352,9 +443,27 @@ export default function AppShell({
                     role="menuitem"
                     onClick={() => {
                       setMenuOpen(false);
+                      setToolkitOpen(true);
+                    }}
+                    className="w-full px-3.5 py-2 text-left text-[12.5px] text-ink hover:bg-subtle flex items-center justify-between gap-2"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <Calculator size={14} strokeWidth={1.75} className="text-ink-secondary" />
+                      <span>Bộ Công cụ STEM</span>
+                    </span>
+                    <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-subtle border border-borderline text-ink-muted">
+                      Alt+C
+                    </kbd>
+                  </button>
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setMenuOpen(false);
                       setShortcutsOpen(true);
                     }}
-                    className="w-full px-3 py-2 text-left text-[12.5px] text-ink hover:bg-subtle flex items-center justify-between gap-2"
+                    className="w-full px-3.5 py-2 text-left text-[12.5px] text-ink hover:bg-subtle flex items-center justify-between gap-2"
                   >
                     <span className="inline-flex items-center gap-2">
                       <Keyboard size={14} strokeWidth={1.75} className="text-ink-secondary" />
@@ -372,7 +481,7 @@ export default function AppShell({
                       setMenuOpen(false);
                       window.print();
                     }}
-                    className="w-full px-3 py-2 text-left text-[12.5px] text-ink hover:bg-subtle flex items-center gap-2"
+                    className="w-full px-3.5 py-2 text-left text-[12.5px] text-ink hover:bg-subtle flex items-center gap-2"
                   >
                     <Printer size={14} strokeWidth={1.75} className="text-ink-secondary" />
                     <span>In báo cáo A4</span>
@@ -384,7 +493,7 @@ export default function AppShell({
                     type="button"
                     role="menuitem"
                     onClick={handleLogout}
-                    className="w-full px-3 py-2 text-left text-[12.5px] font-medium text-danger hover:bg-danger-soft flex items-center gap-2"
+                    className="w-full px-3.5 py-2 text-left text-[12.5px] font-medium text-danger hover:bg-danger-soft flex items-center gap-2"
                   >
                     <LogOut size={14} strokeWidth={1.75} />
                     <span>Đăng xuất</span>
@@ -395,8 +504,7 @@ export default function AppShell({
           </div>
         </header>
 
-        <main className="w-full max-w-[1520px] mx-auto px-4 py-5 md:px-6 lg:px-8 flex-1">
-          {/* Nút tác vụ riêng của trang (nếu có) đặt gọn trong nội dung thay vì nhồi lên Header */}
+        <main className="w-full max-w-[1520px] mx-auto px-4 py-6 md:px-6 lg:px-8 flex-1">
           {actions && (
             <div className="no-print mb-4 flex flex-wrap items-center justify-end gap-2">
               {actions}
@@ -407,6 +515,7 @@ export default function AppShell({
       </div>
 
       <CommandSearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
+      <StemToolkitModal open={toolkitOpen} onClose={() => setToolkitOpen(false)} />
       <ShortcutHelpModal open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
     </div>
   );

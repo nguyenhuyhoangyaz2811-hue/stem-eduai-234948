@@ -431,6 +431,17 @@ class QuizAIService:
         finally:
             conn.close()
 
+        if score >= 8.0:
+            from app.services.gamification_service import GamificationService, XP_REWARDS
+
+            GamificationService.award_xp(
+                user_id=current_user["user_id"],
+                event_type="QUIZ_HIGH_SCORE",
+                xp_amount=XP_REWARDS["QUIZ_HIGH_SCORE"],
+                description=f"Đạt điểm cao ({score}/10) đề: {quiz['title']}",
+                reference_key=f"quiz_high:{submission_id}",
+            )
+
         return {
             "submission_id": submission_id,
             "quiz_id": payload.quiz_id,

@@ -12,7 +12,7 @@ export default {
       colors: {
         canvas: 'var(--bg-canvas)',
         surface: 'var(--bg-surface)',
-        subtle: 'var(--bg-elevated)',
+        subtle: 'var(--bg-subtle)',
         sidebar: 'var(--bg-sidebar)',
         borderline: 'var(--border-default)',
         bordersubtle: 'var(--border-subtle)',
@@ -24,13 +24,14 @@ export default {
         primary: {
           DEFAULT: 'var(--color-primary)',
           hover: 'var(--color-primary-hover)',
+          soft: 'var(--color-primary-soft)',
           solid: 'var(--btn-primary-bg)',
           solidhover: 'var(--btn-primary-hover)',
         },
         accent: {
           DEFAULT: 'var(--color-accent)',
           hover: 'var(--color-accent-hover)',
-          soft: 'var(--bg-accent-soft)',
+          soft: 'var(--color-accent-soft)',
           solid: 'var(--btn-accent-bg)',
           solidhover: 'var(--btn-accent-hover)',
         },
@@ -48,7 +49,7 @@ export default {
         },
       },
       borderRadius: {
-        lg: '8px',
+        lg: '10px',
       },
     },
   },

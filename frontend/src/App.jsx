@@ -14,8 +14,10 @@ import LessonDetailPage from './pages/LessonDetailPage';
 import QuizAIPage from './pages/QuizAIPage';
 import MistakeNotebookPage from './pages/MistakeNotebookPage';
 
-// Tách chunk tự động (Code Splitting) cho 6 trang đồ thị, Canvas và quản trị dung lượng lớn
+// Tách chunk tự động (Code Splitting) cho 8 trang đồ thị, Canvas, Lộ trình và Đấu trường dung lượng lớn
 const SpacedReviewPage = lazy(() => import('./pages/SpacedReviewPage'));
+const LearningPathPage = lazy(() => import('./pages/LearningPathPage'));
+const ChallengeArenaPage = lazy(() => import('./pages/ChallengeArenaPage'));
 const SimulationCatalogPage = lazy(() => import('./pages/SimulationCatalogPage'));
 const SimulationLabPage = lazy(() => import('./pages/SimulationLabPage'));
 const MasterDetailPage = lazy(() => import('./pages/MasterDetailPage'));
@@ -70,6 +72,22 @@ export default function App() {
                     element={
                       <ProtectedRoute allowedRoles={['STUDENT', 'TEACHER', 'ADMIN']}>
                         <SpacedReviewPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/student/path"
+                    element={
+                      <ProtectedRoute allowedRoles={['STUDENT', 'TEACHER', 'ADMIN']}>
+                        <LearningPathPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/student/arena"
+                    element={
+                      <ProtectedRoute allowedRoles={['STUDENT', 'TEACHER', 'ADMIN']}>
+                        <ChallengeArenaPage />
                       </ProtectedRoute>
                     }
                   />

@@ -12,6 +12,9 @@ ENUM_PARAM_PAIRS = (
     ("algorithms", "algorithm"),
     ("circuit_modes", "circuit_mode"),
     ("op_modes", "op_mode"),
+    ("genotypes", "parent1_geno"),
+    ("genotypes", "parent2_geno"),
+    ("indicators", "indicator"),
 )
 
 
@@ -27,15 +30,20 @@ class SimulationService:
     @staticmethod
     def list_simulations(
         subject_code: Optional[str] = None,
+        discipline_code: Optional[str] = None,
         q: Optional[str] = None,
     ) -> list[dict]:
         sql = """
             SELECT s.*, l.title AS lesson_title, t.title AS topic_title,
-                   t.grade_level, sub.code AS subject_code, sub.name AS subject_name
+                   t.grade_level, sub.code AS subject_code, sub.name AS subject_name,
+                   COALESCE(d.code, 'PHYSICS') AS discipline_code,
+                   COALESCE(d.name, sub.name) AS discipline_name,
+                   COALESCE(d.accent_color, sub.accent_color) AS discipline_color
             FROM simulations s
             JOIN lessons l ON l.lesson_id = s.lesson_id
             JOIN topics t ON t.topic_id = l.topic_id
             JOIN stem_subjects sub ON sub.subject_id = t.subject_id
+            LEFT JOIN disciplines d ON d.discipline_id = t.discipline_id
             WHERE 1 = 1
         """
         params: list = []
@@ -44,13 +52,17 @@ class SimulationService:
             if code_clean in VALID_SUBJECT_CODES:
                 sql += " AND sub.code = ?"
                 params.append(code_clean)
+        if discipline_code and discipline_code.strip():
+            sql += " AND d.code = ?"
+            params.append(discipline_code.strip().upper())
         if q and q.strip():
             like_val = f"%{q.strip().lower()}%"
             sql += (
                 " AND (PY_LOWER(s.title) LIKE ? OR PY_LOWER(l.title) LIKE ? "
-                "OR PY_LOWER(t.title) LIKE ? OR PY_LOWER(COALESCE(s.guide_text, '')) LIKE ?)"
+                "OR PY_LOWER(t.title) LIKE ? OR PY_LOWER(COALESCE(s.guide_text, '')) LIKE ? "
+                "OR PY_LOWER(COALESCE(d.name, '')) LIKE ?)"
             )
-            params.extend([like_val, like_val, like_val, like_val])
+            params.extend([like_val, like_val, like_val, like_val, like_val])
         sql += " ORDER BY s.sim_id ASC"
 
         rows = BaseRepository.fetch_all(sql, tuple(params))
@@ -61,11 +73,15 @@ class SimulationService:
         row = BaseRepository.fetch_one(
             """
             SELECT s.*, l.title AS lesson_title, l.content_md, t.title AS topic_title,
-                   t.grade_level, sub.code AS subject_code, sub.name AS subject_name
+                   t.grade_level, sub.code AS subject_code, sub.name AS subject_name,
+                   COALESCE(d.code, 'PHYSICS') AS discipline_code,
+                   COALESCE(d.name, sub.name) AS discipline_name,
+                   COALESCE(d.accent_color, sub.accent_color) AS discipline_color
             FROM simulations s
             JOIN lessons l ON l.lesson_id = s.lesson_id
             JOIN topics t ON t.topic_id = l.topic_id
             JOIN stem_subjects sub ON sub.subject_id = t.subject_id
+            LEFT JOIN disciplines d ON d.discipline_id = t.discipline_id
             WHERE s.sim_id = ?
             """,
             (sim_id,),
@@ -79,11 +95,15 @@ class SimulationService:
         row = BaseRepository.fetch_one(
             """
             SELECT s.*, l.title AS lesson_title, l.content_md, t.title AS topic_title,
-                   t.grade_level, sub.code AS subject_code, sub.name AS subject_name
+                   t.grade_level, sub.code AS subject_code, sub.name AS subject_name,
+                   COALESCE(d.code, 'PHYSICS') AS discipline_code,
+                   COALESCE(d.name, sub.name) AS discipline_name,
+                   COALESCE(d.accent_color, sub.accent_color) AS discipline_color
             FROM simulations s
             JOIN lessons l ON l.lesson_id = s.lesson_id
             JOIN topics t ON t.topic_id = l.topic_id
             JOIN stem_subjects sub ON sub.subject_id = t.subject_id
+            LEFT JOIN disciplines d ON d.discipline_id = t.discipline_id
             WHERE s.lesson_id = ?
             """,
             (lesson_id,),
@@ -201,6 +221,15 @@ class SimulationService:
         BaseRepository.log_audit(
             current_user["user_id"], "SIM_PRACTICE", "sim_interactions", res["lastrowid"],
             f"{current_user['username']} thực hành mô phỏng #{payload.sim_id} ({sim['sim_type']})",
+        )
+        from app.services.gamification_service import GamificationService, XP_REWARDS
+
+        GamificationService.award_xp(
+            user_id=current_user["user_id"],
+            event_type="SIM_LAB",
+            xp_amount=XP_REWARDS["SIM_LAB"],
+            description=f"Thực hành phòng thí nghiệm: {sim['title']}",
+            reference_key=f"sim:{payload.sim_id}",
         )
         return BaseRepository.fetch_one(
             "SELECT * FROM sim_interactions WHERE interaction_id = ?", (res["lastrowid"],)

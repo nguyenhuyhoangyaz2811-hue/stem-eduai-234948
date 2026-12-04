@@ -13,6 +13,7 @@ router = APIRouter(prefix="/api/lessons", tags=["3. Bài học & Phòng Mô ph�
 @router.get("")
 def list_lessons(
     subject_id: Optional[int] = None,
+    discipline_code: Optional[str] = None,
     topic_id: Optional[int] = None,
     status: Optional[str] = None,
     q: Optional[str] = None,
@@ -22,6 +23,7 @@ def list_lessons(
 ):
     return CurriculumService.list_lessons(
         subject_id=subject_id,
+        discipline_code=discipline_code,
         topic_id=topic_id,
         status_filter=status,
         q=q,

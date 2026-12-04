@@ -19,6 +19,7 @@ import {
 import AppShell from '../components/Layout/AppShell';
 import MathMarkdown from '../components/UI/MathMarkdown';
 import { LessonWorkspaceSkeleton } from '../components/UI/Skeleton';
+import StudyCompanionDrawer from '../components/UI/StudyCompanionDrawer';
 import { useToast } from '../components/UI/Toast';
 import api from '../services/api';
 import {
@@ -62,6 +63,7 @@ export default function LessonDetailPage() {
   const [previewNote, setPreviewNote] = useState(false);
   const [savingNote, setSavingNote] = useState(false);
   const [togglingComplete, setTogglingComplete] = useState(false);
+  const [readingScale, setReadingScale] = useState(0); // -1, 0, +1 cỡ chữ đọc thoải mái
 
   const loadWorkspace = useCallback(async () => {
     setLoading(true);
@@ -349,10 +351,10 @@ export default function LessonDetailPage() {
             ) : (
               <div className="p-4 rounded-lg bg-subtle border border-borderline flex flex-wrap items-center justify-between gap-3">
                 <p className="text-[13px] text-ink-secondary">
-                  Bài học này có thể đối chiếu trên hệ thống 5 Phòng Mô phỏng tương tác dùng chung.
+                  Bài học này có thể đối chiếu trên hệ sinh thái 16 Phòng Mô phỏng tương tác dùng chung.
                 </p>
                 <Link
-                  to="/lessons/1/simulation"
+                  to="/simulations"
                   className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-borderline bg-surface hover:bg-canvas text-[12.5px] font-semibold text-primary"
                 >
                   <span>Mở danh sách Phòng Lab</span>
@@ -367,11 +369,39 @@ export default function LessonDetailPage() {
             id="stage-explain"
             className="bg-surface border border-borderline rounded-lg p-5 md:p-7 space-y-5 scroll-mt-20"
           >
-            <div className="flex items-center gap-2 text-primary">
-              <BookOpen size={17} strokeWidth={1.75} />
-              <h2 className="font-heading text-[16px] font-bold">
-                Bước 3 — Kiến tạo Lý thuyết (Explain) & Công thức KaTeX
-              </h2>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-primary">
+              <div className="flex items-center gap-2">
+                <BookOpen size={17} strokeWidth={1.75} />
+                <h2 className="font-heading text-[16px] font-bold">
+                  Bước 3 — Kiến tạo Lý thuyết (Explain) & Công thức KaTeX
+                </h2>
+              </div>
+              <div className="no-print inline-flex items-center gap-1 rounded-lg border border-borderline bg-subtle p-0.5 text-[11.5px] font-mono">
+                <button
+                  type="button"
+                  onClick={() => setReadingScale((s) => Math.max(-1, s - 1))}
+                  className="px-2 py-0.5 rounded hover:bg-surface text-ink-secondary"
+                  title="Giảm cỡ chữ"
+                >
+                  A-
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setReadingScale(0)}
+                  className="px-2 py-0.5 rounded hover:bg-surface text-ink font-semibold"
+                  title="Cỡ chữ mặc định"
+                >
+                  A
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setReadingScale((s) => Math.min(2, s + 1))}
+                  className="px-2 py-0.5 rounded hover:bg-surface text-ink-secondary"
+                  title="Tăng cỡ chữ"
+                >
+                  A+
+                </button>
+              </div>
             </div>
 
             {lesson.learning_goal && (
@@ -384,7 +414,19 @@ export default function LessonDetailPage() {
               </div>
             )}
 
-            <MathMarkdown content={lesson.content_md} />
+            <div
+              className={
+                readingScale === -1
+                  ? 'text-[13px]'
+                  : readingScale === 1
+                  ? 'text-[15.5px]'
+                  : readingScale === 2
+                  ? 'text-[17px]'
+                  : ''
+              }
+            >
+              <MathMarkdown content={lesson.content_md} />
+            </div>
 
             {/* Câu hỏi Kiểm tra Hiểu nhanh (Inline Concept Check) */}
             {conceptCheck && (
@@ -721,6 +763,11 @@ export default function LessonDetailPage() {
           </section>
         </aside>
       </div>
+      <StudyCompanionDrawer
+        contextType="LESSON"
+        contextId={lesson.lesson_id}
+        contextTitle={lesson.title}
+      />
     </AppShell>
   );
 }

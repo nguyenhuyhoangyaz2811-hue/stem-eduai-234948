@@ -3,88 +3,102 @@
 @tailwind utilities;
 
 :root {
-  /* Chế độ Nền Sáng (Light Mode) — Tinh gọn kiểu Linear/Desmos */
-  --bg-canvas: #F4F6F9;
+  /* Chế độ Nền Sáng Mặc định (Editorial Daylight Paper — sáng bừng, ấm áp, sang trọng) */
+  --bg-canvas: #F7F6F2;
   --bg-surface: #FFFFFF;
-  --bg-elevated: #F8FAFC;
-  --bg-sidebar: #0F2942;
-  --bg-login-showcase: #0D2238;
-  --border-default: #DCE3EC;
-  --border-subtle: #E8EEF5;
-  --text-primary: #0F172A;
-  --text-secondary: #475569;
-  --text-muted: #64748B;
+  --bg-subtle: #F1EFEA;
+  --bg-sidebar: #FFFFFF;
+  --bg-login-showcase: #EEF3FA;
+  --border-default: #E4E1D8;
+  --border-subtle: #EEECE6;
+  --text-primary: #18181B;
+  --text-secondary: #52525B;
+  --text-muted: #71717A;
 
-  --color-primary: #163A5F;
-  --color-primary-hover: #0E2944;
-  --color-accent: #0D7A6F;
-  --color-accent-hover: #0A6158;
+  /* Cặp màu thương hiệu Cobalt Học thuật & Cam San hô năng lượng */
+  --color-primary: #1D4ED8;
+  --color-primary-hover: #1E40AF;
+  --color-primary-soft: #EFF6FF;
+  --color-accent: #EA580C;
+  --color-accent-hover: #C2410C;
+  --color-accent-soft: #FFF7ED;
 
-  /* Nút hành động chính có chữ trắng tương phản > 7:1 trên cả Sáng & Tối */
-  --btn-primary-bg: #163A5F;
-  --btn-primary-hover: #0E2944;
-  --btn-accent-bg: #0D7A6F;
-  --btn-accent-hover: #0A6158;
+  /* Nút hành động chính có chữ trắng tương phản chuẩn WCAG AA+ */
+  --btn-primary-bg: #1D4ED8;
+  --btn-primary-hover: #1E40AF;
+  --btn-accent-bg: #EA580C;
+  --btn-accent-hover: #C2410C;
 
-  /* Bề mặt mềm cho huy hiệu & thông báo */
-  --bg-accent-soft: #E6F4F1;
-  --border-accent-soft: #99D5CA;
-  --color-ai: #B45309;
+  --bg-accent-soft: #FFF7ED;
+  --border-accent-soft: #FDBA74;
+  --color-ai: #D97706;
   --bg-ai-soft: #FEF3C7;
   --border-ai-soft: #FCD34D;
-  --color-success: #15803D;
-  --bg-success-soft: #DCFCE7;
-  --border-success-soft: #86EFAC;
-  --color-danger: #B91C1C;
-  --bg-danger-soft: #FEE2E2;
+  --color-success: #059669;
+  --bg-success-soft: #ECFDF5;
+  --border-success-soft: #6EE7B7;
+  --color-danger: #DC2626;
+  --bg-danger-soft: #FEF2F2;
   --border-danger-soft: #FCA5A5;
 
-  /* 4 Màu phân môn STEM */
-  --stem-sci: #0D7A6F;
-  --stem-tech: #0369A1;
-  --stem-eng: #B45309;
+  /* 4 Màu phân môn STEM gốc */
+  --stem-sci: #0284C7;
+  --stem-tech: #0F766E;
+  --stem-eng: #EA580C;
   --stem-math: #BE123C;
-  --radius-base: 8px;
+
+  /* 8 Màu khoáng vật riêng cho 8 Môn học Chuyên sâu V4.0 */
+  --disc-physics: #0284C7;
+  --disc-chemistry: #059669;
+  --disc-biology: #16A34A;
+  --disc-astronomy: #1E3A8A;
+  --disc-cs: #0F766E;
+  --disc-electrical: #D97706;
+  --disc-robotics: #EA580C;
+  --disc-math: #BE123C;
+  --radius-base: 10px;
 }
 
 .dark {
-  /* Chế độ Nền Tối (Dark Mode) — Slate sâu dịu mắt khi học ban đêm */
-  --bg-canvas: #0B1017;
-  --bg-surface: #121B28;
-  --bg-elevated: #1A2536;
-  --bg-sidebar: #090F17;
-  --bg-login-showcase: #07101A;
-  --border-default: #222F42;
-  --border-subtle: #1A2433;
-  --text-primary: #F1F5F9;
-  --text-secondary: #94A3B8;
-  --text-muted: #64748B;
+  /* Chế độ Nền Tối Tùy chọn (Warm Graphite — than ấm tinh tế, dịu mắt) */
+  --bg-canvas: #111318;
+  --bg-surface: #181B22;
+  --bg-subtle: #222631;
+  --bg-sidebar: #14171D;
+  --bg-login-showcase: #141925;
+  --border-default: #2B303D;
+  --border-subtle: #212530;
+  --text-primary: #F4F4F5;
+  --text-secondary: #A1A1AA;
+  --text-muted: #71717A;
 
-  --color-primary: #38BDF8;
-  --color-primary-hover: #7DD3FC;
-  --color-accent: #2DD4BF;
-  --color-accent-hover: #5EEAD4;
+  --color-primary: #60A5FA;
+  --color-primary-hover: #93C5FD;
+  --color-primary-soft: rgba(59, 130, 246, 0.14);
+  --color-accent: #FB923C;
+  --color-accent-hover: #FDBA74;
+  --color-accent-soft: rgba(251, 146, 60, 0.14);
 
-  --btn-primary-bg: #0369A1;
-  --btn-primary-hover: #0284C7;
-  --btn-accent-bg: #0D7A6F;
-  --btn-accent-hover: #0F9488;
+  --btn-primary-bg: #2563EB;
+  --btn-primary-hover: #1D4ED8;
+  --btn-accent-bg: #EA580C;
+  --btn-accent-hover: #C2410C;
 
-  --bg-accent-soft: rgba(20, 184, 166, 0.14);
-  --border-accent-soft: rgba(45, 212, 191, 0.35);
+  --bg-accent-soft: rgba(251, 146, 60, 0.14);
+  --border-accent-soft: rgba(251, 146, 60, 0.35);
   --color-ai: #FBBF24;
   --bg-ai-soft: rgba(245, 158, 11, 0.14);
   --border-ai-soft: rgba(251, 191, 36, 0.35);
-  --color-success: #4ADE80;
-  --bg-success-soft: rgba(34, 197, 94, 0.14);
-  --border-success-soft: rgba(74, 222, 128, 0.35);
+  --color-success: #34D399;
+  --bg-success-soft: rgba(16, 185, 129, 0.14);
+  --border-success-soft: rgba(52, 211, 153, 0.35);
   --color-danger: #F87171;
   --bg-danger-soft: rgba(239, 68, 68, 0.15);
   --border-danger-soft: rgba(248, 113, 113, 0.35);
 
-  --stem-sci: #2DD4BF;
-  --stem-tech: #38BDF8;
-  --stem-eng: #FBBF24;
+  --stem-sci: #38BDF8;
+  --stem-tech: #2DD4BF;
+  --stem-eng: #FB923C;
   --stem-math: #FB7185;
 }
 
@@ -101,8 +115,8 @@
     background-color: var(--bg-canvas);
     color: var(--text-primary);
     font-size: 14px;
-    line-height: 1.6;
-    transition: background-color 150ms ease-out, color 150ms ease-out;
+    line-height: 1.65;
+    transition: background-color 160ms ease-out, color 160ms ease-out;
   }
 
   h1,
@@ -111,7 +125,7 @@
   h4,
   .font-heading {
     font-family: 'Be Vietnam Pro', system-ui, sans-serif;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.02em;
   }
 
   input,
@@ -132,7 +146,7 @@
   input:focus-visible,
   select:focus-visible,
   textarea:focus-visible {
-    outline: 2px solid var(--color-accent);
+    outline: 2px solid var(--color-primary);
     outline-offset: 1px;
   }
 }
@@ -141,13 +155,27 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Lưới giấy vẽ kỹ thuật 32px mảnh 4% opacity cho cột trái trang Đăng nhập */
-.lab-blueprint-grid {
+/* Độ nổi vi điểm siêu nhẹ thay cho đổ bóng dày nặng nề */
+.card-paper {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: 10px;
+  box-shadow: 0 1px 2px rgba(24, 24, 27, 0.04);
+}
+
+/* Lưới giấy kỹ thuật sáng thanh lịch cho cột trái Trang Đăng nhập & Hero Banner */
+.daylight-grid {
   background-color: var(--bg-login-showcase);
   background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
-  background-size: 32px 32px;
+    linear-gradient(to right, rgba(29, 78, 216, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(29, 78, 216, 0.06) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+.dark .daylight-grid {
+  background-image:
+    linear-gradient(to right, rgba(96, 165, 250, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(96, 165, 250, 0.06) 1px, transparent 1px);
 }
 
 /* Thanh cuộn tinh gọn đồng bộ Sáng / Tối */
@@ -166,16 +194,16 @@
   background: var(--text-muted);
 }
 
-/* Định dạng bài đọc học thuật Markdown + KaTeX thích ứng Light & Dark */
+/* Định dạng bài đọc học thuật Markdown + KaTeX thích ứng Editorial Daylight & Dark */
 .academic-prose {
   color: var(--text-primary);
 }
 
 .academic-prose h1 {
   font-size: 22px;
-  line-height: 1.32;
-  font-weight: 700;
-  color: var(--color-primary);
+  line-height: 1.3;
+  font-weight: 800;
+  color: var(--text-primary);
   margin-bottom: 0.75rem;
 }
 
@@ -226,17 +254,17 @@
 }
 
 .academic-prose blockquote {
-  border-left: 3px solid var(--color-accent);
-  background: var(--bg-accent-soft);
+  border-left: 3px solid var(--color-primary);
+  background: var(--color-primary-soft);
   padding: 0.625rem 0.875rem;
-  border-radius: 0 8px 8px 0;
+  border-radius: 0 10px 10px 0;
   margin: 0.875rem 0;
   color: var(--text-primary);
 }
 
 .academic-prose code {
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-  background: var(--bg-elevated);
+  background: var(--bg-subtle);
   border: 1px solid var(--border-subtle);
   padding: 0.125rem 0.375rem;
   border-radius: 4px;
@@ -260,7 +288,7 @@
 }
 
 .academic-prose th {
-  background: var(--bg-elevated);
+  background: var(--bg-subtle);
   font-weight: 600;
   color: var(--color-primary);
 }
@@ -275,13 +303,13 @@
   overflow-y: hidden;
   padding: 0.625rem 0.875rem;
   margin: 0.75rem 0;
-  background: var(--bg-elevated);
+  background: var(--bg-subtle);
   border: 1px solid var(--border-default);
-  border-radius: 8px;
+  border-radius: 10px;
   color: var(--text-primary);
 }
 
-/* Chế độ In Báo cáo A4: ép buộc về nền trắng chữ đen kể cả khi đang bật Dark Mode */
+/* Chế độ In Báo cáo A4: luôn ép về nền trắng chữ mực than bất kể chế độ màu */
 @media print {
   @page {
     size: A4 portrait;
@@ -294,16 +322,16 @@
   body {
     --bg-canvas: #ffffff !important;
     --bg-surface: #ffffff !important;
-    --bg-elevated: #f8fafc !important;
-    --border-default: #cbd5e1 !important;
-    --border-subtle: #e2e8f0 !important;
-    --text-primary: #0f172a !important;
-    --text-secondary: #334155 !important;
-    --text-muted: #64748b !important;
-    --color-primary: #163a5f !important;
-    --color-accent: #0d7a6f !important;
+    --bg-subtle: #f7f6f2 !important;
+    --border-default: #d4d4d8 !important;
+    --border-subtle: #e4e4e7 !important;
+    --text-primary: #18181b !important;
+    --text-secondary: #52525b !important;
+    --text-muted: #71717a !important;
+    --color-primary: #1d4ed8 !important;
+    --color-accent: #ea580c !important;
     background: #ffffff !important;
-    color: #0f172a !important;
+    color: #18181b !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }

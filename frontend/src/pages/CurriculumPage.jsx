@@ -15,13 +15,16 @@ import {
   Trash2,
 } from 'lucide-react';
 import AppShell from '../components/Layout/AppShell';
+import DisciplineArt from '../components/UI/DisciplineArt';
 import MathMarkdown from '../components/UI/MathMarkdown';
 import { CardSkeleton, TableSkeleton } from '../components/UI/Skeleton';
+import StudyCompanionDrawer from '../components/UI/StudyCompanionDrawer';
 import { useToast } from '../components/UI/Toast';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 import {
   DIFFICULTY_META,
+  DISCIPLINE_META,
   GRADE_LEVELS,
   SUBJECT_META,
 } from '../constants/stemConstants';
@@ -33,13 +36,15 @@ export default function CurriculumPage() {
   const canEdit = Boolean(user && ['TEACHER', 'ADMIN'].includes(user.role));
 
   const [subjects, setSubjects] = useState([]);
+  const [disciplines, setDisciplines] = useState([]);
   const [topics, setTopics] = useState([]);
   const [lessons, setLessons] = useState([]);
   const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState(() => (canEdit ? 'table' : 'grid'));
 
-  // Bộ lọc đa tiêu chí
+  // Bộ lọc đa tiêu chí (4 trụ cột + 8 môn học chuyên sâu)
   const [selectedSubject, setSelectedSubject] = useState(searchParams.get('subject_id') || '');
+  const [selectedDiscipline, setSelectedDiscipline] = useState(searchParams.get('discipline') || '');
   const [gradeFilter, setGradeFilter] = useState('');
   const [difficultyFilter, setDifficultyFilter] = useState('');
   const [completionFilter, setCompletionFilter] = useState('');
@@ -50,6 +55,7 @@ export default function CurriculumPage() {
   const [previewLessonMd, setPreviewLessonMd] = useState(false);
   const [topicForm, setTopicForm] = useState({
     subject_id: 1,
+    discipline_id: '',
     title: '',
     grade_level: 10,
     difficulty: 'MEDIUM',
@@ -67,14 +73,16 @@ export default function CurriculumPage() {
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const [subRes, topRes, lesRes] = await Promise.all([
+      const [subRes, discRes, topRes, lesRes] = await Promise.all([
         api.get('/subjects'),
+        api.get('/disciplines').catch(() => ({ data: [] })),
         api.get('/subjects/topics/all', {
           params: selectedSubject ? { subject_id: selectedSubject } : {},
         }),
         api.get('/lessons', {
           params: {
             ...(selectedSubject && { subject_id: selectedSubject }),
+            ...(selectedDiscipline && { discipline_code: selectedDiscipline }),
             ...(gradeFilter && { grade_level: gradeFilter }),
             ...(difficultyFilter && { difficulty: difficultyFilter }),
             ...(search.trim() && { q: search.trim() }),
@@ -82,6 +90,7 @@ export default function CurriculumPage() {
         }),
       ]);
       setSubjects(subRes.data);
+      setDisciplines(Array.isArray(discRes.data) ? discRes.data : []);
       setTopics(topRes.data);
       setLessons(lesRes.data);
       setLessonForm((prev) => ({
@@ -93,7 +102,7 @@ export default function CurriculumPage() {
     } finally {
       setLoading(false);
     }
-  }, [selectedSubject, gradeFilter, difficultyFilter, search, showToast]);
+  }, [selectedSubject, selectedDiscipline, gradeFilter, difficultyFilter, search, showToast]);
 
   useEffect(() => {
     loadData();
@@ -111,7 +120,16 @@ export default function CurriculumPage() {
 
   const handleSelectSubject = (val) => {
     setSelectedSubject(val);
+    setSelectedDiscipline('');
     if (val) setSearchParams({ subject_id: val });
+    else setSearchParams({});
+  };
+
+  const handleSelectDiscipline = (code) => {
+    const next = selectedDiscipline === code ? '' : code;
+    setSelectedDiscipline(next);
+    setSelectedSubject('');
+    if (next) setSearchParams({ discipline: next });
     else setSearchParams({});
   };
 
@@ -124,6 +142,7 @@ export default function CurriculumPage() {
         difficulty: topicForm.difficulty,
         learning_goal: topicForm.learning_goal,
         display_order: 1,
+        ...(topicForm.discipline_id ? { discipline_id: Number(topicForm.discipline_id) } : {}),
       });
       setTopicForm({ ...topicForm, title: '', learning_goal: '' });
       showToast('Đã tạo chủ đề học tập mới.');
@@ -251,6 +270,37 @@ export default function CurriculumPage() {
         })}
       </div>
 
+      {/* Dải chọn 8 Môn học Chuyên sâu có hình minh họa SVG riêng (V4.0) */}
+      {disciplines.length > 0 && (
+        <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-2 mb-5">
+          {disciplines.map((d) => {
+            const active = selectedDiscipline === d.code;
+            return (
+              <button
+                type="button"
+                key={d.code}
+                onClick={() => handleSelectDiscipline(d.code)}
+                className={`p-2.5 rounded-[10px] border text-left transition duration-150 flex items-center gap-2 ${
+                  active
+                    ? 'bg-primary-soft border-primary text-primary'
+                    : 'bg-surface border-borderline text-ink hover:bg-subtle'
+                }`}
+              >
+                <DisciplineArt code={d.code} color={d.accent_color} size={22} />
+                <div className="min-w-0">
+                  <p className="text-[11.5px] font-bold truncate">
+                    {DISCIPLINE_META[d.code]?.shortName || d.name}
+                  </p>
+                  <p className="text-[10.5px] font-mono text-ink-muted tabular-nums">
+                    {d.lesson_count} bài
+                  </p>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       {/* Khu vực biên soạn Chủ đề & Bài học (Giáo viên / Admin) */}
       {canEdit && (showAuthoring || editingLessonId) && (
         <section className="grid grid-cols-1 xl:grid-cols-12 gap-5 mb-6">
@@ -297,6 +347,28 @@ export default function CurriculumPage() {
                 <option value="HARD">Vận dụng cao</option>
               </select>
             </div>
+            {disciplines.length > 0 && (
+              <select
+                aria-label="Môn học chuyên sâu"
+                value={topicForm.discipline_id}
+                onChange={(e) => {
+                  const chosen = disciplines.find((d) => String(d.discipline_id) === e.target.value);
+                  setTopicForm({
+                    ...topicForm,
+                    discipline_id: e.target.value,
+                    ...(chosen ? { subject_id: chosen.subject_id } : {}),
+                  });
+                }}
+                className={`w-full ${inputCls}`}
+              >
+                <option value="">Tự động gán môn theo trụ cột S–T–E–M</option>
+                {disciplines.map((d) => (
+                  <option key={d.discipline_id} value={d.discipline_id}>
+                    {d.name} ({d.subject_code})
+                  </option>
+                ))}
+              </select>
+            )}
             <input
               required
               minLength={3}
@@ -809,6 +881,10 @@ export default function CurriculumPage() {
           </div>
         </div>
       )}
+      <StudyCompanionDrawer
+        contextType="GENERAL"
+        contextTitle="Kho học liệu 8 Môn học STEM"
+      />
     </AppShell>
   );
 }

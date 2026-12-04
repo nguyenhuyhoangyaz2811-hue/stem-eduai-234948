@@ -115,6 +115,10 @@ SimulationTypeLiteral = Literal[
     "GRAPH_FUNCTION",
     "TRIG_UNIT_CIRCLE",
     "VECTOR_2D",
+    "MENDEL_GENETICS",
+    "KEPLER_ORBIT",
+    "PH_TITRATION",
+    "ROBOT_ARM_IK",
 ]
 
 

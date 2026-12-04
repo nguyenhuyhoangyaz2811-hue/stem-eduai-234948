@@ -342,6 +342,16 @@ class PedagogyService:
                 card_id,
             ),
         )
+        from app.services.gamification_service import GamificationService, XP_REWARDS
+
+        today_ref = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        GamificationService.award_xp(
+            user_id=current_user["user_id"],
+            event_type="SM2_REVIEW",
+            xp_amount=XP_REWARDS["SM2_REVIEW"],
+            description=f"Ôn tập thẻ công thức SM-2 #{card_id}",
+            reference_key=f"sm2:{card_id}:{today_ref}",
+        )
         return {
             "card_id": card_id,
             "quality": quality,

@@ -16,6 +16,10 @@ import * as opticsLensEngine from './engines/opticsLensEngine';
 import * as parabolaEngine from './engines/parabolaEngine';
 import * as trigCircleEngine from './engines/trigCircleEngine';
 import * as vector2dEngine from './engines/vector2dEngine';
+import * as mendelEngine from './engines/mendelEngine';
+import * as keplerEngine from './engines/keplerEngine';
+import * as titrationEngine from './engines/titrationEngine';
+import * as robotArmEngine from './engines/robotArmEngine';
 
 export const SIMULATION_REGISTRY = {
   PROJECTILE_MOTION: {
@@ -566,6 +570,195 @@ export const SIMULATION_REGISTRY = {
       },
     ],
   },
+
+  MENDEL_GENETICS: {
+    simType: 'MENDEL_GENETICS',
+    subjectCode: 'SCI',
+    disciplineCode: 'BIOLOGY',
+    shortName: 'Di truyền Mendel & Punnett',
+    tagline: 'Lập bảng Punnett, mô phỏng thụ phấn N hạt đậu và kiểm định Chi-square χ².',
+    engine: mendelEngine,
+    animated: true,
+    extraActions: [{ id: 'resample', label: 'Lai mẫu mới' }],
+    defaultParams: { parent1_geno: 'Aa', parent2_geno: 'Aa', sample_size: 120 },
+    controls: [
+      {
+        key: 'parent1_geno',
+        label: 'Kiểu gen Bố (P₁)',
+        type: 'enum',
+        options: [
+          { value: 'AA', label: 'AA (Thuần trội)' },
+          { value: 'Aa', label: 'Aa (Dị hợp)' },
+          { value: 'aa', label: 'aa (Lặn)' },
+        ],
+      },
+      {
+        key: 'parent2_geno',
+        label: 'Kiểu gen Mẹ (P₂)',
+        type: 'enum',
+        options: [
+          { value: 'AA', label: 'AA (Thuần trội)' },
+          { value: 'Aa', label: 'Aa (Dị hợp)' },
+          { value: 'aa', label: 'aa (Lặn)' },
+        ],
+      },
+      { key: 'sample_size', label: 'Số cá thể đời con N', unit: 'hạt', type: 'range', min: 20, max: 400, step: 20 },
+    ],
+    telemetry: [
+      { key: 'cross_label', label: 'Phép lai', unit: '' },
+      { key: 'theo_dom_pct', label: 'Trội lý thuyết', unit: '%' },
+      { key: 'obs_dom_pct', label: 'Trội thực nghiệm', unit: '%' },
+      { key: 'chi_square', label: 'Chi-square χ²', unit: '' },
+    ],
+    chartSpec: { xKey: 'sample_size', xLabel: 'Cỡ mẫu N', yKey: 'obs_dom_pct', yLabel: 'Tỷ lệ trội (%)' },
+    missions: [
+      {
+        id: 'mendel_3_1',
+        title: 'Kiểm chứng tỷ lệ phân ly 3 : 1 với cỡ mẫu lớn (N ≥ 200)',
+        hint: 'Chọn phép lai Aa × Aa, tăng cỡ mẫu N ≥ 200 và quan sát χ² < 3.84.',
+        check: (p, m) => p.parent1_geno === 'Aa' && p.parent2_geno === 'Aa' && Number(p.sample_size) >= 200 && m.chi_square < 3.84,
+      },
+      {
+        id: 'mendel_testcross',
+        title: 'Thực hiện phép lai phân tích cho tỷ lệ 1 : 1 (50% trội)',
+        hint: 'Chọn phép lai giữa một cá thể dị hợp Aa và một cá thể đồng hợp lặn aa.',
+        check: (_p, m) => Math.abs(m.theo_dom_pct - 50) < 0.1,
+      },
+    ],
+  },
+
+  KEPLER_ORBIT: {
+    simType: 'KEPLER_ORBIT',
+    subjectCode: 'SCI',
+    disciplineCode: 'ASTRONOMY',
+    shortName: 'Quỹ đạo Hành tinh Kepler',
+    tagline: 'Chứng minh định luật diện tích (tăng tốc cận nhật) và hệ thức T² = a³.',
+    engine: keplerEngine,
+    animated: true,
+    defaultParams: { semi_major_au: 1.5, eccentricity: 0.45, time_scale: 1.5 },
+    controls: [
+      {
+        key: 'semi_major_au',
+        label: 'Bán trục lớn a',
+        unit: 'AU',
+        type: 'range',
+        min: 0.4,
+        max: 5.2,
+        step: 0.1,
+        presets: [
+          { label: 'Trái Đất (1.0)', value: 1.0 },
+          { label: 'Sao Hỏa (1.5)', value: 1.5 },
+          { label: 'Sao Mộc (5.2)', value: 5.2 },
+        ],
+      },
+      { key: 'eccentricity', label: 'Độ lệch tâm e', unit: '', type: 'range', min: 0.0, max: 0.75, step: 0.05 },
+      { key: 'time_scale', label: 'Tốc độ thời gian', unit: '×', type: 'range', min: 0.5, max: 4.0, step: 0.5 },
+    ],
+    telemetry: [
+      { key: 'period_yr', label: 'Chu kỳ T', unit: 'năm' },
+      { key: 'radius_au', label: 'Khoảng cách r', unit: 'AU' },
+      { key: 'velocity_kms', label: 'Vận tốc v', unit: 'km/s' },
+      { key: 'perihelion_au', label: 'Cận nhật', unit: 'AU' },
+    ],
+    chartSpec: { xKey: 'semi_major_au', xLabel: 'Bán trục lớn a (AU)', yKey: 'period_yr', yLabel: 'Chu kỳ T (năm)' },
+    missions: [
+      {
+        id: 'kepler_circle',
+        title: 'Thiết lập quỹ đạo tròn hoàn hảo quanh Mặt Trời (e = 0)',
+        hint: 'Đưa độ lệch tâm e = 0.0 để thấy khoảng cách r và vận tốc v không đổi.',
+        check: (p) => Number(p.eccentricity) <= 0.01,
+      },
+      {
+        id: 'kepler_period_8',
+        title: 'Kiểm chứng Định luật III: đạt chu kỳ T ≈ 8,0 năm (a = 4,0 AU)',
+        hint: 'Chỉnh bán trục lớn a = 4.0 AU để kiểm tra T = 4^(3/2) = 8.00 năm.',
+        check: (_p, m) => Math.abs(m.period_yr - 8.0) <= 0.15,
+      },
+    ],
+  },
+
+  PH_TITRATION: {
+    simType: 'PH_TITRATION',
+    subjectCode: 'SCI',
+    disciplineCode: 'CHEMISTRY',
+    shortName: 'Chuẩn độ Axit – Bazơ & pH',
+    tagline: 'Buret nhỏ giọt NaOH vào HCl kèm đổi màu chỉ thị và đường cong pH trực tiếp.',
+    engine: titrationEngine,
+    animated: true,
+    defaultParams: { naoh_ml: 0.0, acid_molarity: 0.1, indicator: 'PHENOLPHTHALEIN' },
+    controls: [
+      {
+        key: 'indicator',
+        label: 'Chất chỉ thị màu pH',
+        type: 'enum',
+        options: [
+          { value: 'PHENOLPHTHALEIN', label: 'Phenolphtalein' },
+          { value: 'LITMUS', label: 'Quỳ tím' },
+          { value: 'UNIVERSAL', label: 'Chỉ thị vạn năng' },
+        ],
+      },
+      { key: 'naoh_ml', label: 'Thể tích NaOH 0.1M nhỏ vào', unit: 'mL', type: 'range', min: 0.0, max: 50.0, step: 0.5 },
+      { key: 'acid_molarity', label: 'Nồng độ HCl ban đầu (25 mL)', unit: 'M', type: 'range', min: 0.05, max: 0.5, step: 0.05 },
+    ],
+    telemetry: [
+      { key: 'ph_value', label: 'Giá trị pH', unit: '' },
+      { key: 'v_eq_ml', label: 'Điểm tương đương', unit: 'mL' },
+      { key: 'env_state', label: 'Môi trường', unit: '' },
+    ],
+    chartSpec: { xKey: 'naoh_ml', xLabel: 'Thể tích NaOH (mL)', yKey: 'ph_value', yLabel: 'Giá trị pH' },
+    missions: [
+      {
+        id: 'titration_eq',
+        title: 'Chạm chính xác điểm tương đương trung tính (pH = 7,00)',
+        hint: 'Với HCl 0.1M (25 mL), nhỏ đúng V_NaOH = 25.0 mL để đạt pH = 7.00.',
+        check: (_p, m) => Math.abs(m.ph_value - 7.0) <= 0.1,
+      },
+      {
+        id: 'titration_base_pink',
+        title: 'Quan sát phenolphtalein hóa hồng trong môi trường bazơ (pH ≥ 10)',
+        hint: 'Chọn chỉ thị Phenolphtalein và nhỏ vượt quá điểm tương đương sao cho pH ≥ 10.',
+        check: (p, m) => p.indicator === 'PHENOLPHTHALEIN' && m.ph_value >= 10.0,
+      },
+    ],
+  },
+
+  ROBOT_ARM_IK: {
+    simType: 'ROBOT_ARM_IK',
+    subjectCode: 'ENG',
+    disciplineCode: 'MECHANICS_ROBOTICS',
+    shortName: 'Cánh tay Robot 2-DOF (IK)',
+    tagline: 'Click trực tiếp vùng làm việc để giải Động học ngược cho hai khớp servo.',
+    engine: robotArmEngine,
+    animated: false,
+    defaultParams: { l1_cm: 90, l2_cm: 70, theta1_deg: 35, theta2_deg: 45 },
+    controls: [
+      { key: 'l1_cm', label: 'Chiều dài cánh tay L₁', unit: 'cm', type: 'range', min: 40, max: 120, step: 5 },
+      { key: 'l2_cm', label: 'Chiều dài cánh tay L₂', unit: 'cm', type: 'range', min: 30, max: 100, step: 5 },
+      { key: 'theta1_deg', label: 'Góc khớp vai θ₁', unit: '°', type: 'range', min: -150, max: 150, step: 1 },
+      { key: 'theta2_deg', label: 'Góc khớp khuỷu θ₂', unit: '°', type: 'range', min: -150, max: 150, step: 1 },
+    ],
+    telemetry: [
+      { key: 'end_coords', label: 'Tọa độ đầu gắp', unit: '' },
+      { key: 'target_dist_cm', label: 'Cách mục tiêu', unit: 'cm' },
+      { key: 'torque_nm', label: 'Mômen ước lượng', unit: 'N·m' },
+      { key: 'workspace_status', label: 'Trạng thái', unit: '' },
+    ],
+    chartSpec: { xKey: 'theta1_deg', xLabel: 'Góc θ₁ (°)', yKey: 'torque_nm', yLabel: 'Mômen (N·m)' },
+    missions: [
+      {
+        id: 'robot_hit_target',
+        title: 'Giải Động học ngược chạm chính xác mục tiêu (sai số ≤ 3 cm)',
+        hint: 'Nhấp chuột vào một điểm nằm trong hình vành khăn vùng làm việc để cánh tay tự vươn tới.',
+        check: (_p, m) => m.reachable && m.target_dist_cm <= 3.0,
+      },
+      {
+        id: 'robot_full_reach',
+        title: 'Duỗi thẳng cánh tay đạt tầm với cực đại (θ₂ = 0°)',
+        hint: 'Chỉnh góc khuỷu tay θ₂ = 0° và quan sát đầu gắp chạm đúng đường biên ngoài L₁ + L₂.',
+        check: (p) => Math.abs(Number(p.theta2_deg)) <= 1,
+      },
+    ],
+  },
 };
 
 export function getSimulationSpec(simType) {
@@ -590,32 +783,32 @@ export function getCanvasTheme(isDark) {
   return isDark
     ? {
         isDark: true,
-        bg: '#0E1520',
-        surface: '#141E2E',
-        grid: '#1E2C3E',
-        axis: '#64748B',
-        border: '#253447',
-        text: '#F1F5F9',
-        muted: '#94A3B8',
-        primary: '#38BDF8',
-        accent: '#2DD4BF',
+        bg: '#13161E',
+        surface: '#1A1E28',
+        grid: '#252A36',
+        axis: '#71717A',
+        border: '#2D3342',
+        text: '#F4F4F5',
+        muted: '#A1A1AA',
+        primary: '#60A5FA',
+        accent: '#FB923C',
         amber: '#FBBF24',
-        danger: '#FB7185',
-        success: '#4ADE80',
+        danger: '#F87171',
+        success: '#34D399',
       }
     : {
         isDark: false,
-        bg: '#FAFBFD',
+        bg: '#FAF9F6',
         surface: '#FFFFFF',
-        grid: '#E2E8F0',
-        axis: '#64748B',
-        border: '#DCE3EC',
-        text: '#0F172A',
-        muted: '#64748B',
-        primary: '#0369A1',
-        accent: '#0D7A6F',
-        amber: '#D97706',
-        danger: '#BE123C',
-        success: '#15803D',
+        grid: '#ECEAE3',
+        axis: '#71717A',
+        border: '#E4E1D8',
+        text: '#18181B',
+        muted: '#71717A',
+        primary: '#1D4ED8',
+        accent: '#059669',
+        amber: '#EA580C',
+        danger: '#DC2626',
+        success: '#059669',
       };
 }

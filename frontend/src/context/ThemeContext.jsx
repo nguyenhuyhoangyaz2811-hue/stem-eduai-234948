@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 
-const STORAGE_KEY = 'stem_eduai_theme';
+const STORAGE_KEY = 'stem_eduai_theme_v4';
 const ThemeContext = createContext(null);
 
 function resolveInitialTheme() {

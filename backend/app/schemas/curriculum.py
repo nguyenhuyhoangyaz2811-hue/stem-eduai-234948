@@ -21,6 +21,7 @@ class TopicCreate(BaseModel):
     difficulty: Literal["EASY", "MEDIUM", "HARD"] = "MEDIUM"
     learning_goal: Optional[str] = None
     display_order: int = Field(1, ge=1)
+    discipline_id: Optional[int] = Field(None, gt=0)
 
 
 class TopicUpdate(TopicCreate):

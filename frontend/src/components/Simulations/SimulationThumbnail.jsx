@@ -211,6 +211,76 @@ export default function SimulationThumbnail({ simType, className = 'w-full h-36'
           </g>
         );
 
+      case 'MENDEL_GENETICS':
+        return (
+          <g>
+            {[0, 1].map((r) =>
+              [0, 1].map((c) => {
+                const isRec = r === 1 && c === 1;
+                return (
+                  <g key={`${r}-${c}`}>
+                    <rect
+                      x={46 + c * 36}
+                      y={24 + r * 36}
+                      width="32"
+                      height="32"
+                      rx="5"
+                      fill={isRec ? '#16A34A' : '#EAB308'}
+                      fillOpacity="0.18"
+                      stroke={isRec ? '#16A34A' : '#CA8A04'}
+                      strokeWidth="1.4"
+                    />
+                    <circle
+                      cx={62 + c * 36}
+                      cy={40 + r * 36}
+                      r="8"
+                      fill={isRec ? '#16A34A' : '#CA8A04'}
+                    />
+                  </g>
+                );
+              })
+            )}
+            <rect x="136" y="34" width="18" height="62" rx="3" fill="#CA8A04" opacity="0.88" />
+            <rect x="162" y="72" width="18" height="24" rx="3" fill="#16A34A" opacity="0.88" />
+          </g>
+        );
+
+      case 'KEPLER_ORBIT':
+        return (
+          <g>
+            <ellipse cx="110" cy="60" rx="74" ry="40" fill="none" stroke={strokeMain} strokeOpacity="0.38" strokeWidth="1.8" />
+            <path d="M 142 60 L 184 52 A 74 40 0 0 1 184 68 Z" fill="#EA580C" fillOpacity="0.25" stroke="#EA580C" strokeWidth="1.2" />
+            <path d="M 142 60 L 42 42 A 74 40 0 0 0 42 78 Z" fill="#0284C7" fillOpacity="0.18" stroke="#0284C7" strokeWidth="1.2" />
+            <circle cx="142" cy="60" r="10" fill="#F59E0B" stroke="#EA580C" strokeWidth="1.5" />
+            <circle cx="62" cy="30" r="6" fill="#1D4ED8" />
+          </g>
+        );
+
+      case 'PH_TITRATION':
+        return (
+          <g>
+            <rect x="44" y="16" width="10" height="40" rx="2" fill="#0284C7" fillOpacity="0.25" stroke={strokeMain} strokeOpacity="0.45" strokeWidth="1.3" />
+            <path d="M 43 66 L 26 98 L 72 98 L 55 66 Z" fill="#EC4899" fillOpacity="0.32" stroke={strokeMain} strokeOpacity="0.5" strokeWidth="1.5" />
+            <line x1="98" y1="96" x2="196" y2="96" stroke={strokeMain} strokeOpacity="0.3" strokeWidth="1.3" />
+            <line x1="98" y1="22" x2="98" y2="96" stroke={strokeMain} strokeOpacity="0.3" strokeWidth="1.3" />
+            <path d="M 100 88 C 136 86, 144 82, 148 58 C 152 34, 160 28, 194 26" fill="none" stroke="#1D4ED8" strokeWidth="2.4" />
+            <circle cx="148" cy="58" r="4.5" fill="#DC2626" />
+          </g>
+        );
+
+      case 'ROBOT_ARM_IK':
+        return (
+          <g>
+            <circle cx="106" cy="84" r="56" fill="#1D4ED8" fillOpacity="0.06" stroke="#1D4ED8" strokeOpacity="0.3" strokeDasharray="4 4" />
+            <rect x="90" y="84" width="32" height="10" rx="3" fill={strokeMain} fillOpacity="0.3" />
+            <line x1="106" y1="84" x2="146" y2="52" stroke="#1D4ED8" strokeWidth="5.5" strokeLinecap="round" />
+            <line x1="146" y1="52" x2="178" y2="38" stroke="#EA580C" strokeWidth="4.5" strokeLinecap="round" />
+            <circle cx="106" cy="84" r="5" fill="#FFFFFF" stroke={strokeMain} strokeWidth="2" />
+            <circle cx="146" cy="52" r="4.5" fill="#FFFFFF" stroke={strokeMain} strokeWidth="2" />
+            <circle cx="178" cy="38" r="5" fill="#DC2626" />
+          </g>
+        );
+
       case 'VECTOR_2D':
       default:
         return (

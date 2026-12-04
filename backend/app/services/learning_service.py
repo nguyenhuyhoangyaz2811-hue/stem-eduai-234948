@@ -323,6 +323,16 @@ class LearningService:
             """,
             (uid, lesson_id, flag, flag),
         )
+        if flag == 1:
+            from app.services.gamification_service import GamificationService, XP_REWARDS
+
+            GamificationService.award_xp(
+                user_id=uid,
+                event_type="LESSON_COMPLETE",
+                xp_amount=XP_REWARDS["LESSON_COMPLETE"],
+                description=f"Hoàn thành bài học 5E #{lesson_id}",
+                reference_key=f"lesson:{lesson_id}",
+            )
         return BaseRepository.fetch_one(
             "SELECT lesson_id, is_completed, completed_at FROM lesson_progress WHERE user_id = ? AND lesson_id = ?",
             (uid, lesson_id),

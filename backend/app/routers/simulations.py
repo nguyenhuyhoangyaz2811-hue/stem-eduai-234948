@@ -10,9 +10,14 @@ router = APIRouter(prefix="/api/simulations", tags=["3B. Phòng Mô phỏng Canv
 @router.get("")
 def list_simulations(
     subject_code: Optional[str] = None,
+    discipline_code: Optional[str] = None,
     q: Optional[str] = None,
 ):
-    return SimulationService.list_simulations(subject_code=subject_code, q=q)
+    return SimulationService.list_simulations(
+        subject_code=subject_code,
+        discipline_code=discipline_code,
+        q=q,
+    )
 
 
 @router.get("/by-lesson/{lesson_id}")

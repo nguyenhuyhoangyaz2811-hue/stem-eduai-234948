@@ -892,6 +892,996 @@ def _migration_v3_1_0_twelve_simulations(conn: sqlite3.Connection) -> None:
     _ensure_twelve_simulations_seeded(conn)
 
 
+# =========================================================================
+# MIGRATION V4.0.0: 8 MÔN HỌC CHUYÊN SÂU, 16 PHÒNG MÔ PHỎNG, XP, DAILY SPRINT & AI COMPANION
+# =========================================================================
+SIXTEEN_SIM_TYPES = TWELVE_SIM_TYPES + (
+    "MENDEL_GENETICS",
+    "KEPLER_ORBIT",
+    "PH_TITRATION",
+    "ROBOT_ARM_IK",
+)
+
+V4_TABLES_DDL = """
+CREATE TABLE IF NOT EXISTS disciplines (
+    discipline_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    subject_id    INTEGER NOT NULL REFERENCES stem_subjects(subject_id) ON DELETE RESTRICT,
+    code          TEXT NOT NULL UNIQUE,
+    name          TEXT NOT NULL,
+    short_desc    TEXT,
+    accent_color  TEXT NOT NULL,
+    grade_range   TEXT DEFAULT '6–12'
+);
+
+CREATE TABLE IF NOT EXISTS xp_events (
+    event_id      INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id       INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    event_type    TEXT NOT NULL,
+    xp_amount     INTEGER NOT NULL CHECK (xp_amount > 0),
+    reference_key TEXT,
+    description   TEXT,
+    created_at    DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS daily_sprints (
+    sprint_id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id           INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    sprint_date       TEXT NOT NULL,
+    question_ids_json TEXT NOT NULL,
+    score             INTEGER NOT NULL CHECK (score >= 0),
+    total_questions   INTEGER NOT NULL CHECK (total_questions > 0),
+    time_spent_sec    INTEGER NOT NULL DEFAULT 0 CHECK (time_spent_sec >= 0),
+    xp_earned         INTEGER NOT NULL DEFAULT 50 CHECK (xp_earned >= 0),
+    completed_at      DATETIME DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (user_id, sprint_date)
+);
+
+CREATE TABLE IF NOT EXISTS ai_chat_messages (
+    message_id   INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id      INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    context_type TEXT NOT NULL CHECK (context_type IN ('GENERAL', 'LESSON', 'SIMULATION')),
+    context_id   INTEGER,
+    role         TEXT NOT NULL CHECK (role IN ('user', 'assistant')),
+    content      TEXT NOT NULL,
+    source       TEXT,
+    created_at   DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_xp_events_user ON xp_events(user_id, event_type);
+CREATE INDEX IF NOT EXISTS idx_daily_sprints_user_date ON daily_sprints(user_id, sprint_date);
+CREATE INDEX IF NOT EXISTS idx_ai_chat_user_ctx ON ai_chat_messages(user_id, context_type, context_id);
+"""
+
+EIGHT_DISCIPLINES_SEED = [
+    (1, "PHYSICS", "Vật lý", "Cơ học ném xiên, dao động con lắc đơn và quang hình học thấu kính.", "#0284C7", "8–12"),
+    (1, "CHEMISTRY", "Hóa học", "Động học tốc độ phản ứng, chất xúc tác và chuẩn độ Axit – Bazơ pH.", "#059669", "8–12"),
+    (1, "BIOLOGY", "Sinh học", "Quy luật di truyền Mendel, bảng Punnett và biến dị sinh học.", "#16A34A", "9–12"),
+    (1, "ASTRONOMY", "Thiên văn & KHTĐ", "Định luật Kepler, quỹ đạo hành tinh elip và cơ học thiên thể.", "#1E3A8A", "6–12"),
+    (2, "COMPUTER_SCIENCE", "Tin học & Thuật toán", "Tìm kiếm nhị phân O(log n), sắp xếp và tìm đường trên đồ thị lưới.", "#0F766E", "8–12"),
+    (3, "ELECTRICAL_ENG", "Kỹ thuật Điện – Điện tử", "Đại số Boole, cổng logic số, định luật Ôm và mạch cầu phân áp.", "#D97706", "9–12"),
+    (3, "MECHANICS_ROBOTICS", "Cơ khí & Robotics", "Động học thuận/ngược cánh tay robot 2 bậc tự do và mômen cơ học.", "#EA580C", "9–12"),
+    (4, "APPLIED_MATH", "Toán học Ứng dụng", "Khảo sát hàm bậc hai Parabol, vòng tròn lượng giác và vectơ 2D.", "#BE123C", "9–12"),
+]
+
+NEW_TOPICS_V4 = [
+    (
+        1,
+        "BIOLOGY",
+        "Di truyền học Mendel & Xác suất sinh học",
+        9,
+        "MEDIUM",
+        "Lập sơ đồ lai một cặp tính trạng, đọc bảng Punnett và kiểm chứng tỷ lệ phân ly 3:1, 1:1.",
+        4,
+    ),
+    (
+        1,
+        "ASTRONOMY",
+        "Cơ học thiên thể & Định luật Kepler",
+        10,
+        "MEDIUM",
+        "Mô tả quỹ đạo elip hành tinh quanh Mặt Trời, định luật diện tích và hệ thức chu kỳ T² = a³.",
+        5,
+    ),
+    (
+        1,
+        "CHEMISTRY",
+        "Axit – Bazơ, Thang pH & Phản ứng Chuẩn độ",
+        11,
+        "HARD",
+        "Tính toán pH dung dịch mạnh, xác định điểm tương đương chuẩn độ và chọn chất chỉ thị màu phù hợp.",
+        6,
+    ),
+    (
+        3,
+        "MECHANICS_ROBOTICS",
+        "Động học Cánh tay Robot & Cơ cấu 2 bậc tự do",
+        11,
+        "HARD",
+        "Tính tọa độ đầu gắp bằng động học thuận và xác định góc khớp (θ₁, θ₂) qua động học ngược 2-DOF.",
+        4,
+    ),
+]
+
+NEW_LESSONS_V4 = [
+    {
+        "topic_title": "Di truyền học Mendel & Xác suất sinh học",
+        "author_id": 2,
+        "title": "Bài 13: Quy luật phân ly Mendel và Sơ đồ bảng Punnett",
+        "duration_min": 25,
+        "content_md": (
+            "# Quy luật Phân ly của Mendel & Bảng Punnett\n\n"
+            "## 1. Nội dung quy luật phân ly\n"
+            "Mỗi tính trạng do một cặp nhân tố di truyền (alen $A, a$) quy định. Khi giảm phân tạo giao tử, "
+            "các alen phân ly đồng đều về mỗi giao tử (mỗi giao tử chỉ mang $1$ alen).\n\n"
+            "## 2. Phép lai dị hợp tử $Aa \\times Aa$\n"
+            "Lập bảng Punnett cho đời con $F_2$ thu được:\n\n"
+            "- **Tỷ lệ kiểu gen:** $1\\,AA : 2\\,Aa : 1\\,aa$ ($25\\% : 50\\% : 25\\%$).\n"
+            "- **Tỷ lệ kiểu hình (trội hoàn toàn):** $3$ trội (hạt vàng) : $1$ lặn (hạt xanh), tức $75\\% : 25\\%$.\n\n"
+            "## 3. Kiểm định thực nghiệm Chi-square\n"
+            "$$\\chi^2 = \\sum \\frac{(O_i - E_i)^2}{E_i}$$\n\n"
+            "Khi cỡ mẫu $N$ càng lớn, tỷ lệ kiểu hình thực nghiệm càng tiến sát về tỷ lệ lý thuyết $3:1$ (hoặc $1:1$ trong phép lai phân tích $Aa \\times aa$)."
+        ),
+        "engage_prompt": (
+            "Ở vùng nông nghiệp ĐBSCL, khi lai hai giống đậu Hà Lan dị hợp hạt vàng ($Aa \\times Aa$) thu được $400$ hạt, "
+            "vì sao số hạt xanh lặn hiếm khi đúng tròn $100$ hạt mà thường dao động quanh $95$–$105$ hạt?"
+        ),
+        "concept_check": {
+            "question": "Trong phép lai phân tích giữa cơ thể dị hợp tử $Aa$ và đồng hợp lặn $aa$, tỷ lệ kiểu hình đời con lý thuyết là bao nhiêu?",
+            "options": [
+                "100% kiểu hình trội",
+                "50% trội : 50% lặn (tỷ lệ 1 : 1)",
+                "75% trội : 25% lặn (tỷ lệ 3 : 1)",
+            ],
+            "correct_index": 1,
+            "explanation": "Cơ thể Aa cho hai loại giao tử A và a ngang nhau (50% mỗi loại), kết hợp giao tử a từ aa tạo 1 Aa (trội) : 1 aa (lặn).",
+        },
+    },
+    {
+        "topic_title": "Cơ học thiên thể & Định luật Kepler",
+        "author_id": 2,
+        "title": "Bài 14: Ba định luật Kepler và Quỹ đạo Elip của Hành tinh",
+        "duration_min": 30,
+        "content_md": (
+            "# Chuyển động Hành tinh theo Ba Định luật Kepler\n\n"
+            "## 1. Quỹ đạo Elip & Điểm cận nhật – viễn nhật\n"
+            "Mọi hành tinh đều chuyển động theo quỹ đạo hình **elip** nhận Mặt Trời là một trong hai tiêu điểm:\n\n"
+            "$$r_{\\min} = a(1 - e), \\qquad r_{\\max} = a(1 + e)$$\n\n"
+            "Trong đó $a$ (đơn vị thiên văn AU) là bán trục lớn và $e \\in [0; 1)$ là độ lệch tâm ($e = 0$ là đường tròn).\n\n"
+            "## 2. Định luật II (Diện tích) & Định luật III (Chu kỳ)\n"
+            "- **Định luật II:** Đoạn nối Mặt Trời và hành tinh quét những diện tích bằng nhau trong những khoảng thời gian bằng nhau $\\implies$ hành tinh chạy **nhanh nhất ở cận nhật** và chậm nhất ở viễn nhật.\n"
+            "- **Định luật III:** Bình phương chu kỳ quỹ đạo (tính theo năm Trái Đất) tỉ lệ với lập phương bán trục lớn (tính theo AU):\n\n"
+            "$$T^2 = a^3 \\implies T = a^{3/2}$$"
+        ),
+        "engage_prompt": (
+            "Sao Hỏa có bán trục lớn quỹ đạo khoảng $a = 1{,}52\\text{ AU}$ và Sao Mộc là $a = 5{,}2\\text{ AU}$. "
+            "Theo em, một năm trên Sao Mộc dài khoảng bao nhiêu năm Trái Đất và tại sao tàu vũ trụ tăng tốc mạnh nhất khi bay sát Mặt Trời?"
+        ),
+        "concept_check": {
+            "question": "Theo Định luật III Kepler ($T^2 = a^3$), nếu một hành tinh giả định có bán trục lớn $a = 4\\text{ AU}$ thì chu kỳ quay quanh Mặt Trời bằng bao nhiêu năm Trái Đất?",
+            "options": [
+                "$4$ năm",
+                "$8$ năm",
+                "$16$ năm",
+            ],
+            "correct_index": 1,
+            "explanation": "Áp dụng $T = a^{3/2} = \\sqrt{4^3} = \\sqrt{64} = 8$ năm Trái Đất.",
+        },
+    },
+    {
+        "topic_title": "Axit – Bazơ, Thang pH & Phản ứng Chuẩn độ",
+        "author_id": 2,
+        "title": "Bài 15: Chuẩn độ Axit – Bazơ mạnh và Đường cong pH",
+        "duration_min": 30,
+        "content_md": (
+            "# Thang đo pH và Kỹ thuật Chuẩn độ Axit – Bazơ\n\n"
+            "## 1. Định nghĩa pH dung dịch nước ở $25^\\circ\\text{C}$\n"
+            "$$\\text{pH} = -\\log_{10}[\\text{H}^+], \\qquad \\text{pH} + \\text{pOH} = 14$$\n\n"
+            "- $\\text{pH} < 7$: môi trường axit; $\\text{pH} = 7$: trung tính; $\\text{pH} > 7$: môi trường bazơ.\n\n"
+            "## 2. Điểm tương đương chuẩn độ $\\text{HCl} + \\text{NaOH}$\n"
+            "Khi nhỏ từ từ dung dịch $\\text{NaOH}$ nồng độ $C_b = 0{,}1\\text{ M}$ từ buret vào $V_a = 25\\text{ mL}$ dung dịch $\\text{HCl}$ nồng độ $C_a$:\n\n"
+            "$$V_{\\text{eq}} = \\frac{C_a \\cdot V_a}{C_b}$$\n\n"
+            "Ngay tại điểm tương đương ($V_{\\text{NaOH}} = V_{\\text{eq}}$), phản ứng trung hòa hoàn toàn cho $\\text{pH} = 7{,}00$ và bước nhảy pH dựng đứng từ $\\sim 3$ lên $\\sim 11$, khiến phenolphtalein chuyển từ không màu sang hồng nhạt."
+        ),
+        "engage_prompt": (
+            "Để kiểm tra độ chua của đất phèn hay chất lượng nước ao nuôi tôm ở Cần Thơ, kỹ sư hóa học dùng kỹ thuật chuẩn độ "
+            "nhỏ từng giọt kiềm vào mẫu axit. Vì sao chỉ cần thêm đúng 1 giọt dư quanh điểm tương đương là dung dịch đột ngột chuyển sang màu hồng?"
+        ),
+        "concept_check": {
+            "question": "Chuẩn độ $25\\text{ mL}$ dung dịch $\\text{HCl}\\;0{,}1\\text{ M}$ bằng dung dịch $\\text{NaOH}\\;0{,}1\\text{ M}$. Tại điểm tương đương, thể tích $\\text{NaOH}$ đã dùng và giá trị $\\text{pH}$ lần lượt là:",
+            "options": [
+                "$V = 12{,}5\\text{ mL},\\; \\text{pH} = 7{,}0$",
+                "$V = 25{,}0\\text{ mL},\\; \\text{pH} = 7{,}0$",
+                "$V = 50{,}0\\text{ mL},\\; \\text{pH} = 12{,}0$",
+            ],
+            "correct_index": 1,
+            "explanation": "Vì $C_a = C_b = 0{,}1\\text{ M}$ nên $V_{\\text{eq}} = 25\\text{ mL}$; muối NaCl tạo thành trung hòa nên $\\text{pH} = 7{,}00$.",
+        },
+    },
+    {
+        "topic_title": "Động học Cánh tay Robot & Cơ cấu 2 bậc tự do",
+        "author_id": 2,
+        "title": "Bài 16: Động học Thuận & Ngược Cánh tay Robot 2 Bậc tự do (2-DOF)",
+        "duration_min": 30,
+        "content_md": (
+            "# Động học Cánh tay Robot Phẳng 2 Bậc Tự Do\n\n"
+            "## 1. Động học thuận (Forward Kinematics)\n"
+            "Xét cánh tay robot gồm hai thanh cứng dài $L_1, L_2$ gắn tại gốc tọa độ $O(0; 0)$ với góc khớp $\\theta_1$ (so với $Ox$) và góc tương đối $\\theta_2$. Tọa độ đầu gắp $(x; y)$ được xác định bởi:\n\n"
+            "$$x = L_1 \\cos\\theta_1 + L_2 \\cos(\\theta_1 + \\theta_2), \\qquad y = L_1 \\sin\\theta_1 + L_2 \\sin(\\theta_1 + \\theta_2)$$\n\n"
+            "## 2. Không gian làm việc & Động học ngược (Inverse Kinematics)\n"
+            "Cánh tay chỉ với tới mục tiêu $P(x; y)$ khi khoảng cách $r = \\sqrt{x^2 + y^2}$ nằm trong hình vành khăn:\n\n"
+            "$$|L_1 - L_2| \\le r \\le L_1 + L_2$$\n\n"
+            "Áp dụng định lý hàm số Cosin cho tam giác tạo bởi hai thanh tay:\n\n"
+            "$$\\cos\\theta_2 = \\frac{x^2 + y^2 - L_1^2 - L_2^2}{2 L_1 L_2}$$"
+        ),
+        "engage_prompt": (
+            "Trong dây chuyền phân loại trái cây tự động bằng cánh tay robot 2 khớp, camera nhận diện vị trí quả cam tại tọa độ $(x; y)$. "
+            "Vi điều khiển phải tính toán hai góc quay động cơ $(\\theta_1, \\theta_2)$ như thế nào và khi nào mục tiêu nằm ngoài tầm với?"
+        ),
+        "concept_check": {
+            "question": "Một cánh tay robot 2 bậc tự do có chiều dài $L_1 = 80\\text{ cm}$ và $L_2 = 60\\text{ cm}$. Tầm với xa nhất và gần nhất tính từ tâm đế xoay lần lượt là:",
+            "options": [
+                "Gần nhất $0\\text{ cm}$, xa nhất $140\\text{ cm}$",
+                "Gần nhất $20\\text{ cm}$, xa nhất $140\\text{ cm}$",
+                "Gần nhất $60\\text{ cm}$, xa nhất $80\\text{ cm}$",
+            ],
+            "correct_index": 1,
+            "explanation": "Vùng làm việc thỏa $|L_1 - L_2| = 20\\text{ cm} \\le r \\le L_1 + L_2 = 140\\text{ cm}$.",
+        },
+    },
+]
+
+SIMULATION_SPECS_V4 = [
+    (
+        "Bài 13: Quy luật phân ly Mendel và Sơ đồ bảng Punnett",
+        "MENDEL_GENETICS",
+        "Thí nghiệm Di truyền Mendel & Bảng Punnett",
+        {
+            "parent1_geno": "Aa",
+            "parent2_geno": "Aa",
+            "genotypes": ["AA", "Aa", "aa"],
+            "sample_size": {"min": 20, "max": 400, "default": 120},
+        },
+        "Chọn kiểu gen bố/mẹ (AA, Aa, aa) và cỡ mẫu đời con để quan sát bảng Punnett, phân bố hạt đậu vàng/xanh và kiểm định Chi-square.",
+    ),
+    (
+        "Bài 14: Ba định luật Kepler và Quỹ đạo Elip của Hành tinh",
+        "KEPLER_ORBIT",
+        "Quỹ đạo Hành tinh & Định luật II Kepler",
+        {
+            "semi_major_au": {"min": 0.4, "max": 5.2, "default": 1.5},
+            "eccentricity": {"min": 0.0, "max": 0.75, "default": 0.45},
+            "time_scale": {"min": 0.5, "max": 4.0, "default": 1.5},
+        },
+        "Thay đổi bán trục lớn a (AU) và độ lệch tâm e để quan sát hành tinh tăng tốc ở cận nhật, quét diện tích bằng nhau và chu kỳ T = a^(3/2).",
+    ),
+    (
+        "Bài 15: Chuẩn độ Axit – Bazơ mạnh và Đường cong pH",
+        "PH_TITRATION",
+        "Chuẩn độ Axit – Bazơ & Đường cong pH",
+        {
+            "naoh_ml": {"min": 0.0, "max": 50.0, "default": 0.0},
+            "acid_molarity": {"min": 0.05, "max": 0.5, "default": 0.1},
+            "indicator": "PHENOLPHTHALEIN",
+            "indicators": ["PHENOLPHTHALEIN", "LITMUS", "UNIVERSAL"],
+        },
+        "Nhỏ từng mL NaOH 0.1M từ buret vào 25 mL HCl để quan sát đổi màu chất chỉ thị và bước nhảy dựng đứng tại điểm tương đương pH = 7.00.",
+    ),
+    (
+        "Bài 16: Động học Thuận & Ngược Cánh tay Robot 2 Bậc tự do (2-DOF)",
+        "ROBOT_ARM_IK",
+        "Động học Cánh tay Robot 2 Bậc tự do (IK)",
+        {
+            "l1_cm": {"min": 40, "max": 120, "default": 90},
+            "l2_cm": {"min": 30, "max": 100, "default": 70},
+            "theta1_deg": {"min": -150, "max": 150, "default": 35},
+            "theta2_deg": {"min": -150, "max": 150, "default": 45},
+        },
+        "Điều chỉnh hai góc khớp θ₁, θ₂ hoặc nhấp trực tiếp một điểm mục tiêu trên vùng làm việc để cánh tay giải Động học ngược tự gắp tới mục tiêu.",
+    ),
+]
+
+NEW_QUIZZES_V4 = [
+    (
+        "Bài 13: Quy luật phân ly Mendel và Sơ đồ bảng Punnett",
+        "Bài tập Sinh học: Di truyền Mendel & Sơ đồ lai",
+        15,
+        6.0,
+        [
+            {
+                "question_type": "MCQ",
+                "bloom_level": "REMEMBER",
+                "content": "Trong phép lai một cặp tính trạng trội hoàn toàn $Aa \\times Aa$, tỷ lệ kiểu hình ở đời con $F_2$ theo lý thuyết là:",
+                "option_a": "1 trội : 1 lặn",
+                "option_b": "3 trội : 1 lặn",
+                "option_c": "100% kiểu hình trội",
+                "option_d": "1 trội : 2 trung gian : 1 lặn",
+                "correct_option": "B",
+                "expected_answer": None,
+                "tolerance": 0.0,
+                "unit": None,
+                "difficulty": "EASY",
+                "weight": 1.0,
+                "hint": "Lập bảng Punnett 2×2 cho giao tử (A, a) × (A, a).",
+                "explanation": "Đời con có kiểu gen 1 AA : 2 Aa : 1 aa, vì A trội hoàn toàn nên cho tỷ lệ kiểu hình 3 trội : 1 lặn.",
+            },
+            {
+                "question_type": "NUMERIC",
+                "bloom_level": "APPLY",
+                "content": "Lai hai cây đậu dị hợp $Aa \\times Aa$ thu được tổng cộng $400$ hạt. Theo lý thuyết xác suất, số hạt mang kiểu hình lặn ($aa$) kỳ vọng là bao nhiêu hạt?",
+                "option_a": "-",
+                "option_b": "-",
+                "option_c": "-",
+                "option_d": "-",
+                "correct_option": "A",
+                "expected_answer": "100",
+                "tolerance": 0.5,
+                "unit": "hạt",
+                "difficulty": "MEDIUM",
+                "weight": 1.5,
+                "hint": "Xác suất xuất hiện kiểu gen đồng hợp lặn aa trong phép lai Aa × Aa là 1/4 = 25%.",
+                "explanation": "Số hạt kiểu hình lặn kỳ vọng là $400 \\times 25\\% = 100$ hạt.",
+            },
+            {
+                "question_type": "TRUE_FALSE",
+                "bloom_level": "UNDERSTAND",
+                "content": "Nhận định sau Đúng hay Sai: Phép lai phân tích giữa cơ thể dị hợp $Aa$ và đồng hợp lặn $aa$ cho đời con có tỷ lệ kiểu hình $1 : 1$.",
+                "option_a": "Đúng",
+                "option_b": "Sai",
+                "option_c": "-",
+                "option_d": "-",
+                "correct_option": "A",
+                "expected_answer": "TRUE",
+                "tolerance": 0.0,
+                "unit": None,
+                "difficulty": "EASY",
+                "weight": 1.0,
+                "hint": "Cơ thể aa chỉ tạo duy nhất một loại giao tử là a.",
+                "explanation": "Đúng. Giao tử (1A : 1a) kết hợp với a tạo 1 Aa (trội) : 1 aa (lặn).",
+            },
+            {
+                "question_type": "FILL_BLANK",
+                "bloom_level": "ANALYZE",
+                "content": "Tên gọi của bảng ô vuông dùng để tổ hợp các loại giao tử đực và cái nhằm dự đoán xác suất kiểu gen đời con trong di truyền học Mendel là bảng gì?",
+                "option_a": "-",
+                "option_b": "-",
+                "option_c": "-",
+                "option_d": "-",
+                "correct_option": "A",
+                "expected_answer": "Punnett|bảng Punnett|punnett",
+                "tolerance": 0.0,
+                "unit": None,
+                "difficulty": "MEDIUM",
+                "weight": 1.5,
+                "hint": "Đặt theo tên nhà di truyền học người Anh Reginald Punnett.",
+                "explanation": "Đó là bảng Punnett (Punnett square).",
+            },
+            {
+                "question_type": "MCQ",
+                "bloom_level": "UNDERSTAND",
+                "content": "Trong phép lai $AA \\times aa$ (trội hoàn toàn), tỷ lệ kiểu hình ở đời con $F_1$ là bao nhiêu?",
+                "option_a": "100% kiểu hình trội (đều có kiểu gen Aa)",
+                "option_b": "75% trội : 25% lặn",
+                "option_c": "50% trội : 50% lặn",
+                "option_d": "100% kiểu hình lặn",
+                "correct_option": "A",
+                "expected_answer": None,
+                "tolerance": 0.0,
+                "unit": None,
+                "difficulty": "EASY",
+                "weight": 1.0,
+                "hint": "Cơ thể AA chỉ cho giao tử A, cơ thể aa chỉ cho giao tử a.",
+                "explanation": "100% đời con $F_1$ có kiểu gen dị hợp $Aa$ biểu hiện kiểu hình trội.",
+            },
+            {
+                "question_type": "NUMERIC",
+                "bloom_level": "ANALYZE",
+                "content": "Trong kiểm định Chi-square ($\\chi^2 = \\sum \\frac{(O - E)^2}{E}$), nếu kỳ vọng $E = 100$ hạt xanh nhưng thực tế đếm được $O = 90$ hạt xanh, thì thành phần $\\frac{(O - E)^2}{E}$ của nhóm hạt xanh bằng bao nhiêu?",
+                "option_a": "-",
+                "option_b": "-",
+                "option_c": "-",
+                "option_d": "-",
+                "correct_option": "A",
+                "expected_answer": "1",
+                "tolerance": 0.02,
+                "unit": None,
+                "difficulty": "HARD",
+                "weight": 2.0,
+                "hint": "Tính $(90 - 100)^2 / 100$.",
+                "explanation": "Thành phần Chi-square là $\\frac{(-10)^2}{100} = \\frac{100}{100} = 1$.",
+            },
+        ],
+    ),
+    (
+        "Bài 14: Ba định luật Kepler và Quỹ đạo Elip của Hành tinh",
+        "Bài tập Thiên văn: Định luật Kepler & Cơ học Quỹ đạo",
+        15,
+        6.0,
+        [
+            {
+                "question_type": "NUMERIC",
+                "bloom_level": "APPLY",
+                "content": "Áp dụng Định luật III Kepler ($T^2 = a^3$), một tiểu hành tinh quay quanh Mặt Trời với bán trục lớn $a = 4\\text{ AU}$ có chu kỳ $T$ bằng bao nhiêu năm Trái Đất?",
+                "option_a": "-",
+                "option_b": "-",
+                "option_c": "-",
+                "option_d": "-",
+                "correct_option": "A",
+                "expected_answer": "8",
+                "tolerance": 0.05,
+                "unit": "năm",
+                "difficulty": "MEDIUM",
+                "weight": 1.5,
+                "hint": "Tính $T = \\sqrt{a^3} = \\sqrt{4^3}$.",
+                "explanation": "Ta có $T = \\sqrt{4^3} = \\sqrt{64} = 8$ năm Trái Đất.",
+            },
+            {
+                "question_type": "MCQ",
+                "bloom_level": "UNDERSTAND",
+                "content": "Theo Định luật II Kepler về diện tích, vận tốc chuyển động của hành tinh trên quỹ đạo elip đạt giá trị lớn nhất tại vị trí nào?",
+                "option_a": "Tại điểm cận nhật (gần Mặt Trời nhất)",
+                "option_b": "Tại điểm viễn nhật (xa Mặt Trời nhất)",
+                "option_c": "Không đổi trên toàn bộ quỹ đạo elip",
+                "option_d": "Tại giao điểm với trục phụ của elip",
+                "correct_option": "A",
+                "expected_answer": None,
+                "tolerance": 0.0,
+                "unit": None,
+                "difficulty": "EASY",
+                "weight": 1.0,
+                "hint": "Khi bán kính r nhỏ nhất, cung quét phải dài hơn để giữ diện tích quét không đổi.",
+                "explanation": "Ở cận nhật khoảng cách r nhỏ nhất nên hành tinh chuyển động nhanh nhất theo bảo toàn mômen động lượng.",
+            },
+            {
+                "question_type": "TRUE_FALSE",
+                "bloom_level": "REMEMBER",
+                "content": "Nhận định sau Đúng hay Sai: Khi độ lệch tâm $e = 0$, quỹ đạo hành tinh trở thành một đường tròn hoàn hảo có tâm trùng với Mặt Trời.",
+                "option_a": "Đúng",
+                "option_b": "Sai",
+                "option_c": "-",
+                "option_d": "-",
+                "correct_option": "A",
+                "expected_answer": "TRUE",
+                "tolerance": 0.0,
+                "unit": None,
+                "difficulty": "EASY",
+                "weight": 1.0,
+                "hint": "Thay $e = 0$ vào $r_{\\min} = a(1-e)$ và $r_{\\max} = a(1+e)$.",
+                "explanation": "Đúng. Khi $e = 0$ thì $r_{\\min} = r_{\\max} = a$, quỹ đạo là đường tròn.",
+            },
+            {
+                "question_type": "NUMERIC",
+                "bloom_level": "APPLY",
+                "content": "Một hành tinh có bán trục lớn $a = 2\\text{ AU}$ và độ lệch tâm $e = 0{,}5$. Khoảng cách cận nhật $r_{\\min} = a(1 - e)$ bằng bao nhiêu AU?",
+                "option_a": "-",
+                "option_b": "-",
+                "option_c": "-",
+                "option_d": "-",
+                "correct_option": "A",
+                "expected_answer": "1",
+                "tolerance": 0.02,
+                "unit": "AU",
+                "difficulty": "MEDIUM",
+                "weight": 1.5,
+                "hint": "Thay $a = 2$ và $e = 0,5$ vào $r_{\\min} = a(1 - e)$.",
+                "explanation": "$r_{\\min} = 2 \\times (1 - 0{,}5) = 1\\text{ AU}$.",
+            },
+            {
+                "question_type": "FILL_BLANK",
+                "bloom_level": "REMEMBER",
+                "content": "Đơn vị khoảng cách trung bình từ Trái Đất tới Mặt Trời (xấp xỉ $149{,}6$ triệu km) dùng trong Định luật III Kepler viết tắt quốc tế là gì?",
+                "option_a": "-",
+                "option_b": "-",
+                "option_c": "-",
+                "option_d": "-",
+                "correct_option": "A",
+                "expected_answer": "AU|au|đơn vị thiên văn",
+                "tolerance": 0.0,
+                "unit": None,
+                "difficulty": "EASY",
+                "weight": 1.0,
+                "hint": "Viết tắt của Astronomical Unit (2 chữ cái).",
+                "explanation": "Đơn vị thiên văn ký hiệu quốc tế là AU (Astronomical Unit).",
+            },
+        ],
+    ),
+    (
+        "Bài 15: Chuẩn độ Axit – Bazơ mạnh và Đường cong pH",
+        "Bài tập Hóa học: Thang pH & Phản ứng Chuẩn độ",
+        15,
+        6.0,
+        [
+            {
+                "question_type": "NUMERIC",
+                "bloom_level": "APPLY",
+                "content": "Chuẩn độ $25\\text{ mL}$ dung dịch $\\text{HCl}\\;0{,}2\\text{ M}$ bằng dung dịch $\\text{NaOH}\\;0{,}1\\text{ M}$. Thể tích $\\text{NaOH}$ cần dùng để đạt đúng điểm tương đương là bao nhiêu mL?",
+                "option_a": "-",
+                "option_b": "-",
+                "option_c": "-",
+                "option_d": "-",
+                "correct_option": "A",
+                "expected_answer": "50",
+                "tolerance": 0.1,
+                "unit": "mL",
+                "difficulty": "MEDIUM",
+                "weight": 1.5,
+                "hint": "Áp dụng $C_a V_a = C_b V_b$.",
+                "explanation": "Ta có $V_b = \\frac{0{,}2 \\times 25}{0{,}1} = 50\\text{ mL}$.",
+            },
+            {
+                "question_type": "NUMERIC",
+                "bloom_level": "UNDERSTAND",
+                "content": "Dung dịch axit mạnh $\\text{HCl}$ có nồng độ $[\\text{H}^+] = 0{,}01\\text{ M}$ ($10^{-2}\\text{ M}$) có giá trị $\\text{pH}$ bằng bao nhiêu?",
+                "option_a": "-",
+                "option_b": "-",
+                "option_c": "-",
+                "option_d": "-",
+                "correct_option": "A",
+                "expected_answer": "2",
+                "tolerance": 0.01,
+                "unit": None,
+                "difficulty": "EASY",
+                "weight": 1.0,
+                "hint": "Tính $\\text{pH} = -\\log_{10}(10^{-2})$.",
+                "explanation": "$\\text{pH} = -\\log_{10}(10^{-2}) = 2$.",
+            },
+            {
+                "question_type": "MCQ",
+                "bloom_level": "ANALYZE",
+                "content": "Tại đúng điểm tương đương của phép chuẩn độ axit mạnh HCl bằng bazơ mạnh NaOH ở $25^\\circ\\text{C}$, giá trị pH dung dịch và màu của chất chỉ thị phenolphtalein chuyển biến như thế nào?",
+                "option_a": "pH = 7,00 và đổi sang hồng nhạt ngay khi dư 1 giọt kiềm",
+                "option_b": "pH = 4,00 và dung dịch chuyển sang màu xanh lam",
+                "option_c": "pH = 12,00 và không đổi màu",
+                "option_d": "pH = 0,00 và tạo kết tủa trắng",
+                "correct_option": "A",
+                "expected_answer": None,
+                "tolerance": 0.0,
+                "unit": None,
+                "difficulty": "HARD",
+                "weight": 2.0,
+                "hint": "Axit mạnh + bazơ mạnh tạo muối trung tính NaCl có bước nhảy pH qua mốc 8,2 của phenolphtalein.",
+                "explanation": "Ở điểm tương đương dung dịch trung tính pH = 7,00; thêm rất ít NaOH đẩy pH vượt 8,2 làm phenolphtalein hóa hồng.",
+            },
+            {
+                "question_type": "NUMERIC",
+                "bloom_level": "UNDERSTAND",
+                "content": "Ở $25^\\circ\\text{C}$, một dung dịch có $\\text{pOH} = 3$. Giá trị $\\text{pH}$ của dung dịch đó bằng bao nhiêu?",
+                "option_a": "-",
+                "option_b": "-",
+                "option_c": "-",
+                "option_d": "-",
+                "correct_option": "A",
+                "expected_answer": "11",
+                "tolerance": 0.01,
+                "unit": None,
+                "difficulty": "EASY",
+                "weight": 1.0,
+                "hint": "Sử dụng hệ thức $\\text{pH} + \\text{pOH} = 14$.",
+                "explanation": "$\\text{pH} = 14 - 3 = 11$ (môi trường bazơ).",
+            },
+            {
+                "question_type": "TRUE_FALSE",
+                "bloom_level": "REMEMBER",
+                "content": "Nhận định sau Đúng hay Sai: Dung dịch có $\\text{pH} = 3$ mang tính axit mạnh hơn (nồng độ $[\\text{H}^+]$ cao gấp 10 lần) so với dung dịch có $\\text{pH} = 4$.",
+                "option_a": "Đúng",
+                "option_b": "Sai",
+                "option_c": "-",
+                "option_d": "-",
+                "correct_option": "A",
+                "expected_answer": "TRUE",
+                "tolerance": 0.0,
+                "unit": None,
+                "difficulty": "MEDIUM",
+                "weight": 1.0,
+                "hint": "Thang pH là thang logarit cơ số 10: giảm 1 đơn vị pH tăng 10 lần $[\\text{H}^+]$.",
+                "explanation": "Đúng. $[\\text{H}^+]$ ở pH = 3 là $10^{-3}\\text{ M}$, gấp 10 lần $10^{-4}\\text{ M}$ ở pH = 4.",
+            },
+        ],
+    ),
+    (
+        "Bài 16: Động học Thuận & Ngược Cánh tay Robot 2 Bậc tự do (2-DOF)",
+        "Bài tập Cơ khí & Robotics: Động học Cánh tay 2-DOF",
+        15,
+        6.0,
+        [
+            {
+                "question_type": "NUMERIC",
+                "bloom_level": "APPLY",
+                "content": "Cánh tay robot 2 bậc tự do có $L_1 = 90\\text{ cm}$ và $L_2 = 70\\text{ cm}$. Khi duỗi thẳng hoàn toàn ($\\theta_2 = 0^\\circ$), tầm với tối đa từ tâm đế đến đầu gắp là bao nhiêu cm?",
+                "option_a": "-",
+                "option_b": "-",
+                "option_c": "-",
+                "option_d": "-",
+                "correct_option": "A",
+                "expected_answer": "160",
+                "tolerance": 0.1,
+                "unit": "cm",
+                "difficulty": "EASY",
+                "weight": 1.0,
+                "hint": "Tầm với cực đại bằng tổng chiều dài hai khớp $L_1 + L_2$.",
+                "explanation": "Tầm với cực đại $r_{\\max} = L_1 + L_2 = 90 + 70 = 160\\text{ cm}$.",
+            },
+            {
+                "question_type": "NUMERIC",
+                "bloom_level": "APPLY",
+                "content": "Với cánh tay robot $L_1 = 90\\text{ cm}, L_2 = 70\\text{ cm}$, bán kính vùng chết bên trong (khoảng cách gần nhất mà đầu gắp chạm tới tâm) bằng bao nhiêu cm?",
+                "option_a": "-",
+                "option_b": "-",
+                "option_c": "-",
+                "option_d": "-",
+                "correct_option": "A",
+                "expected_answer": "20",
+                "tolerance": 0.1,
+                "unit": "cm",
+                "difficulty": "MEDIUM",
+                "weight": 1.5,
+                "hint": "Tính hiệu tuyệt đối $|L_1 - L_2|$.",
+                "explanation": "Khoảng cách gần nhất $r_{\\min} = |90 - 70| = 20\\text{ cm}$.",
+            },
+            {
+                "question_type": "MCQ",
+                "bloom_level": "ANALYZE",
+                "content": "Trong điều khiển cánh tay robot 2 bậc tự do, bài toán **Động học ngược (Inverse Kinematics)** giải quyết yêu cầu nào?",
+                "option_a": "Biết tọa độ mục tiêu (x, y) cần gắp, tính ra cặp góc khớp (θ₁, θ₂)",
+                "option_b": "Biết hai góc khớp (θ₁, θ₂), tính ra tọa độ đầu gắp (x, y)",
+                "option_c": "Đo khối lượng động cơ servo ở đế robot",
+                "option_d": "Chỉ dùng để vẽ đường thẳng song song trục hoành",
+                "correct_option": "A",
+                "expected_answer": None,
+                "tolerance": 0.0,
+                "unit": None,
+                "difficulty": "HARD",
+                "weight": 2.0,
+                "hint": "Phân biệt Động học thuận (góc → tọa độ) và Động học ngược (tọa độ → góc).",
+                "explanation": "Động học ngược tìm cặp góc quay động cơ (θ₁, θ₂) sao cho đầu gắp chạm chính xác vị trí mục tiêu (x, y).",
+            },
+            {
+                "question_type": "TRUE_FALSE",
+                "bloom_level": "UNDERSTAND",
+                "content": "Nhận định sau Đúng hay Sai: Nếu mục tiêu $P(x; y)$ cách gốc đế xoay khoảng $r = 180\\text{ cm}$ trong khi $L_1 = 90\\text{ cm}, L_2 = 70\\text{ cm}$ thì cánh tay robot vẫn có thể vươn tới được.",
+                "option_a": "Đúng",
+                "option_b": "Sai",
+                "option_c": "-",
+                "option_d": "-",
+                "correct_option": "B",
+                "expected_answer": "FALSE",
+                "tolerance": 0.0,
+                "unit": None,
+                "difficulty": "EASY",
+                "weight": 1.0,
+                "hint": "So sánh $r = 180$ với tầm với cực đại $L_1 + L_2 = 160\\text{ cm}$.",
+                "explanation": "Sai. Vì $180 > 90 + 70 = 160\\text{ cm}$, mục tiêu nằm ngoài vùng làm việc.",
+            },
+            {
+                "question_type": "NUMERIC",
+                "bloom_level": "APPLY",
+                "content": "Với cánh tay robot 2-DOF có $L_1 = 60\\text{ cm}, L_2 = 80\\text{ cm}$, khi đặt $\\theta_1 = 0^\\circ$ và $\\theta_2 = 90^\\circ$, khoảng cách từ gốc đế đến đầu gắp bằng bao nhiêu cm?",
+                "option_a": "-",
+                "option_b": "-",
+                "option_c": "-",
+                "option_d": "-",
+                "correct_option": "A",
+                "expected_answer": "100",
+                "tolerance": 0.2,
+                "unit": "cm",
+                "difficulty": "MEDIUM",
+                "weight": 1.5,
+                "hint": "Hai đoạn tạo thành tam giác vuông cạnh 60 và 80, áp dụng định lý Pythagore.",
+                "explanation": "$r = \\sqrt{60^2 + 80^2} = \\sqrt{10000} = 100\\text{ cm}$.",
+            },
+        ],
+    ),
+]
+
+
+def _recreate_simulations_table_16_types(conn: sqlite3.Connection) -> None:
+    """Mở rộng ràng buộc CHECK(sim_type IN (...)) lên đủ 16 phòng mô phỏng bằng SQLite Table Recreation an toàn."""
+    if not _table_exists(conn, "simulations"):
+        return
+    row = conn.execute(
+        "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'simulations'"
+    ).fetchone()
+    if row and row["sql"] and "ROBOT_ARM_IK" in row["sql"]:
+        return
+
+    allowed_sql = ", ".join(f"'{s}'" for s in SIXTEEN_SIM_TYPES)
+    conn.commit()
+    conn.execute("PRAGMA foreign_keys = OFF;")
+    try:
+        conn.execute("BEGIN IMMEDIATE;")
+        conn.execute(
+            f"""
+            CREATE TABLE simulations_new (
+                sim_id         INTEGER PRIMARY KEY AUTOINCREMENT,
+                lesson_id      INTEGER NOT NULL UNIQUE REFERENCES lessons(lesson_id) ON DELETE CASCADE,
+                sim_type       TEXT NOT NULL CHECK (sim_type IN ({allowed_sql})),
+                title          TEXT NOT NULL,
+                default_params TEXT NOT NULL,
+                guide_text     TEXT
+            )
+            """
+        )
+        conn.execute(
+            """
+            INSERT INTO simulations_new (sim_id, lesson_id, sim_type, title, default_params, guide_text)
+            SELECT sim_id, lesson_id, sim_type, title, default_params, guide_text
+            FROM simulations
+            """
+        )
+        conn.execute("DROP TABLE simulations;")
+        conn.execute("ALTER TABLE simulations_new RENAME TO simulations;")
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.execute("PRAGMA foreign_keys = ON;")
+
+    fk_issues = conn.execute("PRAGMA foreign_key_check;").fetchall()
+    if fk_issues:
+        raise RuntimeError(f"Vi phạm khóa ngoại sau migration v4.0.0: {[dict(r) for r in fk_issues]}")
+
+
+def _backfill_topic_disciplines(conn: sqlite3.Connection) -> None:
+    """Ánh xạ chuẩn xác mọi chủ đề hiện có sang 1 trong 8 môn học chuyên sâu (disciplines)."""
+    if not (_table_exists(conn, "topics") and _table_exists(conn, "disciplines")):
+        return
+    disc_map = {
+        r["code"]: r["discipline_id"]
+        for r in conn.execute("SELECT discipline_id, code FROM disciplines").fetchall()
+    }
+    if not disc_map:
+        return
+
+    topics = conn.execute(
+        "SELECT topic_id, subject_id, title, discipline_id FROM topics"
+    ).fetchall()
+    for t in topics:
+        if t["discipline_id"] is not None:
+            continue
+        title_low = (t["title"] or "").lower()
+        sid = int(t["subject_id"])
+        code = "PHYSICS"
+        if any(k in title_low for k in ("di truyền", "mendel", "sinh học")):
+            code = "BIOLOGY"
+        elif any(k in title_low for k in ("kepler", "thiên thể", "hành tinh", "thiên văn")):
+            code = "ASTRONOMY"
+        elif any(k in title_low for k in ("hóa học", "phản ứng", "axit", "chuẩn độ", "ph")):
+            code = "CHEMISTRY"
+        elif any(k in title_low for k in ("robot", "cơ khí", "đòn bẩy", "ròng rọc")):
+            code = "MECHANICS_ROBOTICS"
+        elif any(k in title_low for k in ("quang học", "thấu kính", "ném xiên", "cơ năng")):
+            code = "PHYSICS"
+        elif sid == 2:
+            code = "COMPUTER_SCIENCE"
+        elif sid == 3:
+            code = "ELECTRICAL_ENG"
+        elif sid == 4:
+            code = "APPLIED_MATH"
+
+        did = disc_map.get(code)
+        if did:
+            conn.execute(
+                "UPDATE topics SET discipline_id = ? WHERE topic_id = ?",
+                (did, t["topic_id"]),
+            )
+
+
+def _ensure_v4_platform_seeded(conn: sqlite3.Connection) -> None:
+    """Nạp idempotent 8 môn học, 4 bài 5E mới, 4 phòng mô phỏng mới (tổng 16), 4 đề thi & XP nền."""
+    if not (_table_exists(conn, "disciplines") and _table_exists(conn, "simulations")):
+        return
+
+    # 1. Seed 8 môn học chuyên sâu (idempotent)
+    for subject_id, code, name, short_desc, accent_color, grade_range in EIGHT_DISCIPLINES_SEED:
+        exists = conn.execute(
+            "SELECT discipline_id FROM disciplines WHERE code = ?", (code,)
+        ).fetchone()
+        if not exists:
+            conn.execute(
+                """
+                INSERT INTO disciplines (subject_id, code, name, short_desc, accent_color, grade_range)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (subject_id, code, name, short_desc, accent_color, grade_range),
+            )
+
+    _backfill_topic_disciplines(conn)
+
+    # Đợi 12 bài đầu tồn tại trên CSDL khởi tạo mới để giữ nguyên thứ tự lesson_id 1..12
+    lesson12 = conn.execute(
+        "SELECT lesson_id FROM lessons WHERE title = ?",
+        ("Bài 12: Vectơ trong mặt phẳng tọa độ Oxy và tích vô hướng",),
+    ).fetchone()
+    if not lesson12:
+        return
+
+    disc_map = {
+        r["code"]: r["discipline_id"]
+        for r in conn.execute("SELECT discipline_id, code FROM disciplines").fetchall()
+    }
+
+    # 2. Seed 4 chủ đề mới cho Sinh học, Thiên văn, Hóa học pH & Cơ khí–Robotics
+    for subject_id, disc_code, title, grade, diff, goal, order in NEW_TOPICS_V4:
+        exists = conn.execute(
+            "SELECT topic_id FROM topics WHERE subject_id = ? AND title = ?",
+            (subject_id, title),
+        ).fetchone()
+        if not exists:
+            conn.execute(
+                """
+                INSERT INTO topics (subject_id, title, grade_level, difficulty, learning_goal, display_order, discipline_id)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                (subject_id, title, grade, diff, goal, order, disc_map.get(disc_code)),
+            )
+
+    _backfill_topic_disciplines(conn)
+
+    # 3. Seed 4 bài học 5E mới (Bài 13..16)
+    for item in NEW_LESSONS_V4:
+        topic_row = conn.execute(
+            "SELECT topic_id FROM topics WHERE title = ?", (item["topic_title"],)
+        ).fetchone()
+        if not topic_row:
+            continue
+        exists = conn.execute(
+            "SELECT lesson_id FROM lessons WHERE title = ?", (item["title"],)
+        ).fetchone()
+        if not exists:
+            conn.execute(
+                """
+                INSERT INTO lessons (
+                    topic_id, author_id, title, content_md, duration_min, status,
+                    engage_prompt, concept_check_json
+                )
+                VALUES (?, ?, ?, ?, ?, 'PUBLISHED', ?, ?)
+                """,
+                (
+                    topic_row["topic_id"],
+                    item["author_id"],
+                    item["title"],
+                    item["content_md"],
+                    item["duration_min"],
+                    item["engage_prompt"],
+                    json.dumps(item["concept_check"], ensure_ascii=False),
+                ),
+            )
+
+    # 4. Seed 4 phòng mô phỏng mới nâng tổng số lên 16
+    for lesson_title, sim_type, sim_title, params_obj, guide_text in SIMULATION_SPECS_V4:
+        lrow = conn.execute(
+            "SELECT lesson_id FROM lessons WHERE title = ?", (lesson_title,)
+        ).fetchone()
+        if not lrow:
+            continue
+        lid = lrow["lesson_id"]
+        existing_sim = conn.execute(
+            "SELECT sim_id FROM simulations WHERE lesson_id = ?", (lid,)
+        ).fetchone()
+        if not existing_sim:
+            conn.execute(
+                """
+                INSERT INTO simulations (lesson_id, sim_type, title, default_params, guide_text)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                (lid, sim_type, sim_title, json.dumps(params_obj, ensure_ascii=False), guide_text),
+            )
+
+    # 5. Seed 4 bộ đề đa định dạng có sẵn bloom_level cho 4 môn mới
+    for lesson_title, quiz_title, time_limit, pass_score, question_items in NEW_QUIZZES_V4:
+        lesson_row = conn.execute(
+            "SELECT lesson_id FROM lessons WHERE title = ?", (lesson_title,)
+        ).fetchone()
+        if not lesson_row:
+            continue
+        existing_quiz = conn.execute(
+            "SELECT quiz_id FROM quizzes WHERE title = ?", (quiz_title,)
+        ).fetchone()
+        if existing_quiz:
+            new_quiz_id = existing_quiz["quiz_id"]
+        else:
+            cur = conn.execute(
+                """
+                INSERT INTO quizzes (lesson_id, title, time_limit_min, pass_score, is_active)
+                VALUES (?, ?, ?, ?, 1)
+                """,
+                (lesson_row["lesson_id"], quiz_title, time_limit, pass_score),
+            )
+            new_quiz_id = cur.lastrowid
+        for q in question_items:
+            q_exists = conn.execute(
+                "SELECT 1 FROM questions WHERE quiz_id = ? AND content = ?",
+                (new_quiz_id, q["content"]),
+            ).fetchone()
+            if q_exists:
+                continue
+            conn.execute(
+                """
+                INSERT INTO questions (
+                    quiz_id, content, option_a, option_b, option_c, option_d,
+                    correct_option, difficulty, weight, explanation,
+                    question_type, expected_answer, tolerance, unit, hint, bloom_level
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    new_quiz_id,
+                    q["content"],
+                    q["option_a"],
+                    q["option_b"],
+                    q["option_c"],
+                    q["option_d"],
+                    q["correct_option"],
+                    q["difficulty"],
+                    q["weight"],
+                    q["explanation"],
+                    q["question_type"],
+                    q["expected_answer"],
+                    q["tolerance"],
+                    q["unit"],
+                    q["hint"],
+                    q["bloom_level"],
+                ),
+            )
+
+    # 6. Khởi tạo XP nền dựa trên dữ liệu thực tế cho học sinh mẫu (idempotent)
+    if _table_exists(conn, "xp_events"):
+        students = conn.execute(
+            "SELECT user_id, username FROM users WHERE role = 'STUDENT'"
+        ).fetchall()
+        for stu in students:
+            uid = stu["user_id"]
+            has_xp = conn.execute(
+                "SELECT 1 FROM xp_events WHERE user_id = ? LIMIT 1", (uid,)
+            ).fetchone()
+            if has_xp:
+                continue
+            subs = conn.execute(
+                "SELECT submission_id, score FROM quiz_submissions WHERE user_id = ?", (uid,)
+            ).fetchall()
+            for s in subs:
+                pts = 40 if float(s["score"]) >= 8.0 else 20
+                conn.execute(
+                    """
+                    INSERT INTO xp_events (user_id, event_type, xp_amount, reference_key, description)
+                    VALUES (?, 'QUIZ_SEED', ?, ?, ?)
+                    """,
+                    (uid, pts, f"seed_sub:{s['submission_id']}", f"Nộp bài kiểm tra #{s['submission_id']} ({s['score']}/10)"),
+                )
+            sims = conn.execute(
+                "SELECT interaction_id, sim_id FROM sim_interactions WHERE user_id = ?", (uid,)
+            ).fetchall()
+            for sm in sims:
+                conn.execute(
+                    """
+                    INSERT INTO xp_events (user_id, event_type, xp_amount, reference_key, description)
+                    VALUES (?, 'SIM_LAB', 25, ?, ?)
+                    """,
+                    (uid, f"seed_sim:{sm['interaction_id']}", f"Thực hành phòng thí nghiệm #{sm['sim_id']}"),
+                )
+            # Cấp mốc khởi đầu thực tế cho tài khoản mẫu có hoạt động sẵn để Bảng xếp hạng sinh động
+            if stu["username"] in ("hs_nhu", "hs_khang", "hs_khanh"):
+                starter_pts = {"hs_nhu": 95, "hs_khang": 160, "hs_khanh": 135}[stu["username"]]
+                conn.execute(
+                    """
+                    INSERT INTO xp_events (user_id, event_type, xp_amount, reference_key, description)
+                    VALUES (?, 'STARTER_MILESTONE', ?, ?, ?)
+                    """,
+                    (uid, starter_pts, f"starter:{uid}", "Ghi nhận tích lũy học kỳ STEM nền tảng"),
+                )
+
+
+def _migration_v4_0_0_platform(conn: sqlite3.Connection) -> None:
+    conn.executescript(V4_TABLES_DDL)
+    _ensure_columns(
+        conn,
+        "topics",
+        [("discipline_id", "INTEGER REFERENCES disciplines(discipline_id) ON DELETE SET NULL")],
+    )
+    _recreate_simulations_table_16_types(conn)
+    _ensure_v4_platform_seeded(conn)
+
+
 MIGRATIONS: List[Tuple[str, str, Callable[[sqlite3.Connection], None]]] = [
     (
         "v2.0.0_multi_format_and_learning",
@@ -912,6 +1902,11 @@ MIGRATIONS: List[Tuple[str, str, Callable[[sqlite3.Connection], None]]] = [
         "v3.1.0_twelve_simulations",
         "Mở rộng hệ sinh thái 12 phòng mô phỏng Canvas 2D (3 SCI, 3 TECH, 3 ENG, 3 MATH) bằng Table Recreation an toàn",
         _migration_v3_1_0_twelve_simulations,
+    ),
+    (
+        "v4.0.0_disciplines_gamification_companion",
+        "Mở rộng 8 môn học chuyên sâu, 16 phòng mô phỏng, Cây lộ trình, Daily Sprint, XP/Huy hiệu & Trợ lý AI",
+        _migration_v4_0_0_platform,
     ),
 ]
 
@@ -945,9 +1940,10 @@ def run_migrations(conn: sqlite3.Connection) -> List[str]:
         conn.commit()
         newly_applied.append(version)
 
-    # Luôn đảm bảo các câu hỏi/bài học mới nạp từ seed_v2 nhận đủ 5E, Bloom và 12 phòng mô phỏng
+    # Luôn đảm bảo các bài học/câu hỏi nạp sau seed_v2 nhận đủ 5E, Bloom, 16 mô phỏng & 8 môn học
     _migration_v3_0_1_seed_pedagogy(conn)
     _ensure_twelve_simulations_seeded(conn)
+    _ensure_v4_platform_seeded(conn)
     conn.commit()
     return newly_applied
 

@@ -34,11 +34,12 @@ import {
   getSimulationSpec,
 } from '../components/Simulations/simulationRegistry';
 import { CardSkeleton } from '../components/UI/Skeleton';
+import StudyCompanionDrawer from '../components/UI/StudyCompanionDrawer';
 import { useToast } from '../components/UI/Toast';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import {
-  SUBJECT_META,
+  DISCIPLINE_META,
   formatDateTimeVN,
   getChartPalette,
 } from '../constants/stemConstants';
@@ -53,7 +54,16 @@ const PANEL_TABS = [
   { id: 'report', label: 'Số liệu & Phiếu' },
 ];
 
-const PILLAR_ORDER = ['SCI', 'TECH', 'ENG', 'MATH'];
+const DISCIPLINE_ORDER = [
+  'PHYSICS',
+  'CHEMISTRY',
+  'BIOLOGY',
+  'ASTRONOMY',
+  'COMPUTER_SCIENCE',
+  'ELECTRICAL_ENG',
+  'MECHANICS_ROBOTICS',
+  'APPLIED_MATH',
+];
 
 function escapeCsvCell(val) {
   let text = String(val ?? '');
@@ -114,10 +124,10 @@ export default function SimulationLabPage() {
   }, []);
 
   const groupedSims = useMemo(() => {
-    return PILLAR_ORDER.map((code) => ({
+    return DISCIPLINE_ORDER.map((code) => ({
       code,
-      label: SUBJECT_META[code]?.shortLabel || code,
-      items: allSims.filter((s) => s.subject_code === code),
+      label: DISCIPLINE_META[code]?.name || code,
+      items: allSims.filter((s) => (s.discipline_code || 'PHYSICS') === code),
     })).filter((g) => g.items.length > 0);
   }, [allSims]);
 
@@ -374,7 +384,8 @@ export default function SimulationLabPage() {
   const hasPointerHint =
     sim?.sim_type === 'PATHFINDING_GRID' ||
     sim?.sim_type === 'VECTOR_2D' ||
-    sim?.sim_type === 'LOGIC_CIRCUIT';
+    sim?.sim_type === 'LOGIC_CIRCUIT' ||
+    sim?.sim_type === 'ROBOT_ARM_IK';
 
   return (
     <AppShell
@@ -734,7 +745,7 @@ export default function SimulationLabPage() {
                               step={ctrl.step}
                               value={val ?? ctrl.min}
                               onChange={(e) => handleControlChange(ctrl, e.target.value)}
-                              className="w-full accent-[#0D7A6F] cursor-pointer"
+                              className="w-full accent-[#1D4ED8] cursor-pointer"
                             />
                             <div className="flex items-center justify-between text-[10.5px] font-mono text-ink-muted">
                               <span>{ctrl.min}</span>
@@ -962,6 +973,11 @@ export default function SimulationLabPage() {
               </div>
             </aside>
           </div>
+          <StudyCompanionDrawer
+            contextType="SIMULATION"
+            contextId={sim.sim_id}
+            contextTitle={sim.title}
+          />
         </div>
       ) : null}
     </AppShell>

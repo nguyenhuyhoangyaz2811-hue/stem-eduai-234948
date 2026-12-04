@@ -3,18 +3,18 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>STEM-EduAI V3.0 — Không gian Học tập & Thực nghiệm Số</title>
+    <title>STEM-EduAI V4.0 — Nền tảng Học tập & Phòng Thí nghiệm STEM</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@600;700;800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap"
       rel="stylesheet"
     />
     <script>
       (function () {
         try {
-          // Mặc định Nền Sáng (light) cho trình chiếu lớp học; chỉ bật Dark Mode khi người dùng đã chọn.
-          var saved = localStorage.getItem('stem_eduai_theme');
+          // Mặc định Editorial Daylight (Nền sáng ấm V4.0); chỉ chuyển Warm Graphite khi người dùng bật Dark Mode.
+          var saved = localStorage.getItem('stem_eduai_theme_v4');
           var mode = saved === 'dark' ? 'dark' : 'light';
           if (mode === 'dark') {
             document.documentElement.classList.add('dark');

@@ -25,6 +25,10 @@ EXTENDED_V2_TABLES = [
     "error_reflections",
     "review_cards",
     "schema_migrations",
+    "disciplines",
+    "xp_events",
+    "daily_sprints",
+    "ai_chat_messages",
 ]
 _ALLOWED_TABLES_WHITELIST = frozenset(ALL_TABLES_3NF + EXTENDED_V2_TABLES)
 

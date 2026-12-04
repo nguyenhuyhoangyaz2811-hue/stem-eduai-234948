@@ -79,9 +79,13 @@ class CurriculumService:
     @staticmethod
     def list_topics(subject_id: Optional[int] = None, grade_level: Optional[int] = None) -> list[dict]:
         sql = """
-            SELECT t.*, s.code AS subject_code, s.name AS subject_name, s.accent_color
+            SELECT t.*, s.code AS subject_code, s.name AS subject_name, s.accent_color,
+                   COALESCE(d.code, 'PHYSICS') AS discipline_code,
+                   COALESCE(d.name, s.name) AS discipline_name,
+                   COALESCE(d.accent_color, s.accent_color) AS discipline_color
             FROM topics t
             JOIN stem_subjects s ON s.subject_id = t.subject_id
+            LEFT JOIN disciplines d ON d.discipline_id = t.discipline_id
             WHERE 1=1
         """
         params: list = []
@@ -100,13 +104,20 @@ class CurriculumService:
             raise HTTPException(status_code=404, detail="Phân môn STEM không tồn tại.")
         clean_title = sanitize_text(payload.title)
         clean_goal = sanitize_text(payload.learning_goal)
+        disc_id = payload.discipline_id
+        if disc_id is None:
+            fallback_disc = BaseRepository.fetch_one(
+                "SELECT discipline_id FROM disciplines WHERE subject_id = ? ORDER BY discipline_id ASC LIMIT 1",
+                (subject_id,),
+            )
+            disc_id = fallback_disc["discipline_id"] if fallback_disc else None
         try:
             res = BaseRepository.execute(
                 """
-                INSERT INTO topics (subject_id, title, grade_level, difficulty, learning_goal, display_order)
-                VALUES (?, ?, ?, ?, ?, ?)
+                INSERT INTO topics (subject_id, title, grade_level, difficulty, learning_goal, display_order, discipline_id)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
                 """,
-                (subject_id, clean_title, payload.grade_level, payload.difficulty, clean_goal, payload.display_order),
+                (subject_id, clean_title, payload.grade_level, payload.difficulty, clean_goal, payload.display_order, disc_id),
             )
         except sqlite3.IntegrityError:
             raise HTTPException(status_code=409, detail="Chủ đề này đã tồn tại trong phân môn.")
@@ -123,10 +134,11 @@ class CurriculumService:
             BaseRepository.execute(
                 """
                 UPDATE topics
-                SET title = ?, grade_level = ?, difficulty = ?, learning_goal = ?, display_order = ?
+                SET title = ?, grade_level = ?, difficulty = ?, learning_goal = ?, display_order = ?,
+                    discipline_id = COALESCE(?, discipline_id)
                 WHERE topic_id = ?
                 """,
-                (clean_title, payload.grade_level, payload.difficulty, clean_goal, payload.display_order, topic_id),
+                (clean_title, payload.grade_level, payload.difficulty, clean_goal, payload.display_order, payload.discipline_id, topic_id),
             )
         except sqlite3.IntegrityError:
             raise HTTPException(status_code=409, detail="Tên chủ đề bị trùng trong cùng phân môn.")
@@ -148,6 +160,7 @@ class CurriculumService:
     @staticmethod
     def list_lessons(
         subject_id: Optional[int] = None,
+        discipline_code: Optional[str] = None,
         topic_id: Optional[int] = None,
         status_filter: Optional[str] = None,
         q: Optional[str] = None,
@@ -163,6 +176,10 @@ class CurriculumService:
         params: list = [user_id] if user_id else []
         sql = f"""
             SELECT l.*, t.title AS topic_title, t.grade_level, t.difficulty, t.learning_goal,
+                   t.discipline_id,
+                   COALESCE(d.code, 'PHYSICS') AS discipline_code,
+                   COALESCE(d.name, s.name) AS discipline_name,
+                   COALESCE(d.accent_color, s.accent_color) AS discipline_color,
                    s.subject_id, s.code AS subject_code, s.name AS subject_name, u.full_name AS author_name,
                    {completed_expr} AS is_completed,
                    (SELECT sim_id FROM simulations sim WHERE sim.lesson_id = l.lesson_id LIMIT 1) AS sim_id,
@@ -170,12 +187,16 @@ class CurriculumService:
             FROM lessons l
             JOIN topics t ON t.topic_id = l.topic_id
             JOIN stem_subjects s ON s.subject_id = t.subject_id
+            LEFT JOIN disciplines d ON d.discipline_id = t.discipline_id
             JOIN users u ON u.user_id = l.author_id
             WHERE 1=1
         """
         if subject_id:
             sql += " AND s.subject_id = ?"
             params.append(subject_id)
+        if discipline_code and discipline_code.strip():
+            sql += " AND d.code = ?"
+            params.append(discipline_code.strip().upper())
         if topic_id:
             sql += " AND l.topic_id = ?"
             params.append(topic_id)
@@ -189,9 +210,9 @@ class CurriculumService:
             sql += " AND t.difficulty = ?"
             params.append(difficulty)
         if q:
-            sql += " AND (PY_LOWER(l.title) LIKE PY_LOWER(?) OR PY_LOWER(t.title) LIKE PY_LOWER(?) OR PY_LOWER(l.content_md) LIKE PY_LOWER(?))"
+            sql += " AND (PY_LOWER(l.title) LIKE PY_LOWER(?) OR PY_LOWER(t.title) LIKE PY_LOWER(?) OR PY_LOWER(l.content_md) LIKE PY_LOWER(?) OR PY_LOWER(COALESCE(d.name, '')) LIKE PY_LOWER(?))"
             like_q = f"%{q.strip()}%"
-            params.extend([like_q, like_q, like_q])
+            params.extend([like_q, like_q, like_q, like_q])
         sql += " ORDER BY l.lesson_id ASC"
         return BaseRepository.fetch_all(sql, tuple(params))
 

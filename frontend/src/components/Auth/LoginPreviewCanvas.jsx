@@ -1,292 +1,304 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Activity, Cpu, Orbit } from 'lucide-react';
+import { useTheme } from '../../context/ThemeContext';
 
-const MODES = [
-  {
-    id: 'PROJECTILE',
-    label: 'Quỹ đạo Vật lý',
-    Icon: Orbit,
-    formula: 'v0 = 35 m/s  •  α = 45°  •  H = 31.2 m  •  L = 125.0 m',
-  },
-  {
-    id: 'WAVE',
-    label: 'Sóng Hàm số',
-    Icon: Activity,
-    formula: 'y(x,t) = A·sin(kx − ωt)  •  f = 2.0 Hz  •  λ = 120 px',
-  },
-  {
-    id: 'LOGIC',
-    label: 'Cổng Logic',
-    Icon: Cpu,
-    formula: 'Half-Adder:  S = A ⊕ B   •   C_out = A · B',
-  },
+const PREVIEW_MODES = [
+  { id: 'kepler', label: 'Quỹ đạo Kepler' },
+  { id: 'projectile', label: 'Ném xiên 2D' },
+  { id: 'robot', label: 'Cánh tay Robot' },
+  { id: 'wave', label: 'Sóng Lượng giác' },
 ];
 
 export default function LoginPreviewCanvas() {
+  const { isDark } = useTheme();
   const canvasRef = useRef(null);
-  const [mode, setMode] = useState('PROJECTILE');
+  const [mode, setMode] = useState('kepler');
   const modeRef = useRef(mode);
+  const darkRef = useRef(isDark);
 
-  useEffect(() => {
-    modeRef.current = mode;
-  }, [mode]);
+  modeRef.current = mode;
+  darkRef.current = isDark;
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return undefined;
     const ctx = canvas.getContext('2d');
-    let animId;
-    let tick = 0;
+    if (!ctx) return undefined;
 
-    const render = () => {
-      const W = canvas.width;
-      const H = canvas.height;
-      const currentMode = modeRef.current;
+    const W = 540;
+    const H = 220;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
 
-      ctx.clearRect(0, 0, W, H);
-      ctx.fillStyle = '#071422';
+    let rafId = 0;
+    let t = 0;
+    let last = performance.now();
+
+    const drawFrame = (now) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      t += dt;
+
+      const dark = darkRef.current;
+      const curMode = modeRef.current;
+
+      const bg = dark ? '#181B22' : '#FFFFFF';
+      const grid = dark ? '#252A36' : '#ECEAE3';
+      const axis = dark ? '#71717A' : '#A1A1AA';
+      const primary = dark ? '#60A5FA' : '#1D4ED8';
+      const accent = dark ? '#FB923C' : '#EA580C';
+      const success = dark ? '#34D399' : '#059669';
+      const text = dark ? '#F4F4F5' : '#18181B';
+      const muted = dark ? '#A1A1AA' : '#71717A';
+
+      ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = bg;
       ctx.fillRect(0, 0, W, H);
 
-      // Lưới tọa độ mảnh trong khung mô phỏng
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.1)';
+      // Lưới kỹ thuật mảnh
+      ctx.strokeStyle = grid;
       ctx.lineWidth = 1;
-      for (let x = 32; x < W; x += 32) {
+      for (let x = 28; x < W; x += 36) {
         ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, H);
+        ctx.moveTo(x, 12);
+        ctx.lineTo(x, H - 12);
         ctx.stroke();
       }
-      for (let y = 32; y < H; y += 32) {
+      for (let y = 20; y < H; y += 36) {
         ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(W, y);
+        ctx.moveTo(12, y);
+        ctx.lineTo(W - 12, y);
         ctx.stroke();
       }
 
-      if (currentMode === 'PROJECTILE') {
-        const v0 = 35;
-        const g = 9.8;
-        const rad = Math.PI / 4;
-        const totalT = (2 * v0 * Math.sin(rad)) / g; // ~5.05s
-        const maxRange = 125.0;
-        const maxH = 31.25;
-        const padX = 42;
-        const baseY = H - 30;
-        const scaleX = (W - 84) / maxRange;
-        const scaleY = (H - 68) / maxH;
+      if (curMode === 'kepler') {
+        const cx = W * 0.48;
+        const cy = H * 0.54;
+        const rx = 165;
+        const ry = 76;
+        const e = 0.52;
+        const sunX = cx + rx * e;
 
-        // Trục mặt đất
-        ctx.strokeStyle = '#38BDF8';
-        ctx.lineWidth = 1.8;
+        ctx.strokeStyle = axis;
+        ctx.lineWidth = 1.6;
         ctx.beginPath();
-        ctx.moveTo(padX, baseY);
-        ctx.lineTo(W - 24, baseY);
+        ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
         ctx.stroke();
 
-        // Đường gióng độ cao cực đại H
-        const peakX = padX + (maxRange / 2) * scaleX;
-        const peakY = baseY - maxH * scaleY;
-        ctx.save();
-        ctx.setLineDash([4, 4]);
-        ctx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
-        ctx.beginPath();
-        ctx.moveTo(peakX, baseY);
-        ctx.lineTo(peakX, peakY);
-        ctx.stroke();
-        ctx.restore();
-
-        ctx.fillStyle = '#FBBF24';
-        ctx.font = '11px ui-monospace, Consolas, monospace';
-        ctx.fillText('H = 31.2 m', peakX + 6, peakY + 12);
-        ctx.fillStyle = '#7DD3FC';
-        ctx.fillText('L = 125.0 m', W - 96, baseY - 8);
-
-        // Đường quỹ đạo Parabol
-        ctx.strokeStyle = '#2DD4BF';
-        ctx.lineWidth = 2.4;
-        ctx.beginPath();
-        const steps = 72;
-        for (let i = 0; i <= steps; i++) {
-          const ti = (totalT * i) / steps;
-          const x = v0 * Math.cos(rad) * ti;
-          const y = v0 * Math.sin(rad) * ti - 0.5 * g * ti * ti;
-          const px = padX + x * scaleX;
-          const py = baseY - Math.max(0, y) * scaleY;
-          if (i === 0) ctx.moveTo(px, py);
-          else ctx.lineTo(px, py);
+        // Giải góc lệch tâm đơn giản cho tốc độ cận nhật nhanh hơn
+        const M = (t * 0.9) % (Math.PI * 2);
+        let E = M;
+        for (let i = 0; i < 4; i += 1) {
+          E -= (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
         }
-        ctx.stroke();
+        const px = cx + rx * Math.cos(E);
+        const py = cy - ry * Math.sin(E);
 
-        // Vật chuyển động 60 FPS kèm véc-tơ vận tốc tiếp tuyến
-        const curT = (tick * 0.035) % (totalT + 0.5);
-        const clamped = Math.min(curT, totalT);
-        const bx = padX + v0 * Math.cos(rad) * clamped * scaleX;
-        const by =
-          baseY -
-          Math.max(0, v0 * Math.sin(rad) * clamped - 0.5 * g * clamped * clamped) * scaleY;
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = accent;
+        ctx.beginPath();
+        ctx.moveTo(sunX, cy);
+        ctx.lineTo(px, py);
+        ctx.stroke();
+        ctx.setLineDash([]);
 
         ctx.fillStyle = '#F59E0B';
         ctx.beginPath();
-        ctx.arc(bx, by, 6.5, 0, Math.PI * 2);
+        ctx.arc(sunX, cy, 12, 0, Math.PI * 2);
         ctx.fill();
-      } else if (currentMode === 'WAVE') {
-        const midY = H / 2;
-        ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
-        ctx.lineWidth = 1.2;
+
+        ctx.fillStyle = primary;
         ctx.beginPath();
-        ctx.moveTo(20, midY);
-        ctx.lineTo(W - 20, midY);
+        ctx.arc(px, py, 7, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = text;
+        ctx.font = 'bold 11.5px "Be Vietnam Pro", sans-serif';
+        ctx.fillText('Thiên văn học · Quỹ đạo Elip & Định luật II Kepler', 18, 24);
+        ctx.fillStyle = muted;
+        ctx.font = '11px "JetBrains Mono", monospace';
+        ctx.fillText('T² = a³ · Cận nhật chuyển động nhanh nhất', 18, H - 14);
+      } else if (curMode === 'projectile') {
+        const baseY = H - 30;
+        const startX = 42;
+        const span = W - 96;
+
+        ctx.strokeStyle = axis;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(startX, 26);
+        ctx.lineTo(startX, baseY);
+        ctx.lineTo(W - 28, baseY);
         ctx.stroke();
 
-        // Sóng chính y1
-        ctx.strokeStyle = '#38BDF8';
+        ctx.strokeStyle = primary;
         ctx.lineWidth = 2.4;
         ctx.beginPath();
-        for (let px = 20; px <= W - 20; px += 2) {
-          const y = midY - Math.sin((px / 120) * Math.PI * 2 - tick * 0.06) * 52;
-          if (px === 20) ctx.moveTo(px, y);
-          else ctx.lineTo(px, y);
+        for (let i = 0; i <= 60; i += 1) {
+          const u = i / 60;
+          const x = startX + u * span;
+          const y = baseY - 4 * u * (1 - u) * 130;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
         }
         ctx.stroke();
 
-        // Sóng giao thoa y2 nét mảnh
-        ctx.strokeStyle = '#2DD4BF';
-        ctx.lineWidth = 1.6;
+        const uCur = (t * 0.42) % 1;
+        const bx = startX + uCur * span;
+        const by = baseY - 4 * uCur * (1 - uCur) * 130;
+        ctx.fillStyle = accent;
         ctx.beginPath();
-        for (let px = 20; px <= W - 20; px += 2) {
-          const y = midY - Math.cos((px / 80) * Math.PI * 2 + tick * 0.04) * 28;
-          if (px === 20) ctx.moveTo(px, y);
-          else ctx.lineTo(px, y);
-        }
-        ctx.stroke();
-
-        const markerX = 140;
-        const markerY = midY - Math.sin((markerX / 120) * Math.PI * 2 - tick * 0.06) * 52;
-        ctx.fillStyle = '#FBBF24';
-        ctx.beginPath();
-        ctx.arc(markerX, markerY, 5.5, 0, Math.PI * 2);
+        ctx.arc(bx, by, 6.5, 0, Math.PI * 2);
         ctx.fill();
+
+        ctx.fillStyle = text;
+        ctx.font = 'bold 11.5px "Be Vietnam Pro", sans-serif';
+        ctx.fillText('Vật lý · Chuyển động Ném xiên 2D (α = 45°)', 56, 24);
+      } else if (curMode === 'robot') {
+        const ox = W * 0.46;
+        const oy = H - 42;
+        const l1 = 84;
+        const l2 = 68;
+        const th1 = 0.55 + Math.sin(t * 1.1) * 0.45;
+        const th2 = 0.75 + Math.cos(t * 1.4) * 0.55;
+        const x1 = ox + l1 * Math.cos(th1);
+        const y1 = oy - l1 * Math.sin(th1);
+        const x2 = x1 + l2 * Math.cos(th1 + th2);
+        const y2 = y1 - l2 * Math.sin(th1 + th2);
+
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = primary;
+        ctx.globalAlpha = 0.35;
+        ctx.beginPath();
+        ctx.arc(ox, oy, l1 + l2, Math.PI, 0);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        ctx.setLineDash([]);
+
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = primary;
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.moveTo(ox, oy);
+        ctx.lineTo(x1, y1);
+        ctx.stroke();
+
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 6.5;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+
+        [
+          [ox, oy],
+          [x1, y1],
+          [x2, y2],
+        ].forEach(([px, py], i) => {
+          ctx.fillStyle = i === 2 ? success : bg;
+          ctx.strokeStyle = text;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(px, py, i === 2 ? 5.5 : 6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        });
+
+        ctx.fillStyle = text;
+        ctx.font = 'bold 11.5px "Be Vietnam Pro", sans-serif';
+        ctx.fillText('Cơ khí & Robotics · Cánh tay Robot 2 Bậc tự do (IK)', 18, 24);
       } else {
-        // Cổng Logic Half-Adder tự động duyệt 4 tổ hợp (0,0) -> (1,1)
-        const stateIdx = Math.floor(tick / 55) % 4;
-        const A = (stateIdx >> 1) & 1;
-        const B = stateIdx & 1;
-        const sumBit = A ^ B;
-        const carryBit = A & B;
+        const cx = 110;
+        const cy = H * 0.56;
+        const r = 58;
+        const ang = (t * 1.35) % (Math.PI * 2);
 
-        ctx.font = 'bold 13px ui-monospace, Consolas, monospace';
-        ctx.fillStyle = A ? '#4ADE80' : '#94A3B8';
-        ctx.fillText(`A = ${A}`, 34, 72);
-        ctx.fillStyle = B ? '#4ADE80' : '#94A3B8';
-        ctx.fillText(`B = ${B}`, 34, 146);
-
-        // Đường dây tín hiệu tới XOR và AND
-        ctx.lineWidth = 2.8;
-        ctx.strokeStyle = A ? '#22C55E' : '#334155';
+        ctx.strokeStyle = axis;
+        ctx.lineWidth = 1.5;
         ctx.beginPath();
-        ctx.moveTo(88, 68);
-        ctx.lineTo(220, 68);
-        ctx.moveTo(150, 68);
-        ctx.lineTo(150, 128);
-        ctx.lineTo(220, 128);
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
         ctx.stroke();
 
-        ctx.strokeStyle = B ? '#22C55E' : '#334155';
-        ctx.beginPath();
-        ctx.moveTo(88, 142);
-        ctx.lineTo(125, 142);
-        ctx.lineTo(125, 88);
-        ctx.lineTo(220, 88);
-        ctx.moveTo(125, 142);
-        ctx.lineTo(220, 148);
-        ctx.stroke();
-
-        // Khối XOR & AND
-        ctx.fillStyle = '#0F2942';
-        ctx.strokeStyle = '#38BDF8';
+        const px = cx + Math.cos(ang) * r;
+        const py = cy - Math.sin(ang) * r;
+        ctx.strokeStyle = primary;
         ctx.lineWidth = 2;
-        ctx.fillRect(220, 52, 92, 48);
-        ctx.strokeRect(220, 52, 92, 48);
-        ctx.fillRect(220, 116, 92, 48);
-        ctx.strokeRect(220, 116, 92, 48);
-
-        ctx.fillStyle = '#F1F5F9';
-        ctx.textAlign = 'center';
-        ctx.fillText('XOR', 266, 81);
-        ctx.fillText('AND', 266, 145);
-
-        // Ngõ ra S và C_out
-        ctx.strokeStyle = sumBit ? '#FACC15' : '#334155';
         ctx.beginPath();
-        ctx.moveTo(312, 76);
-        ctx.lineTo(418, 76);
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(px, py);
         ctx.stroke();
 
-        ctx.strokeStyle = carryBit ? '#2DD4BF' : '#334155';
+        const wx = 215;
+        const ww = W - wx - 24;
+        ctx.strokeStyle = success;
+        ctx.lineWidth = 2.4;
         ctx.beginPath();
-        ctx.moveTo(312, 140);
-        ctx.lineTo(418, 140);
+        for (let i = 0; i <= 90; i += 1) {
+          const u = i / 90;
+          const x = wx + u * ww;
+          const y = cy - Math.sin(u * Math.PI * 2) * r;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
         ctx.stroke();
 
+        const waveX = wx + (ang / (Math.PI * 2)) * ww;
+        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = accent;
         ctx.beginPath();
-        ctx.arc(436, 76, 15, 0, Math.PI * 2);
-        ctx.fillStyle = sumBit ? '#FACC15' : '#1E293B';
+        ctx.moveTo(px, py);
+        ctx.lineTo(waveX, py);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = accent;
+        ctx.beginPath();
+        ctx.arc(px, py, 5, 0, Math.PI * 2);
+        ctx.arc(waveX, py, 5, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = '#CBD5E1';
-        ctx.stroke();
 
-        ctx.beginPath();
-        ctx.arc(436, 140, 15, 0, Math.PI * 2);
-        ctx.fillStyle = carryBit ? '#2DD4BF' : '#1E293B';
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.textAlign = 'left';
-        ctx.fillStyle = '#F1F5F9';
-        ctx.fillText(`S = ${sumBit}`, 462, 81);
-        ctx.fillText(`C = ${carryBit}`, 462, 145);
+        ctx.fillStyle = text;
+        ctx.font = 'bold 11.5px "Be Vietnam Pro", sans-serif';
+        ctx.fillText('Toán học · Vòng tròn Lượng giác & Sóng Hình Sin', 18, 24);
       }
 
-      tick += 1;
-      animId = window.requestAnimationFrame(render);
+      ctx.restore();
+      rafId = window.requestAnimationFrame(drawFrame);
     };
 
-    animId = window.requestAnimationFrame(render);
-    return () => window.cancelAnimationFrame(animId);
+    rafId = window.requestAnimationFrame(drawFrame);
+    return () => window.cancelAnimationFrame(rafId);
   }, []);
 
-  const activeMeta = MODES.find((m) => m.id === mode) || MODES[0];
-
   return (
-    <div className="rounded-lg border border-white/15 bg-[#081523] overflow-hidden">
-      <div className="px-3.5 py-2 border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5">
-          {MODES.map((m) => {
-            const IconComp = m.Icon;
-            const active = mode === m.id;
-            return (
-              <button
-                type="button"
-                key={m.id}
-                onClick={() => setMode(m.id)}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11.5px] font-semibold transition duration-150 ${
-                  active
-                    ? 'bg-[#0D7A6F] text-white'
-                    : 'text-slate-300 hover:bg-white/10 hover:text-white'
-                }`}
-              >
-                <IconComp size={13} strokeWidth={1.75} />
-                <span>{m.label}</span>
-              </button>
-            );
-          })}
-        </div>
-        <span className="text-[11px] font-mono text-teal-300 tabular-nums truncate">
-          {activeMeta.formula}
+    <div className="bg-surface border border-borderline rounded-[10px] overflow-hidden shadow-sm">
+      <div className="px-3.5 py-2 border-b border-bordersubtle flex flex-wrap items-center justify-between gap-2 bg-subtle/40">
+        <span className="text-[11px] font-mono font-semibold text-ink-muted uppercase tracking-wide">
+          Trình diễn trực tiếp 60 FPS
         </span>
+        <div className="flex flex-wrap items-center gap-1">
+          {PREVIEW_MODES.map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              onClick={() => setMode(m.id)}
+              className={`px-2 py-0.5 rounded-md text-[11px] font-semibold transition duration-150 ${
+                mode === m.id
+                  ? 'bg-primary-solid text-white'
+                  : 'text-ink-secondary hover:bg-subtle hover:text-ink'
+              }`}
+            >
+              {m.label}
+            </button>
+          ))}
+        </div>
       </div>
-
-      <canvas ref={canvasRef} width={560} height={196} className="w-full h-[186px] block" />
+      <canvas
+        ref={canvasRef}
+        style={{ aspectRatio: '540 / 220' }}
+        className="w-full block"
+      />
     </div>
   );
 }
