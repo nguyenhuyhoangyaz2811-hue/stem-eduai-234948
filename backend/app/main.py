@@ -11,6 +11,7 @@ from app.routers import (
     admin,
     ai,
     auth,
+    classrooms,
     dashboard,
     lessons,
     pedagogy,
@@ -30,8 +31,8 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title=settings.APP_NAME,
-    version="4.0.0",
-    description="Hệ thống Hỗ trợ Việc Học STEM cho Học sinh (Đề tài 125 — Phiên bản Editorial Daylight & 8 Môn học V4.0)",
+    version="5.0.0",
+    description="Hệ thống Hỗ trợ Việc Học STEM cho Học sinh (Đề tài 125 — Hệ sinh thái Editorial Studio & 20 Phòng Lab V5.0)",
     lifespan=lifespan,
 )
 
@@ -56,6 +57,7 @@ app.include_router(admin.router)
 app.include_router(student.router)
 app.include_router(pedagogy.router)
 app.include_router(platform.router)
+app.include_router(classrooms.router)
 
 
 @app.get("/api/health", tags=["0. System Health"])
@@ -63,7 +65,7 @@ def health_check():
     return {
         "status": "ok",
         "project": "STEM-EduAI (Topic 125)",
-        "version": "4.0.0",
+        "version": "5.0.0",
         "architecture": "3-Tier / 3-Layer FastAPI + ReactJS",
         "docs_url": "/docs",
     }
@@ -98,7 +100,7 @@ def deep_health_check():
 
     return {
         "status": "ok" if db_integrity == "ok" else "degraded",
-        "version": "4.0.0",
+        "version": "5.0.0",
         "db_integrity": db_integrity,
         "journal_mode": journal_mode,
         "tables_count": tables_count,

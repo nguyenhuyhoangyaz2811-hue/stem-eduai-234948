@@ -1,5 +1,5 @@
 /**
- * Trung tâm đăng ký (Registry) cho toàn bộ 12 phòng mô phỏng HTML5 Canvas 2D của STEM-EduAI V3.1.
+ * Trung tâm đăng ký (Registry) cho toàn bộ 20 phòng mô phỏng HTML5 Canvas 2D của STEM-EduAI V5.0.
  * Mỗi sim_type khai báo: engine Canvas, tham số mặc định BVA, mô tả bộ điều khiển,
  * danh sách chỉ số Telemetry (tabular-nums), trục đồ thị bảng số liệu và các Nhiệm vụ Lab.
  */
@@ -20,6 +20,10 @@ import * as mendelEngine from './engines/mendelEngine';
 import * as keplerEngine from './engines/keplerEngine';
 import * as titrationEngine from './engines/titrationEngine';
 import * as robotArmEngine from './engines/robotArmEngine';
+import * as waveInterferenceEngine from './engines/waveInterferenceEngine';
+import * as dnaTranscriptionEngine from './engines/dnaTranscriptionEngine';
+import * as galtonBoardEngine from './engines/galtonBoardEngine';
+import * as pidControllerEngine from './engines/pidControllerEngine';
 
 export const SIMULATION_REGISTRY = {
   PROJECTILE_MOTION: {
@@ -756,6 +760,204 @@ export const SIMULATION_REGISTRY = {
         title: 'Duỗi thẳng cánh tay đạt tầm với cực đại (θ₂ = 0°)',
         hint: 'Chỉnh góc khuỷu tay θ₂ = 0° và quan sát đầu gắp chạm đúng đường biên ngoài L₁ + L₂.',
         check: (p) => Math.abs(Number(p.theta2_deg)) <= 1,
+      },
+    ],
+  },
+
+  WAVE_INTERFERENCE: {
+    simType: 'WAVE_INTERFERENCE',
+    subjectCode: 'SCI',
+    disciplineCode: 'PHYSICS',
+    shortName: 'Giao thoa Sóng cơ 2 Nguồn',
+    tagline: 'Kéo điểm đo M đọc hiệu đường đi d₂ − d₁, kiểm chứng vân cực đại và cực tiểu.',
+    engine: waveInterferenceEngine,
+    animated: true,
+    defaultParams: { wavelength_cm: 3.0, source_dist_cm: 14.0, phase_diff_deg: 0 },
+    controls: [
+      { key: 'wavelength_cm', label: 'Bước sóng λ', unit: 'cm', type: 'range', min: 1.0, max: 6.0, step: 0.2 },
+      { key: 'source_dist_cm', label: 'Khoảng cách 2 nguồn S₁S₂', unit: 'cm', type: 'range', min: 6.0, max: 24.0, step: 0.5 },
+      {
+        key: 'phase_diff_deg',
+        label: 'Độ lệch pha Δφ',
+        unit: '°',
+        type: 'range',
+        min: 0,
+        max: 180,
+        step: 15,
+        presets: [
+          { label: 'Đồng pha (0°)', value: 0 },
+          { label: 'Vuông pha (90°)', value: 90 },
+          { label: 'Ngược pha (180°)', value: 180 },
+        ],
+      },
+    ],
+    telemetry: [
+      { key: 'delta_d_cm', label: 'Hiệu đường đi Δd', unit: 'cm' },
+      { key: 'order_k', label: 'Tỷ số Δd/λ', unit: '' },
+      { key: 'amplitude_rel', label: 'Biên độ tổng hợp', unit: 'A' },
+      { key: 'node_type', label: 'Trạng thái điểm M', unit: '' },
+    ],
+    chartSpec: { xKey: 'wavelength_cm', xLabel: 'Bước sóng λ (cm)', yKey: 'max_lines_count', yLabel: 'Số vân cực đại' },
+    missions: [
+      {
+        id: 'wave_find_node',
+        title: 'Kéo điểm đo M trúng vân cực tiểu giao thoa (biên độ ≤ 0,25 A)',
+        hint: 'Kéo chấm tròn M trên mặt nước đến vùng khe tối (hiệu đường đi bán nguyên lần λ khi đồng pha).',
+        check: (_p, m) => m.amplitude_rel <= 0.25,
+      },
+      {
+        id: 'wave_dense_fringes',
+        title: 'Tăng mật độ vân giao thoa đạt tối thiểu 15 vân cực đại trên S₁S₂',
+        hint: 'Giảm bước sóng λ ≤ 2.0 cm hoặc tăng khoảng cách S₁S₂ để xuất hiện nhiều vân cực đại hơn.',
+        check: (_p, m) => m.max_lines_count >= 15,
+      },
+    ],
+  },
+
+  DNA_TRANSCRIPTION: {
+    simType: 'DNA_TRANSCRIPTION',
+    subjectCode: 'SCI',
+    disciplineCode: 'BIOLOGY',
+    shortName: 'Phiên mã DNA & Dịch mã Protein',
+    tagline: 'Chuyển mạch khuôn DNA 3′→5′ sang mRNA, giải mã 64 bộ ba Codon và thử đột biến điểm.',
+    engine: dnaTranscriptionEngine,
+    animated: true,
+    defaultParams: { dna_template: 'TACGGCATGTTAACT', mutation_pos: 0, mutation_base: 'NONE' },
+    controls: [
+      {
+        key: 'dna_template',
+        label: 'Mạch khuôn DNA 3′→5′ (12–24 ký tự A/T/G/C)',
+        type: 'text',
+        minLength: 12,
+        maxLength: 24,
+        placeholder: 'TACGGCATGTTAACT',
+      },
+      { key: 'mutation_pos', label: 'Vị trí đột biến thay thế (0 = tắt)', unit: '', type: 'range', min: 0, max: 24, step: 1 },
+      {
+        key: 'mutation_base',
+        label: 'Nuclêôtit thay thế tại vị trí chọn',
+        type: 'enum',
+        options: [
+          { value: 'NONE', label: 'Không đổi' },
+          { value: 'A', label: 'A (Adenin)' },
+          { value: 'T', label: 'T (Timin)' },
+          { value: 'G', label: 'G (Guanin)' },
+          { value: 'C', label: 'C (Xitôzin)' },
+        ],
+      },
+    ],
+    telemetry: [
+      { key: 'dna_length', label: 'Chiều dài DNA', unit: 'nu' },
+      { key: 'codon_count', label: 'Số bộ ba Codon', unit: '' },
+      { key: 'protein_chain', label: 'Chuỗi Axit Amin', unit: '' },
+      { key: 'mutation_type', label: 'Phân loại đột biến', unit: '' },
+    ],
+    chartSpec: { xKey: 'mutation_pos', xLabel: 'Vị trí đột biến', yKey: 'codon_count', yLabel: 'Số bộ ba' },
+    missions: [
+      {
+        id: 'dna_silent_mutation',
+        title: 'Tạo một đột biến đồng nghĩa (Silent) không làm đổi axit amin',
+        hint: 'Thử thay đổi nuclêôtit thứ 3 của một bộ ba (ví dụ vị trí 6 hoặc 12) để thấy tính thoái hóa của mã di truyền.',
+        check: (_p, m) => String(m.mutation_type || '').includes('đồng nghĩa'),
+      },
+      {
+        id: 'dna_nonsense_stop',
+        title: 'Tạo đột biến vô nghĩa xuất hiện bộ ba kết thúc (STOP) sớm',
+        hint: 'Thay một nuclêôtit sao cho mRNA tạo ra UAA, UAG hoặc UGA (ví dụ trên mạch mặc định đổi vị trí 10 hoặc 11 sang A/T).',
+        check: (_p, m) => String(m.mutation_type || '').includes('vô nghĩa'),
+      },
+    ],
+  },
+
+  PROBABILITY_GALTON: {
+    simType: 'PROBABILITY_GALTON',
+    subjectCode: 'MATH',
+    disciplineCode: 'APPLIED_MATH',
+    shortName: 'Bảng Galton & Phân phối Gauss',
+    tagline: 'Thả hàng trăm viên bi kiểm chứng Định luật Số lớn và phân phối Nhị thức B(n, p).',
+    engine: galtonBoardEngine,
+    animated: true,
+    extraActions: [
+      { id: 'drop_burst', label: 'Thả nhanh +60 bi' },
+      { id: 'clear_bins', label: 'Đổ rỗng khay' },
+    ],
+    defaultParams: { rows: 10, prob_right: 0.5, drop_rate: 6 },
+    controls: [
+      { key: 'rows', label: 'Số tầng chốt tam giác n', unit: 'tầng', type: 'range', min: 6, max: 14, step: 1 },
+      {
+        key: 'prob_right',
+        label: 'Xác suất nảy sang phải p',
+        unit: '',
+        type: 'range',
+        min: 0.2,
+        max: 0.8,
+        step: 0.05,
+        presets: [
+          { label: 'Lệch trái (0.3)', value: 0.3 },
+          { label: 'Cân bằng (0.5)', value: 0.5 },
+          { label: 'Lệch phải (0.7)', value: 0.7 },
+        ],
+      },
+      { key: 'drop_rate', label: 'Tốc độ thả bi', unit: '×', type: 'range', min: 1, max: 10, step: 1 },
+    ],
+    telemetry: [
+      { key: 'total_balls', label: 'Tổng bi đã rơi', unit: 'bi' },
+      { key: 'mean_obs', label: 'Trung bình thực nghiệm', unit: '' },
+      { key: 'mean_theo', label: 'Kỳ vọng lý thuyết np', unit: '' },
+      { key: 'std_theo', label: 'Độ lệch chuẩn σ', unit: '' },
+    ],
+    chartSpec: { xKey: 'total_balls', xLabel: 'Tổng số bi', yKey: 'mean_obs', yLabel: 'Trung bình thực nghiệm' },
+    missions: [
+      {
+        id: 'galton_lln_120',
+        title: 'Kiểm chứng Định luật Số lớn với ≥ 120 viên bi (|x̄ − np| ≤ 0,45)',
+        hint: 'Nhấn "Thả nhanh +60 bi" hai lần và đối chiếu trung bình thực nghiệm với kỳ vọng np.',
+        check: (_p, m) => m.total_balls >= 120 && Math.abs(m.mean_obs - m.mean_theo) <= 0.45,
+      },
+      {
+        id: 'galton_skew_right',
+        title: 'Khảo sát phân phối lệch phải (p ≥ 0,70 với ≥ 60 viên bi)',
+        hint: 'Chọn xác suất nảy phải p ≥ 0.70 và thả ít nhất 60 viên bi.',
+        check: (p, m) => Number(p.prob_right) >= 0.7 && m.total_balls >= 60,
+      },
+    ],
+  },
+
+  PID_CONTROLLER: {
+    simType: 'PID_CONTROLLER',
+    subjectCode: 'ENG',
+    disciplineCode: 'MECHANICS_ROBOTICS',
+    shortName: 'Điều khiển PID — Drone Giữ Độ cao',
+    tagline: 'Chỉnh hệ số Kp, Ki, Kd, kích nhiễu gió đột ngột và đọc độ vọt lố Overshoot %.',
+    engine: pidControllerEngine,
+    animated: true,
+    extraActions: [{ id: 'wind_gust', label: 'Tạo nhiễu gió' }],
+    defaultParams: { kp: 3.2, ki: 0.9, kd: 1.6, setpoint: 55 },
+    controls: [
+      { key: 'kp', label: 'Hệ số Tỷ lệ Kp', unit: '', type: 'range', min: 0.0, max: 10.0, step: 0.2 },
+      { key: 'ki', label: 'Hệ số Tích phân Ki', unit: '', type: 'range', min: 0.0, max: 5.0, step: 0.1 },
+      { key: 'kd', label: 'Hệ số Vi phân Kd', unit: '', type: 'range', min: 0.0, max: 5.0, step: 0.1 },
+      { key: 'setpoint', label: 'Độ cao mục tiêu (Setpoint)', unit: 'm', type: 'range', min: 20, max: 85, step: 5 },
+    ],
+    telemetry: [
+      { key: 'altitude_m', label: 'Độ cao Drone', unit: 'm' },
+      { key: 'steady_error_m', label: 'Sai số xác lập', unit: 'm' },
+      { key: 'overshoot_pct', label: 'Độ vọt lố', unit: '%' },
+      { key: 'settling_time_s', label: 'Thời gian ổn định', unit: '' },
+    ],
+    chartSpec: { xKey: 'kp', xLabel: 'Hệ số Kp', yKey: 'overshoot_pct', yLabel: 'Độ vọt lố (%)' },
+    missions: [
+      {
+        id: 'pid_stable_flight',
+        title: 'Hiệu chỉnh PID ổn định cao độ (|sai số| ≤ 1,5 m và vọt lố < 15%)',
+        hint: 'Phối hợp Kp vừa phải (2.5–4.5), Ki > 0.5 để triệt sai số tĩnh và Kd ≥ 1.5 để tắt dao động.',
+        check: (_p, m) => Math.abs(m.steady_error_m) <= 1.5 && m.overshoot_pct < 15 && m.settling_time_s !== 'Đang ổn định...',
+      },
+      {
+        id: 'pid_static_error_no_ki',
+        title: 'Chứng minh vai trò khâu Tích phân: đặt Ki = 0 và quan sát sai số tĩnh ≥ 2 m',
+        hint: 'Kéo Ki về 0.0 và quan sát Drone không thể đạt đúng độ cao Setpoint do trọng lực.',
+        check: (p, m) => Number(p.ki) === 0 && Math.abs(m.steady_error_m) >= 2.0,
       },
     ],
   },

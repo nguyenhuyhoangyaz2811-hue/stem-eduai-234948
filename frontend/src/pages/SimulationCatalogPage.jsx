@@ -5,6 +5,7 @@ import {
   ArrowRight,
   CheckCircle2,
   FlaskConical,
+  FunctionSquare,
   RefreshCw,
   Search,
   Target,
@@ -52,7 +53,7 @@ export default function SimulationCatalogPage() {
       });
       setPracticeCounts(counts);
     } catch (err) {
-      setError(err.response?.data?.detail || 'Không tải được danh sách 16 phòng thí nghiệm ảo.');
+      setError(err.response?.data?.detail || 'Không tải được danh sách 20 phòng thí nghiệm ảo.');
     } finally {
       setLoading(false);
     }
@@ -85,7 +86,18 @@ export default function SimulationCatalogPage() {
   const totalPracticedLabs = Object.keys(practiceCounts).length;
 
   return (
-    <AppShell title="16 Phòng Thí nghiệm Ảo STEM">
+    <AppShell
+      title="20 Phòng Thí nghiệm Ảo STEM"
+      actions={
+        <Link
+          to="/sandbox"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] border border-borderline bg-surface hover:bg-subtle text-[12.5px] font-semibold text-primary"
+        >
+          <FunctionSquare size={14.5} strokeWidth={1.75} />
+          <span>Xưởng Đồ thị & Thuật toán</span>
+        </Link>
+      }
+    >
       <div className="space-y-5">
         {/* Thanh lọc 4 trụ cột + Ô tìm kiếm */}
         <section className="space-y-3 pb-4 border-b border-borderline">

@@ -1,5 +1,5 @@
 /**
- * Bộ 12 hình minh họa Vector SVG sắc nét (không phụ thuộc ảnh ngoài)
+ * Bộ 20 hình minh họa Vector SVG sắc nét (không phụ thuộc ảnh ngoài)
  * dùng cho thẻ phòng mô phỏng trong Thư viện SimulationCatalogPage (/simulations).
  */
 
@@ -278,6 +278,83 @@ export default function SimulationThumbnail({ simType, className = 'w-full h-36'
             <circle cx="106" cy="84" r="5" fill="#FFFFFF" stroke={strokeMain} strokeWidth="2" />
             <circle cx="146" cy="52" r="4.5" fill="#FFFFFF" stroke={strokeMain} strokeWidth="2" />
             <circle cx="178" cy="38" r="5" fill="#DC2626" />
+          </g>
+        );
+
+      case 'WAVE_INTERFERENCE':
+        return (
+          <g>
+            {[16, 30, 44, 58].map((r) => (
+              <g key={r}>
+                <circle cx="78" cy="60" r={r} fill="none" stroke="#1D4ED8" strokeOpacity="0.45" strokeWidth="1.4" />
+                <circle cx="142" cy="60" r={r} fill="none" stroke="#0D9488" strokeOpacity="0.45" strokeWidth="1.4" />
+              </g>
+            ))}
+            <line x1="110" y1="14" x2="110" y2="106" stroke="#EA580C" strokeWidth="1.5" strokeDasharray="4 3" />
+            <circle cx="78" cy="60" r="4.5" fill="#1D4ED8" />
+            <circle cx="142" cy="60" r="4.5" fill="#0D9488" />
+            <circle cx="128" cy="34" r="5" fill="#DC2626" />
+          </g>
+        );
+
+      case 'DNA_TRANSCRIPTION':
+        return (
+          <g>
+            {[0, 1, 2, 3, 4, 5].map((i) => {
+              const x = 32 + i * 28;
+              const colors = ['#059669', '#DC2626', '#1D4ED8', '#D97706', '#EA580C', '#059669'];
+              return (
+                <g key={i}>
+                  <rect x={x} y="24" width="22" height="18" rx="3" fill={colors[i]} fillOpacity="0.2" stroke={colors[i]} strokeWidth="1.4" />
+                  <line x1={x + 11} y1="42" x2={x + 11} y2="58" stroke={strokeMain} strokeOpacity="0.3" strokeDasharray="2 2" />
+                  <rect x={x} y="58" width="22" height="18" rx="3" fill={colors[(i + 2) % 6]} fillOpacity="0.24" stroke={colors[(i + 2) % 6]} strokeWidth="1.4" />
+                </g>
+              );
+            })}
+            <rect x="44" y="88" width="56" height="16" rx="8" fill="#163A5F" fillOpacity="0.85" />
+            <rect x="116" y="88" width="56" height="16" rx="8" fill="#0D9488" fillOpacity="0.85" />
+          </g>
+        );
+
+      case 'PROBABILITY_GALTON':
+        return (
+          <g>
+            {[0, 1, 2, 3].map((r) =>
+              Array.from({ length: r + 1 }).map((_, c) => (
+                <circle
+                  key={`${r}-${c}`}
+                  cx={110 + (c - r / 2) * 18}
+                  cy={20 + r * 12}
+                  r="2.3"
+                  fill={strokeMain}
+                  fillOpacity="0.45"
+                />
+              ))
+            )}
+            {[10, 22, 38, 48, 36, 20, 9].map((hVal, idx) => (
+              <rect
+                key={idx}
+                x={46 + idx * 18}
+                y={104 - hVal}
+                width="13"
+                height={hVal}
+                rx="2"
+                fill="#1D4ED8"
+                fillOpacity="0.72"
+              />
+            ))}
+            <path d="M 48 98 Q 110 24 172 98" fill="none" stroke="#EA580C" strokeWidth="2.2" />
+          </g>
+        );
+
+      case 'PID_CONTROLLER':
+        return (
+          <g>
+            <line x1="22" y1="42" x2="198" y2="42" stroke="#15803D" strokeDasharray="4 4" strokeWidth="1.5" />
+            <line x1="22" y1="98" x2="198" y2="98" stroke={strokeMain} strokeOpacity="0.25" strokeWidth="1.4" />
+            <path d="M 24 94 C 52 92, 62 24, 88 30 C 108 35, 118 46, 138 42 L 194 42" fill="none" stroke="#1D4ED8" strokeWidth="2.5" />
+            <circle cx="88" cy="30" r="4" fill="#DC2626" />
+            <rect x="176" y="34" width="22" height="10" rx="4" fill="#163A5F" />
           </g>
         );
 

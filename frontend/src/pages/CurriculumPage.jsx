@@ -623,49 +623,50 @@ export default function CurriculumPage() {
             return (
               <article
                 key={l.lesson_id}
-                className="bg-surface border border-borderline rounded-lg p-4 flex flex-col justify-between space-y-3.5 hover:border-ink-muted/60 transition duration-150"
+                className="card-paper overflow-hidden flex flex-col justify-between hover:border-primary/60 transition duration-150"
               >
-                <div className="space-y-2.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span
-                        className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border ${subMeta.badgeClass}`}
-                      >
-                        {l.subject_code}
-                      </span>
-                      <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-subtle border border-borderline text-ink-secondary">
-                        Khối {l.grade_level}
-                      </span>
-                      <span
-                        className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border ${diffMeta.badgeClass}`}
-                      >
-                        {diffMeta.label}
-                      </span>
-                    </div>
-
-                    {l.is_completed === 1 && (
-                      <span
-                        title="Đã hoàn thành"
-                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-success"
-                      >
-                        <CheckCircle2 size={14} strokeWidth={1.75} />
-                        <span>Đã học</span>
-                      </span>
-                    )}
+                <div className="blueprint-header px-4 py-2.5 border-b border-bordersubtle flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border ${subMeta.badgeClass}`}
+                    >
+                      {l.subject_code}
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-surface border border-borderline text-ink-secondary">
+                      Khối {l.grade_level}
+                    </span>
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border ${diffMeta.badgeClass}`}
+                    >
+                      {diffMeta.label}
+                    </span>
                   </div>
 
-                  <Link
-                    to={`/lessons/${l.lesson_id}`}
-                    className="block font-heading text-[15px] font-bold text-ink hover:text-primary leading-snug"
-                  >
-                    {l.title}
-                  </Link>
-
-                  <p className="text-[12.5px] text-ink-secondary line-clamp-2">
-                    Chủ đề: <span className="font-medium text-ink">{l.topic_title}</span>
-                    {l.learning_goal ? ` — ${l.learning_goal}` : ''}
-                  </p>
+                  {l.is_completed === 1 && (
+                    <span
+                      title="Đã hoàn thành"
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-success"
+                    >
+                      <CheckCircle2 size={14} strokeWidth={1.75} />
+                      <span>Đã học</span>
+                    </span>
+                  )}
                 </div>
+
+                <div className="p-4 flex-1 flex flex-col justify-between space-y-3.5">
+                  <div className="space-y-2">
+                    <Link
+                      to={`/lessons/${l.lesson_id}`}
+                      className="block font-heading text-[15px] font-bold text-ink hover:text-primary leading-snug"
+                    >
+                      {l.title}
+                    </Link>
+
+                    <p className="text-[12.5px] text-ink-secondary line-clamp-2">
+                      Chủ đề: <span className="font-medium text-ink">{l.topic_title}</span>
+                      {l.learning_goal ? ` — ${l.learning_goal}` : ''}
+                    </p>
+                  </div>
 
                 <div className="pt-3 border-t border-bordersubtle space-y-3">
                   <div className="flex items-center justify-between text-[12px] text-ink-muted tabular-nums">
@@ -740,6 +741,7 @@ export default function CurriculumPage() {
                       </div>
                     )}
                   </div>
+                </div>
                 </div>
               </article>
             );

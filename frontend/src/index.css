@@ -56,6 +56,14 @@
   --disc-electrical: #D97706;
   --disc-robotics: #EA580C;
   --disc-math: #BE123C;
+
+  /* Thang 5 mức Bản đồ nhiệt chuyên cần 12 tuần & Vàng Chứng nhận Học thuật A4 (V5.0) */
+  --heat-0: #EAE7DF;
+  --heat-1: #C7D9F8;
+  --heat-2: #7BA8F0;
+  --heat-3: #2E67D6;
+  --heat-4: #163A5F;
+  --color-cert-gold: #B45309;
   --radius-base: 10px;
 }
 
@@ -100,6 +108,13 @@
   --stem-tech: #2DD4BF;
   --stem-eng: #FB923C;
   --stem-math: #FB7185;
+
+  --heat-0: #232836;
+  --heat-1: #1E3A5F;
+  --heat-2: #2563EB;
+  --heat-3: #60A5FA;
+  --heat-4: #93C5FD;
+  --color-cert-gold: #F59E0B;
 }
 
 @layer base {
@@ -176,6 +191,19 @@
   background-image:
     linear-gradient(to right, rgba(96, 165, 250, 0.06) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(96, 165, 250, 0.06) 1px, transparent 1px);
+}
+
+/* Họa tiết tiêu đề Bản vẽ Kỹ thuật tinh tế (Editorial Studio V5.0) */
+.blueprint-header {
+  background-color: var(--bg-subtle);
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(29, 78, 216, 0.14) 1px, transparent 0);
+  background-size: 16px 16px;
+}
+
+.dark .blueprint-header {
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(147, 197, 253, 0.14) 1px, transparent 0);
 }
 
 /* Thanh cuộn tinh gọn đồng bộ Sáng / Tối */
@@ -344,5 +372,15 @@
   }
   .print-break-inside-avoid {
     break-inside: avoid;
+  }
+  .certificate-print-surface {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 9999 !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
   }
 }

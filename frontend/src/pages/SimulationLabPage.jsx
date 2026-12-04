@@ -10,6 +10,7 @@ import {
   GitCompare,
   Maximize2,
   Minimize2,
+  Monitor,
   Pause,
   Play,
   Printer,
@@ -89,6 +90,7 @@ export default function SimulationLabPage() {
   const [metrics, setMetrics] = useState({});
   const [isPlaying, setIsPlaying] = useState(true);
   const [focusMode, setFocusMode] = useState(false);
+  const [presenterMode, setPresenterMode] = useState(false);
   const [activeTab, setActiveTab] = useState('controls');
   const [measurements, setMeasurements] = useState([]);
   const [hypothesis, setHypothesis] = useState('');
@@ -115,7 +117,7 @@ export default function SimulationLabPage() {
   const spec = useMemo(() => getSimulationSpec(sim?.sim_type), [sim?.sim_type]);
   const chartPalette = useMemo(() => getChartPalette(isDark), [isDark]);
 
-  // Nạp danh sách toàn bộ 12 phòng mô phỏng cho bộ chọn gom nhóm theo S–T–E–M
+  // Nạp danh sách toàn bộ 20 phòng mô phỏng cho bộ chọn gom nhóm theo 8 môn học STEM
   useEffect(() => {
     api
       .get('/simulations')
@@ -210,7 +212,7 @@ export default function SimulationLabPage() {
       spec.engine.draw(ctx, LOGICAL_W, LOGICAL_H, curParams, state, themeRef.current);
       ctx.restore();
 
-      // Đồng bộ số đo Telemetry về React tối đa ~12 lần/giây để giữ 60 FPS mượt mà không tốn CPU
+      // Đồng bộ số đo Telemetry về React tối đa ~12 lần/giây để giữ 60 FPS ổn định không tốn CPU
       if (now - lastUiSyncRef.current > 85) {
         lastUiSyncRef.current = now;
         const nextM = spec.engine.computeMetrics(curParams, state);
@@ -385,19 +387,21 @@ export default function SimulationLabPage() {
     sim?.sim_type === 'PATHFINDING_GRID' ||
     sim?.sim_type === 'VECTOR_2D' ||
     sim?.sim_type === 'LOGIC_CIRCUIT' ||
-    sim?.sim_type === 'ROBOT_ARM_IK';
+    sim?.sim_type === 'ROBOT_ARM_IK' ||
+    sim?.sim_type === 'WAVE_INTERFERENCE';
 
   return (
     <AppShell
       title={sim ? sim.title : 'Phòng Thí nghiệm Ảo'}
       forceCollapsed={focusMode}
+      presenterMode={presenterMode}
     >
       {/* Bản in Phiếu Báo cáo Thực hành A4 */}
       {sim && (
         <div className="hidden print-only mb-5 pb-3 border-b-2 border-primary space-y-2 text-[12px]">
           <div className="flex justify-between">
             <div>
-              <p className="font-bold text-primary">STEM-EduAI V3.1 — PHIẾU THỰC HÀNH PHÒNG THÍ NGHIỆM ẢO</p>
+              <p className="font-bold text-primary">STEM-EduAI V5.0 — PHIẾU THỰC HÀNH PHÒNG THÍ NGHIỆM ẢO</p>
               <p>
                 Thí nghiệm: <b>{sim.title}</b> ({sim.subject_code}) • Học sinh: {user?.full_name}
               </p>
@@ -419,7 +423,7 @@ export default function SimulationLabPage() {
             to="/simulations"
             className="px-3 py-1.5 rounded-lg bg-surface border border-borderline text-[12px] font-semibold text-ink hover:bg-subtle"
           >
-            Về thư viện 12 Lab
+            Về thư viện 20 Lab
           </Link>
         </div>
       )}
@@ -447,7 +451,7 @@ export default function SimulationLabPage() {
               </Link>
 
               <select
-                aria-label="Chuyển nhanh giữa 12 phòng mô phỏng"
+                aria-label="Chuyển nhanh giữa 20 phòng mô phỏng"
                 value={sim.sim_id}
                 onChange={(e) => navigate(`/simulations/${e.target.value}`)}
                 className="max-w-[300px] sm:max-w-[360px] px-3 py-1.5 rounded-lg border border-borderline bg-surface text-[13px] font-semibold text-ink"
@@ -472,6 +476,20 @@ export default function SimulationLabPage() {
                 <BookOpen size={14} strokeWidth={1.75} />
                 <span className="hidden sm:inline">Bài học 5E</span>
               </Link>
+
+              <button
+                type="button"
+                onClick={() => setPresenterMode((p) => !p)}
+                title={presenterMode ? 'Thoát chế độ Trình chiếu lớp học' : 'Phóng to Canvas & số đo để chiếu lên bảng lớp học'}
+                className={`hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[12px] font-semibold transition duration-150 ${
+                  presenterMode
+                    ? 'bg-primary-solid text-white border-transparent'
+                    : 'border-borderline bg-surface hover:bg-subtle text-ink-secondary hover:text-ink'
+                }`}
+              >
+                <Monitor size={14} strokeWidth={1.75} />
+                <span>{presenterMode ? 'Thoát Trình chiếu' : 'Trình chiếu'}</span>
+              </button>
 
               <button
                 type="button"
@@ -613,8 +631,14 @@ export default function SimulationLabPage() {
                   const val = metrics[t.key];
                   return (
                     <div key={t.key} className="px-4 py-3">
-                      <p className="text-[11px] text-ink-muted truncate">{t.label}</p>
-                      <p className="font-mono text-[15px] font-bold text-ink mt-0.5 truncate">
+                      <p className={`text-ink-muted truncate ${presenterMode ? 'text-[13px]' : 'text-[11px]'}`}>
+                        {t.label}
+                      </p>
+                      <p
+                        className={`font-mono font-bold text-ink mt-0.5 truncate ${
+                          presenterMode ? 'text-[18px]' : 'text-[15px]'
+                        }`}
+                      >
                         {val !== undefined && val !== null ? String(val) : '—'}
                         {t.unit && typeof val === 'number' ? ` ${t.unit}` : ''}
                       </p>
@@ -676,6 +700,47 @@ export default function SimulationLabPage() {
                     <div className="space-y-4">
                       {spec.controls.map((ctrl) => {
                         const val = params[ctrl.key];
+                        if (ctrl.type === 'text') {
+                          const textVal = String(val ?? '');
+                          const isValidDna =
+                            ctrl.key !== 'dna_template' ||
+                            (textVal.length >= (ctrl.minLength || 12) &&
+                              textVal.length <= (ctrl.maxLength || 24) &&
+                              /^[ATGC]+$/i.test(textVal));
+                          return (
+                            <div key={ctrl.key} className="space-y-1.5">
+                              <div className="flex items-center justify-between text-[12px]">
+                                <label htmlFor={`ctrl-${ctrl.key}`} className="font-semibold text-ink">
+                                  {ctrl.label}
+                                </label>
+                                <span
+                                  className={`font-mono text-[11px] tabular-nums ${
+                                    isValidDna ? 'text-success font-semibold' : 'text-danger font-bold'
+                                  }`}
+                                >
+                                  {textVal.length}/{ctrl.maxLength || 24}
+                                </span>
+                              </div>
+                              <input
+                                id={`ctrl-${ctrl.key}`}
+                                type="text"
+                                value={textVal}
+                                maxLength={ctrl.maxLength || 24}
+                                placeholder={ctrl.placeholder || ''}
+                                onChange={(e) =>
+                                  handleControlChange(ctrl, e.target.value.toUpperCase().replace(/\s+/g, ''))
+                                }
+                                className="w-full px-3 py-2 rounded-lg border border-borderline font-mono text-[13px] tracking-widest uppercase"
+                              />
+                              {!isValidDna && (
+                                <p className="text-[11px] text-danger">
+                                  Chỉ nhập 12–24 ký tự nuclêôtit hợp lệ (A, T, G, C).
+                                </p>
+                              )}
+                            </div>
+                          );
+                        }
+
                         if (ctrl.type === 'enum') {
                           return (
                             <div key={ctrl.key} className="space-y-1.5">

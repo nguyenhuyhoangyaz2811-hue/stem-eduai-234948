@@ -29,6 +29,12 @@ EXTENDED_V2_TABLES = [
     "xp_events",
     "daily_sprints",
     "ai_chat_messages",
+    "classrooms",
+    "classroom_members",
+    "class_assignments",
+    "assignment_submissions",
+    "class_discussions",
+    "class_discussion_replies",
 ]
 _ALLOWED_TABLES_WHITELIST = frozenset(ALL_TABLES_3NF + EXTENDED_V2_TABLES)
 

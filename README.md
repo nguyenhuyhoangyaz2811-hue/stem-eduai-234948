@@ -1,36 +1,41 @@
-# STEM-EduAI V4.0 — Nền tảng Học tập STEM Editorial Daylight, 8 Môn học & 16 Phòng Lab (Đề tài 125)
+# STEM-EduAI V5.0 — Hệ sinh thái Học tập STEM Toàn diện (Đề tài 125)
 
 > **Đồ án Cơ sở 2 — Ngành Công nghệ Thông tin**  
 > **Trường Đại học Nam Cần Thơ — Khoa Công nghệ Thông tin**  
 > - **Sinh viên thực hiện:** Nguyễn Huy Hoàng (MSSV: `234948` — Lớp: `DH23TIN05`)  
 > - **Giảng viên hướng dẫn:** ThS. Võ Văn Phúc  
-> - **Phiên bản hiện tại:** `4.0.0` (*Editorial Daylight Craft · 8 Môn học Chuyên sâu · 16 Phòng Mô phỏng Canvas 60 FPS · Cây Lộ trình Kỹ năng · Đấu trường 5 phút & XP · Trợ lý AI Ngữ cảnh · Bộ Công cụ STEM*)
+> - **Phiên bản hiện tại:** `5.0.0` (*Editorial Studio · Lớp học STEM & Hỏi–Đáp KaTeX · Xưởng Đồ thị Giải tích & Bước Thuật toán · 8 Môn học Chuyên sâu · 20 Phòng Mô phỏng 60 FPS · Học bạ STEM & Chứng nhận Chuẩn A4*)
 
 ---
 
-## 1. Bước nhảy V4.0 — Giao diện Editorial Daylight & Hệ sinh thái Học tập Tương tác
+## 1. Kiến trúc & Các Trụ cột Tính năng V5.0
 
-1. **Giao diện Sáng trong (*Editorial Daylight Craft*):**
-   - Nền giấy ngà ấm (`#F7F6F2`), bề mặt trắng tinh khôi (`#FFFFFF`), **Sidebar Sáng thanh thoát** phân nhóm rõ ràng (*Khám phá & Học tập* / *Luyện tập & Phòng Lab*), cặp màu thương hiệu **Cobalt (`#1D4ED8`)** & **Cam San hô (`#EA580C`)**, bo góc thống nhất `10px`, chuyển mượt sang **Warm Graphite Dark Mode** bằng 1 chạm hoặc phím tắt `Alt + T` (mặc định Sáng qua khóa `stem_eduai_theme_v4`).
-2. **8 Môn học Chuyên sâu trực thuộc 4 Trụ cột S–T–E–M (`disciplines` FK $\rightarrow$ `stem_subjects`):**
-   - **Vật lý (`PHYSICS`)**, **Hóa học (`CHEMISTRY`)**, **Sinh học (`BIOLOGY`)**, **Thiên văn & KHTĐ (`ASTRONOMY`)**, **Tin học & Thuật toán (`COMPUTER_SCIENCE`)**, **Kỹ thuật Điện – Điện tử (`ELECTRICAL_ENG`)**, **Cơ khí & Robotics (`MECHANICS_ROBOTICS`)**, **Toán học Ứng dụng (`APPLIED_MATH`)** — với **16 bài học 5E**, **10 đề kiểm tra đa định dạng** và **46 câu hỏi phân tầng Bloom**.
-3. **16 Phòng Mô phỏng HTML5 Canvas 60 FPS (`/simulations` & `/simulations/:simId`):**
-   - Bổ sung 4 động cơ mô phỏng khoa học mới bên cạnh 12 phòng V3.1:
-     - **`MENDEL_GENETICS` (Sinh học):** Bảng Punnett 2×2, mô phỏng thụ phấn $N \in [20, 400]$ hạt đậu và kiểm định Chi-square $\chi^2$.
-     - **`KEPLER_ORBIT` (Thiên văn):** Giải phương trình Kepler $M = E - e\sin E$, tô màu hai cung diện tích bằng nhau (Định luật II) và chu kỳ $T = a^{3/2}$.
-     - **`PH_TITRATION` (Hóa học):** Buret nhỏ giọt vào bình tam giác đổi màu chỉ thị (*Phenolphtalein, Quỳ tím, Vạn năng*) đồng bộ đường cong chuẩn độ pH (chính xác `pH = 7.00` tại điểm tương đương).
-     - **`ROBOT_ARM_IK` (Cơ khí & Robotics):** Động học thuận & **Click trực tiếp trên Canvas giải Động học ngược (IK)** cho cánh tay 2 bậc tự do kèm cảnh báo mềm ngoài vùng làm việc $|L_1 - L_2| \le r \le L_1 + L_2$.
-4. **Cây Lộ trình Kỹ năng (`/student/path`):** Tuyến trạm kỹ năng SVG lọc theo 8 môn, liên kết Bài 5E $\rightarrow$ Lab $\rightarrow$ Quiz.
-5. **Đấu trường 5 Phút Hàng ngày, XP, 10 Huy hiệu & Bảng Xếp hạng (`/student/arena`):** Rút tự động 5 câu hỏi đa môn mỗi ngày (+50 XP, chống nộp trùng), 6 cấp bậc học thuật (*Tập sự STEM* $\rightarrow$ *Tiến sĩ Tương lai*) và 10 huy hiệu mở khóa từ dữ liệu SQLite thực tế.
-6. **Trợ lý AI Hỏi–Đáp Ngữ cảnh (`StudyCompanionDrawer`):** Ngăn kéo trượt 400px tự nhận bài học/mô phỏng đang mở, hỗ trợ công thức KaTeX (Groq LLM `< 4s` + Knowledge Base dự phòng ngoại tuyến).
-7. **Bộ Công cụ Khoa học STEM (`Alt + C`):** Máy tính khoa học bằng bộ phân tích **Shunting-yard an toàn (0 `eval()`)**, bộ đổi đơn vị và Bảng Tuần hoàn 20 nguyên tố + hằng số vật lý 1 chạm sao chép.
+1. **Lớp học STEM Thực tế, Giao Nhiệm vụ & Diễn đàn Hỏi–Đáp KaTeX (`/classrooms`, `/classrooms/:classId`):**
+   - Giáo viên/Quản trị khởi tạo lớp học tự động sinh mã tham gia duy nhất (`join_code`, kèm lớp mẫu `10A1 — Câu lạc bộ STEM Thực nghiệm` mã `NCT-10A1`).
+   - Học sinh tham gia lớp bằng mã (xác thực `404` mã sai, `409` trùng thành viên), bảo vệ chống IDOR nghiêm ngặt (`403` + ghi `BLOCK_403` vào `audit_logs` khi người ngoài truy cập).
+   - Giao gói nhiệm vụ gắn Bài học 5E / Phòng Lab / Đề thi kèm hạn nộp (`due_at`), tự động đồng bộ tiến độ thật, thưởng `+20 XP`, phân biệt `COMPLETED` / `LATE` / `OVERDUE` và xuất báo cáo lớp **CSV UTF-8 BOM**.
+   - Diễn đàn học thuật hỗ trợ soạn thảo & xem trước công thức LaTeX (`$...$`, `$$...$$`), lọc XSS bảo toàn ký hiệu toán học, và nút **"Xác nhận Lời giải chuẩn"** của Giáo viên (`+15 XP` cho tác giả).
+2. **Xưởng Đồ thị Giải tích & Bước Thuật toán An toàn (`/sandbox`):**
+   - **Tab 1 — Đồ thị Giải tích kiểu Desmos:** Vẽ đồng thời tối đa 3 hàm số $f(x), g(x), h(x)$ với thanh trượt tham số `a, b`, phóng to/kéo trục, dò tọa độ trực tiếp, tự ngắt nét tại tiệm cận (`1/x`, `tan(x)`), tính & vẽ **Tiếp tuyến đạo hàm $f'(x_0)$** và **Tích phân tổng Riemann $\int_{x_1}^{x_2} f(x)\,dx$**. Toàn bộ chạy bằng bộ phân tích **Shunting-yard thuần JavaScript (0 `eval()`)**.
+   - **Tab 2 — Bước Thuật toán & Call Stack:** Chạy từng bước (*Lùi / Tiến / Tự chạy*) 4 thuật toán kinh điển (*Tìm kiếm Nhị phân, Đệ quy Giai thừa, ƯCLN Euclid, Sàng Eratosthenes*) với Highlight dòng mã giả, **Bảng theo dõi biến** và **Ngăn xếp Call Stack** trực quan.
+3. **Hệ sinh thái 8 Môn học Chuyên sâu & 20 Phòng Thí nghiệm Ảo HTML5 Canvas 60 FPS (`/simulations`):**
+   - Bổ sung 4 động cơ mô phỏng kinh điển nâng tổng số lên **20 phòng Lab** & **20 chuyên đề 5E**:
+     - **`WAVE_INTERFERENCE` (Vật lý):** Giao thoa sóng cơ 2 nguồn kết hợp, kéo điểm đo $M$ đọc hiệu đường đi $\Delta d = |d_2 - d_1|$ và biên độ tổng hợp.
+     - **`DNA_TRANSCRIPTION` (Sinh học):** Phiên mã mạch khuôn DNA $3'\to 5'$ (kiểm tra biên BVA nghiêm ngặt 12–24 nu chỉ gồm `A/T/G/C`), dịch mã đủ **64 bộ ba Codon**, phân loại đột biến *Đồng nghĩa / Sai nghĩa / Vô nghĩa (STOP)*.
+     - **`PROBABILITY_GALTON` (Toán Ứng dụng):** Bảng Galton thả hàng trăm viên bi nảy qua lưới chốt kèm đường cong Nhị thức $B(n, p)$ kiểm chứng Định luật Số lớn.
+     - **`PID_CONTROLLER` (Cơ khí & Robotics):** Điều khiển vòng kín Drone giữ độ cao $u(t) = K_p e + K_i \int e\,dt + K_d \frac{de}{dt}$, nút tạo nhiễu gió đột ngột và đo trực tiếp *Overshoot %* & *Thời gian ổn định*.
+4. **Học bạ Năng lực Số STEM, Biểu đồ Nhiệt 12 Tuần & Chứng nhận Chuẩn A4 (`/student/portfolio`):**
+   - Tổng hợp **Biểu đồ nhiệt chuyên cần 84 ngày (12 tuần)** từ 6 nguồn hoạt động thực tế trong SQLite.
+   - Bảng điểm 8 môn học, phân tích 4 tầng tư duy Bloom, kho Huy hiệu, nhật ký phiếu Lab và **Chứng nhận Hoàn thành Môn học chuẩn in A4** khung viền kép Navy – Vàng Đồng kèm mã xác thực ổn định `STEM-V5-...`.
+5. **Giao diện Editorial Studio & Chế độ Trình chiếu Lớp học:**
+   - Sidebar Sáng 3 phân nhóm rõ ràng (*Học tập & Lớp học*, *Thực nghiệm & Công cụ*, *Hồ sơ & Thi đua*), tiêu đề bản vẽ kỹ thuật tinh tế, chuyển Sáng/Tối (`Alt + T`), Bộ công cụ STEM (`Alt + C`) và **Chế độ Trình chiếu Lớp học** phóng lớn Canvas & số đo trên `SimulationLabPage`, `InteractiveMathCodeLabPage`, `LessonDetailPage`.
 
 ---
 
 ## 2. Hướng dẫn Cài đặt & Khởi chạy
 
 ```powershell
-# 1. Tạo tệp môi trường
+# 1. Tạo tệp môi trường (tùy chọn gắn GROQ_API_KEY cho AI LLM trực tuyến)
 Copy-Item .env.example .env
 
 # 2. Khởi chạy Backend FastAPI (Cổng 8000)
@@ -46,17 +51,18 @@ npm install
 npm run dev
 ```
 
-- Ứng dụng web: **http://localhost:5173** · Thư viện 16 Lab: **http://localhost:5173/simulations** · Cây Lộ trình: **http://localhost:5173/student/path** · Đấu trường 5 phút: **http://localhost:5173/student/arena**
-- Deep Health Check: **http://localhost:8000/api/health/deep** · Swagger UI: **http://localhost:8000/docs**
-- Tài khoản mẫu (mật khẩu chung `123456`): Học sinh `hs_nhu` (`hs_khang`, `hs_khanh`), Giáo viên `gv_phuc`, Quản trị `admin_hoang`.
+- Ứng dụng web: **http://localhost:5173**
+- Các tuyến chức năng chính: `/student/home` · `/classrooms` · `/simulations` (20 Lab) · `/sandbox` · `/student/portfolio` · `/student/path` · `/student/arena` · `/curriculum`
+- Deep Health Check: **http://localhost:8000/api/health/deep** (`version: "5.0.0"`) · Swagger UI: **http://localhost:8000/docs**
+- Tài khoản mẫu (mật khẩu chung `123456`): Học sinh `hs_nhu` (`hs_khang`, `hs_khanh`), Giáo viên `gv_phuc`, Quản trị `admin_hoang`. Mã lớp mẫu: `NCT-10A1`.
 
 ---
 
 ## 3. Kiểm thử Tự động & Build Production
 
 ```powershell
-# Chạy toàn bộ 6 bộ kiểm thử tự động (153 Test Case: G4.1 + G4.2 + V2.0 + V3.0 + V3.1 + V4.0)
-.\backend\.venv\Scripts\python.exe -m pytest -v backend/tests/test_g4_1_suite.py backend/tests/test_g4_2_security.py backend/tests/test_v2_upgrade.py backend/tests/test_v3_pedagogy_architecture.py backend/tests/test_v3_1_simulations.py backend/tests/test_v4_0_platform.py
+# Chạy toàn bộ 7 bộ kiểm thử tự động (181 Test Case: G4.1 + G4.2 + V2.0 + V3.0 + V3.1 + V4.0 + V5.0)
+.\backend\.venv\Scripts\python.exe -m pytest -v backend/tests/test_g4_1_suite.py backend/tests/test_g4_2_security.py backend/tests/test_v2_upgrade.py backend/tests/test_v3_pedagogy_architecture.py backend/tests/test_v3_1_simulations.py backend/tests/test_v4_0_platform.py backend/tests/test_v5_0_ecosystem.py
 
 # Kiểm tra ESLint và đóng gói Production (Code Splitting)
 cd frontend
@@ -67,6 +73,6 @@ npm run build
 ---
 
 ## 4. Hướng phát triển mở rộng tiếp theo
-1. **Phòng học & Nhiệm vụ theo Lớp học thực tế:** Cho phép giáo viên lập danh sách lớp, giao trạm trong Cây Lộ trình Kỹ năng theo hạn nộp và chấm phiếu thực hành thí nghiệm trực tiếp.
-2. **Mở rộng 24 Phòng Mô phỏng (Sóng cơ, Điện từ trường & Học máy trực quan):** Bổ sung mô phỏng giao thoa sóng 2 nguồn, cảm ứng điện từ Faraday và hồi quy tuyến tính tương tác cho học sinh THPT chuyên Tin/Toán.
-3. **Ứng dụng Ngoại tuyến (PWA) & Đồng bộ Đa thiết bị:** Lưu đệm bài đọc 5E, 16 mô phỏng Canvas và hàng đợi ôn tập SM-2 trên trình duyệt để học sinh học bình thường khi mất kết nối mạng.
+1. **Chấm phiếu Thực hành Lab bằng Rubric & Phản hồi Trực tiếp theo Lớp:** Mở rộng `assignment_submissions` cho phép giáo viên chấm điểm theo tiêu chí *Giả thuyết – Thu thập số liệu – Kết luận* ngay trong chi tiết lớp học.
+2. **Đồng bộ Thời gian Thực (WebSocket) cho Đấu trường & Trình chiếu Lớp học:** Cho phép giáo viên đồng bộ tham số phòng thí nghiệm trực tiếp tới màn hình học sinh trong tiết học trực tuyến.
+3. **Hỗ trợ Ngoại tuyến (PWA) & Xuất Học bạ Ký số QR:** Đóng gói Service Worker lưu đệm 20 phòng Lab Canvas cùng mã QR xác thực chứng nhận hoàn thành môn học.

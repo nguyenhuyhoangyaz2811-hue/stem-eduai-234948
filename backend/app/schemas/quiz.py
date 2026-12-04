@@ -119,6 +119,10 @@ SimulationTypeLiteral = Literal[
     "KEPLER_ORBIT",
     "PH_TITRATION",
     "ROBOT_ARM_IK",
+    "WAVE_INTERFERENCE",
+    "DNA_TRANSCRIPTION",
+    "PROBABILITY_GALTON",
+    "PID_CONTROLLER",
 ]
 
 

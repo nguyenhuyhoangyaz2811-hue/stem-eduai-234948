@@ -1882,6 +1882,534 @@ def _migration_v4_0_0_platform(conn: sqlite3.Connection) -> None:
     _ensure_v4_platform_seeded(conn)
 
 
+# =========================================================================
+# MIGRATION V5.0.0: LỚP HỌC STEM, NHIỆM VỤ, DIỄN ĐÀN KATEX & 20 PHÒNG MÔ PHỎNG
+# =========================================================================
+TWENTY_SIM_TYPES = SIXTEEN_SIM_TYPES + (
+    "WAVE_INTERFERENCE",
+    "DNA_TRANSCRIPTION",
+    "PROBABILITY_GALTON",
+    "PID_CONTROLLER",
+)
+
+V5_TABLES_DDL = """
+CREATE TABLE IF NOT EXISTS classrooms (
+    class_id      INTEGER PRIMARY KEY AUTOINCREMENT,
+    teacher_id    INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    discipline_id INTEGER REFERENCES disciplines(discipline_id) ON DELETE SET NULL,
+    name          TEXT NOT NULL,
+    join_code     TEXT NOT NULL UNIQUE,
+    grade_level   INTEGER CHECK (grade_level BETWEEN 6 AND 12),
+    academic_year TEXT DEFAULT '2026-2027',
+    description   TEXT,
+    created_at    DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS classroom_members (
+    member_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    class_id  INTEGER NOT NULL REFERENCES classrooms(class_id) ON DELETE CASCADE,
+    user_id   INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    joined_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (class_id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS class_assignments (
+    assignment_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    class_id      INTEGER NOT NULL REFERENCES classrooms(class_id) ON DELETE CASCADE,
+    title         TEXT NOT NULL,
+    instructions  TEXT,
+    lesson_id     INTEGER REFERENCES lessons(lesson_id) ON DELETE SET NULL,
+    sim_id        INTEGER REFERENCES simulations(sim_id) ON DELETE SET NULL,
+    quiz_id       INTEGER REFERENCES quizzes(quiz_id) ON DELETE SET NULL,
+    due_at        DATETIME NOT NULL,
+    created_by    INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    created_at    DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS assignment_submissions (
+    record_id     INTEGER PRIMARY KEY AUTOINCREMENT,
+    assignment_id INTEGER NOT NULL REFERENCES class_assignments(assignment_id) ON DELETE CASCADE,
+    user_id       INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    status        TEXT NOT NULL DEFAULT 'COMPLETED' CHECK (status IN ('COMPLETED', 'LATE')),
+    note          TEXT,
+    submitted_at  DATETIME DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (assignment_id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS class_discussions (
+    post_id     INTEGER PRIMARY KEY AUTOINCREMENT,
+    class_id    INTEGER NOT NULL REFERENCES classrooms(class_id) ON DELETE CASCADE,
+    user_id     INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    title       TEXT NOT NULL,
+    content_md  TEXT NOT NULL,
+    is_resolved INTEGER NOT NULL DEFAULT 0 CHECK (is_resolved IN (0, 1)),
+    created_at  DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS class_discussion_replies (
+    reply_id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    post_id            INTEGER NOT NULL REFERENCES class_discussions(post_id) ON DELETE CASCADE,
+    user_id            INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    content_md         TEXT NOT NULL,
+    is_verified_answer INTEGER NOT NULL DEFAULT 0 CHECK (is_verified_answer IN (0, 1)),
+    created_at         DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_classrooms_teacher ON classrooms(teacher_id);
+CREATE INDEX IF NOT EXISTS idx_class_members_user ON classroom_members(user_id, class_id);
+CREATE INDEX IF NOT EXISTS idx_class_assignments_class ON class_assignments(class_id, due_at);
+CREATE INDEX IF NOT EXISTS idx_class_discussions_class ON class_discussions(class_id, is_resolved);
+"""
+
+NEW_TOPICS_V5 = [
+    (
+        1,
+        "PHYSICS",
+        "Sóng cơ & Hiện tượng Giao thoa Sóng 2 Nguồn",
+        11,
+        "HARD",
+        "Xác định điều kiện cực đại và cực tiểu giao thoa dựa trên hiệu đường đi d₂ - d₁ và bước sóng λ.",
+        7,
+    ),
+    (
+        1,
+        "BIOLOGY",
+        "Sinh học Phân tử: Phiên mã DNA & Dịch mã Protein",
+        12,
+        "HARD",
+        "Thực hiện nguyên tắc bổ sung A-U, T-A, G-C để phiên mã mRNA, đọc bộ ba Codon và phân tích đột biến điểm.",
+        8,
+    ),
+    (
+        4,
+        "APPLIED_MATH",
+        "Xác suất Thống kê & Phân phối Chuẩn Gauss",
+        12,
+        "MEDIUM",
+        "Kiểm chứng Định luật Số lớn và sự hội tụ của phân phối Nhị thức B(n, p) sang phân phối Chuẩn.",
+        4,
+    ),
+    (
+        3,
+        "MECHANICS_ROBOTICS",
+        "Điều khiển Tự động & Bộ điều khiển PID",
+        12,
+        "HARD",
+        "Điều chỉnh hệ số Kp, Ki, Kd để ổn định độ cao drone, giảm độ vọt lố và triệt tiêu sai số xác lập.",
+        5,
+    ),
+]
+
+NEW_LESSONS_V5 = [
+    {
+        "topic_title": "Sóng cơ & Hiện tượng Giao thoa Sóng 2 Nguồn",
+        "author_id": 2,
+        "title": "Bài 17: Giao thoa sóng cơ hai nguồn kết hợp",
+        "duration_min": 30,
+        "content_md": (
+            "# Giao thoa Sóng cơ từ Hai Nguồn Kết hợp\n\n"
+            "## 1. Điều kiện giao thoa cực đại và cực tiểu (hai nguồn cùng pha)\n"
+            "Xét hai nguồn sóng kết hợp $S_1, S_2$ dao động cùng tần số và cùng pha, phát sóng có bước sóng $\\lambda$. "
+            "Tại điểm $M$ cách hai nguồn lần lượt $d_1$ và $d_2$:\n\n"
+            "- **Cực đại giao thoa** (hai sóng tăng cường nhau): $d_2 - d_1 = k\\lambda \\quad (k \\in \\mathbb{Z})$.\n"
+            "- **Cực tiểu giao thoa** (hai sóng triệt tiêu nhau): $d_2 - d_1 = \\left(k + \\frac{1}{2}\\right)\\lambda \\quad (k \\in \\mathbb{Z})$.\n\n"
+            "## 2. Biên độ sóng tổng hợp\n"
+            "$$A_M = 2A\\left|\\cos\\left(\\frac{\\pi(d_2 - d_1)}{\\lambda} + \\frac{\\Delta\\varphi}{2}\\right)\\right|$$"
+        ),
+        "engage_prompt": (
+            "Khi thả đồng thời hai đầu cần rung chạm nhẹ mặt nước hồ yên lặng, tại sao trên mặt nước lại xuất hiện "
+            "những dãy gợn sóng nhấp nhô cực mạnh xen kẽ với những dãy đường cong mặt nước gần như đứng yên?"
+        ),
+        "concept_check": {
+            "question": "Hai nguồn sóng kết hợp cùng pha phát sóng có bước sóng $\\lambda = 4\\text{ cm}$. Điểm $M$ có hiệu đường đi $d_2 - d_1 = 8\\text{ cm}$ là:",
+            "options": [
+                "Cực đại giao thoa bậc $k = 2$",
+                "Cực tiểu giao thoa thứ nhất",
+                "Đứng yên hoàn toàn không dao động",
+            ],
+            "correct_index": 0,
+            "explanation": "Vì $d_2 - d_1 = 8 = 2\\lambda$ (số nguyên lần bước sóng) nên $M$ dao động với biên độ cực đại bậc 2.",
+        },
+    },
+    {
+        "topic_title": "Sinh học Phân tử: Phiên mã DNA & Dịch mã Protein",
+        "author_id": 2,
+        "title": "Bài 18: Phiên mã DNA sang mRNA, Dịch mã & Đột biến điểm",
+        "duration_min": 30,
+        "content_md": (
+            "# Từ Gen (DNA) đến Chuỗi Polypeptide (Protein)\n\n"
+            "## 1. Nguyên tắc bổ sung trong phiên mã ($3' \\to 5'$ DNA $\\Rightarrow$ $5' \\to 3'$ mRNA)\n"
+            "Enzyme RNA polymerase trượt dọc mạch gốc DNA và lắp ghép ribonucleotide tự do theo quy tắc:\n\n"
+            "$$A_{\\text{gốc}} \\to U_{\\text{mRNA}}, \\quad T_{\\text{gốc}} \\to A_{\\text{mRNA}}, \\quad G_{\\text{gốc}} \\to C_{\\text{mRNA}}, \\quad C_{\\text{gốc}} \\to G_{\\text{mRNA}}$$\n\n"
+            "## 2. Dịch mã bộ ba Codon & Hậu quả đột biến điểm\n"
+            "- Bộ ba mở đầu chuẩn là **AUG** (mã hóa Methionine — Met); ba bộ ba kết thúc là **UAA, UAG, UGA**.\n"
+            "- Thay đổi 1 cặp bazơ nitơ có thể gây **đột biến đồng nghĩa** (không đổi axit amin), **đột biến sai nghĩa** (đổi sang axit amin khác) hoặc **đột biến vô nghĩa** (tạo mã kết thúc sớm)."
+        ),
+        "engage_prompt": (
+            "Chỉ một lỗi thay thế duy nhất một bazơ trên gen tổng hợp chuỗi $\\beta$-globin đã khiến hồng cầu biến thành hình liềm. "
+            "Làm sao thay đổi 1 ký tự trong chuỗi DNA lại làm đổi hẳn cấu trúc protein được dịch mã?"
+        ),
+        "concept_check": {
+            "question": "Nếu đoạn mạch gốc DNA ($3' \\to 5'$) có trình tự là `TAC`, thì bộ ba Codon tương ứng trên phân tử mRNA ($5' \\to 3'$) là gì?",
+            "options": [
+                "`ATG`",
+                "`AUG` (mã mở đầu Met)",
+                "`UAC`",
+            ],
+            "correct_index": 1,
+            "explanation": "Theo nguyên tắc bổ sung phiên mã: T → A, A → U, C → G, tạo bộ ba mở đầu AUG.",
+        },
+    },
+    {
+        "topic_title": "Xác suất Thống kê & Phân phối Chuẩn Gauss",
+        "author_id": 2,
+        "title": "Bài 19: Bảng Galton, Phân phối Nhị thức và Đường cong Chuẩn Gauss",
+        "duration_min": 25,
+        "content_md": (
+            "# Từ Phép thử Bernoulli đến Phân phối Chuẩn Gauss\n\n"
+            "## 1. Phân phối Nhị thức trên Bảng Galton\n"
+            "Mỗi viên bi thả qua $n$ hàng chốt có xác suất rẽ phải $p$ và rẽ trái $1 - p$. "
+            "Xác suất rơi vào ống nghiệm thứ $k$ ($0 \\le k \\le n$) tuân theo phân phối Nhị thức $B(n, p)$:\n\n"
+            "$$P(X = k) = \\binom{n}{k} p^k (1 - p)^{n - k}$$\n\n"
+            "## 2. Kỳ vọng, Phương sai & Định lý Giới hạn Trung tâm\n"
+            "$$\\mu = n p, \\qquad \\sigma = \\sqrt{n p (1 - p)}$$\n\n"
+            "Khi số hàng chốt $n$ và số bi thả đủ lớn, phân bố cột thực nghiệm hội tụ về **đường cong hình chuông chuẩn Gauss** đối xứng quanh $\\mu$ (khi $p = 0{,}5$)."
+        ),
+        "engage_prompt": (
+            "Khi thả hàng trăm viên bi ngẫu nhiên qua lưới đinh hình tam giác trên Bảng Galton, "
+            "vì sao mỗi viên bi đi hoàn toàn ngẫu nhiên nhưng tập hợp tất cả các viên bi lại luôn xếp thành một hình chuông đối xứng hoàn mỹ?"
+        ),
+        "concept_check": {
+            "question": "Trên Bảng Galton gồm $n = 10$ hàng chốt cân bằng ($p = 0{,}5$), ống nghiệm nào nhận được nhiều bi nhất theo kỳ vọng toán học $\\mu = np$?",
+            "options": [
+                "Ống số $0$ ở sát mép trái",
+                "Ống số $5$ ở chính giữa",
+                "Tất cả 11 ống đều có số bi bằng nhau",
+            ],
+            "correct_index": 1,
+            "explanation": "Kỳ vọng $\\mu = 10 \\times 0{,}5 = 5$ và số đường đi $\\binom{10}{5} = 252$ lớn nhất tại ống chính giữa.",
+        },
+    },
+    {
+        "topic_title": "Điều khiển Tự động & Bộ điều khiển PID",
+        "author_id": 2,
+        "title": "Bài 20: Nguyên lý Bộ điều khiển Tự động PID trong Robotics",
+        "duration_min": 30,
+        "content_md": (
+            "# Bộ Điều khiển Phản hồi Vòng kín PID\n\n"
+            "## 1. Sai số điều khiển và ba thành phần P – I – D\n"
+            "Gọi $e(t) = r - y(t)$ là sai số giữa giá trị mục tiêu (*Setpoint*) $r$ và độ cao đo được $y(t)$. "
+            "Tín hiệu điều khiển $u(t)$ cấp cho động cơ Drone là tổng của 3 khâu:\n\n"
+            "$$u(t) = K_p\\, e(t) + K_i \\int_0^t e(\\tau)\\,d\\tau + K_d \\frac{de(t)}{dt}$$\n\n"
+            "## 2. Vai trò từng hệ số tinh chỉnh\n"
+            "- **$K_p$ (Tỷ lệ):** Tăng phản ứng nhanh nhưng quá lớn sẽ gây dao động mạnh và **độ vọt lố (Overshoot)** cao.\n"
+            "- **$K_i$ (Tích phân):** Tích lũy sai số theo thời gian giúp triệt tiêu hoàn toàn sai số xác lập (chống trọng lực / gió đều).\n"
+            "- **$K_d$ (Vi phân):** Dự đoán xu hướng thay đổi sai số để hãm phanh kịp thời, giảm vọt lố và giúp hệ nhanh ổn định."
+        ),
+        "engage_prompt": (
+            "Chiếc drone nông nghiệp đang bay phun thuốc ở độ cao mục tiêu $50\\text{ m}$ thì gặp cơn gió thổi mạnh từ trên xuống. "
+            "Bộ điều khiển PID phải kết hợp 3 khâu P, I, D ra sao để drone nhanh chóng trở lại đúng $50\\text{ m}$ mà không giật lắc lên xuống?"
+        ),
+        "concept_check": {
+            "question": "Trong bộ điều khiển PID giữ độ cao cho drone, thành phần nào đóng vai trò chính như 'bộ giảm xóc / phanh dự đoán' giúp hạn chế độ vọt lố (Overshoot)?",
+            "options": [
+                "Khâu Tỷ lệ ($K_p$)",
+                "Khâu Vi phân ($K_d$)",
+                "Chỉ cần tắt hoàn toàn cảm biến độ cao",
+            ],
+            "correct_index": 1,
+            "explanation": "Khâu vi phân $K_d \\frac{de}{dt}$ phản ứng ngược lại tốc độ tiến gần đích, giúp hãm đà và giảm vọt lố hiệu quả.",
+        },
+    },
+]
+
+SIMULATION_SPECS_V5 = [
+    (
+        "Bài 17: Giao thoa sóng cơ hai nguồn kết hợp",
+        "WAVE_INTERFERENCE",
+        "Giao thoa Sóng cơ 2 Nguồn Kết hợp",
+        {
+            "wavelength_cm": {"min": 1.5, "max": 6.0, "default": 3.0},
+            "source_dist_cm": {"min": 6.0, "max": 24.0, "default": 14.0},
+            "phase_diff_deg": {"min": 0, "max": 180, "default": 0},
+        },
+        "Thay đổi bước sóng λ, khoảng cách hai nguồn và kéo trực tiếp điểm đo M bằng chuột để kiểm tra điều kiện cực đại và cực tiểu giao thoa.",
+    ),
+    (
+        "Bài 18: Phiên mã DNA sang mRNA, Dịch mã & Đột biến điểm",
+        "DNA_TRANSCRIPTION",
+        "Phiên mã DNA → mRNA & Dịch mã Protein",
+        {
+            "dna_template": "TACGGCATGTTAACT",
+            "mutation_pos": {"min": 0, "max": 24, "default": 0},
+            "mutation_base": "NONE",
+            "mutation_bases": ["NONE", "A", "T", "G", "C"],
+        },
+        "Nhập trình tự mạch gốc DNA (12–24 bazơ A, T, G, C) và thử gây đột biến điểm để quan sát sự biến đổi Codon và chuỗi Axit Amin.",
+    ),
+    (
+        "Bài 19: Bảng Galton, Phân phối Nhị thức và Đường cong Chuẩn Gauss",
+        "PROBABILITY_GALTON",
+        "Bảng Galton & Phân phối Chuẩn Gauss",
+        {
+            "rows": {"min": 6, "max": 14, "default": 10},
+            "prob_right": {"min": 0.2, "max": 0.8, "default": 0.5},
+            "drop_rate": {"min": 1, "max": 10, "default": 6},
+        },
+        "Thả hàng trăm viên bi qua lưới chốt hình tam giác và đối chiếu thực nghiệm với đường cong phân phối lý thuyết Nhị thức / Chuẩn Gauss.",
+    ),
+    (
+        "Bài 20: Nguyên lý Bộ điều khiển Tự động PID trong Robotics",
+        "PID_CONTROLLER",
+        "Bộ điều khiển Tự động PID (Drone Giữ độ cao)",
+        {
+            "kp": {"min": 0.0, "max": 10.0, "default": 3.2},
+            "ki": {"min": 0.0, "max": 5.0, "default": 0.9},
+            "kd": {"min": 0.0, "max": 5.0, "default": 1.6},
+            "setpoint": {"min": 20, "max": 80, "default": 55},
+        },
+        "Tinh chỉnh hệ số Kp, Ki, Kd và tạo nhiễu gió đột ngột để tối ưu độ vọt lố (Overshoot %) và thời gian xác lập của drone giữ độ cao.",
+    ),
+]
+
+
+def _recreate_simulations_table_20_types(conn: sqlite3.Connection) -> None:
+    """Mở rộng CHECK(sim_type IN (...)) lên đủ 20 phòng mô phỏng bằng Table Recreation an toàn."""
+    if not _table_exists(conn, "simulations"):
+        return
+    row = conn.execute(
+        "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'simulations'"
+    ).fetchone()
+    if row and row["sql"] and "PID_CONTROLLER" in row["sql"]:
+        return
+
+    allowed_sql = ", ".join(f"'{s}'" for s in TWENTY_SIM_TYPES)
+    conn.commit()
+    conn.execute("PRAGMA foreign_keys = OFF;")
+    try:
+        conn.execute("BEGIN IMMEDIATE;")
+        conn.execute(
+            f"""
+            CREATE TABLE simulations_new (
+                sim_id         INTEGER PRIMARY KEY AUTOINCREMENT,
+                lesson_id      INTEGER NOT NULL UNIQUE REFERENCES lessons(lesson_id) ON DELETE CASCADE,
+                sim_type       TEXT NOT NULL CHECK (sim_type IN ({allowed_sql})),
+                title          TEXT NOT NULL,
+                default_params TEXT NOT NULL,
+                guide_text     TEXT
+            )
+            """
+        )
+        conn.execute(
+            """
+            INSERT INTO simulations_new (sim_id, lesson_id, sim_type, title, default_params, guide_text)
+            SELECT sim_id, lesson_id, sim_type, title, default_params, guide_text
+            FROM simulations
+            """
+        )
+        conn.execute("DROP TABLE simulations;")
+        conn.execute("ALTER TABLE simulations_new RENAME TO simulations;")
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.execute("PRAGMA foreign_keys = ON;")
+
+    fk_issues = conn.execute("PRAGMA foreign_key_check;").fetchall()
+    if fk_issues:
+        raise RuntimeError(f"Vi phạm khóa ngoại sau migration v5.0.0: {[dict(r) for r in fk_issues]}")
+
+
+def _ensure_v5_ecosystem_seeded(conn: sqlite3.Connection) -> None:
+    """Nạp idempotent 4 bài học 5E mới, 4 mô phỏng mới (đủ 20 Lab) và lớp học mẫu NCT-10A1."""
+    if not (_table_exists(conn, "classrooms") and _table_exists(conn, "simulations")):
+        return
+
+    # Đợi đủ 16 bài học của V4.0 trước khi thêm Bài 17..20 để giữ nguyên thứ tự ID
+    lesson16 = conn.execute(
+        "SELECT lesson_id FROM lessons WHERE title = ?",
+        ("Bài 16: Động học Thuận & Ngược Cánh tay Robot 2 Bậc tự do (2-DOF)",),
+    ).fetchone()
+    if not lesson16:
+        return
+
+    disc_map = {
+        r["code"]: r["discipline_id"]
+        for r in conn.execute("SELECT discipline_id, code FROM disciplines").fetchall()
+    }
+
+    # 1. Seed 4 chủ đề mới
+    for subject_id, disc_code, title, grade, diff, goal, order in NEW_TOPICS_V5:
+        exists = conn.execute(
+            "SELECT topic_id FROM topics WHERE subject_id = ? AND title = ?",
+            (subject_id, title),
+        ).fetchone()
+        if not exists:
+            conn.execute(
+                """
+                INSERT INTO topics (subject_id, title, grade_level, difficulty, learning_goal, display_order, discipline_id)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                (subject_id, title, grade, diff, goal, order, disc_map.get(disc_code)),
+            )
+
+    # 2. Seed 4 bài học 5E mới (Bài 17..20)
+    for item in NEW_LESSONS_V5:
+        topic_row = conn.execute(
+            "SELECT topic_id FROM topics WHERE title = ?", (item["topic_title"],)
+        ).fetchone()
+        if not topic_row:
+            continue
+        exists = conn.execute(
+            "SELECT lesson_id FROM lessons WHERE title = ?", (item["title"],)
+        ).fetchone()
+        if not exists:
+            conn.execute(
+                """
+                INSERT INTO lessons (
+                    topic_id, author_id, title, content_md, duration_min, status,
+                    engage_prompt, concept_check_json
+                )
+                VALUES (?, ?, ?, ?, ?, 'PUBLISHED', ?, ?)
+                """,
+                (
+                    topic_row["topic_id"],
+                    item["author_id"],
+                    item["title"],
+                    item["content_md"],
+                    item["duration_min"],
+                    item["engage_prompt"],
+                    json.dumps(item["concept_check"], ensure_ascii=False),
+                ),
+            )
+
+    # 3. Seed 4 phòng mô phỏng mới nâng tổng số lên 20
+    for lesson_title, sim_type, sim_title, params_obj, guide_text in SIMULATION_SPECS_V5:
+        lrow = conn.execute(
+            "SELECT lesson_id FROM lessons WHERE title = ?", (lesson_title,)
+        ).fetchone()
+        if not lrow:
+            continue
+        lid = lrow["lesson_id"]
+        existing_sim = conn.execute(
+            "SELECT sim_id FROM simulations WHERE lesson_id = ?", (lid,)
+        ).fetchone()
+        if not existing_sim:
+            conn.execute(
+                """
+                INSERT INTO simulations (lesson_id, sim_type, title, default_params, guide_text)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                (lid, sim_type, sim_title, json.dumps(params_obj, ensure_ascii=False), guide_text),
+            )
+
+    # 4. Seed lớp học mẫu NCT-10A1 kèm 3 học sinh mẫu, 2 nhiệm vụ & 1 chủ đề Q&A KaTeX
+    teacher = conn.execute("SELECT user_id FROM users WHERE username = 'gv_phuc'").fetchone()
+    if teacher:
+        cls_row = conn.execute(
+            "SELECT class_id FROM classrooms WHERE join_code = 'NCT-10A1'"
+        ).fetchone()
+        if not cls_row:
+            cur = conn.execute(
+                """
+                INSERT INTO classrooms (teacher_id, discipline_id, name, join_code, grade_level, academic_year, description)
+                VALUES (?, ?, ?, 'NCT-10A1', 10, '2026-2027', ?)
+                """,
+                (
+                    teacher["user_id"],
+                    disc_map.get("PHYSICS"),
+                    "10A1 — Câu lạc bộ STEM Thực nghiệm",
+                    "Lớp thực hành chuyên sâu Vật lý, Sinh học phân tử, Thuật toán và Robotics theo chương trình GDPT 2018.",
+                ),
+            )
+            class_id = cur.lastrowid
+        else:
+            class_id = cls_row["class_id"]
+
+        for uname in ("hs_nhu", "hs_khang", "hs_khanh"):
+            u = conn.execute("SELECT user_id FROM users WHERE username = ?", (uname,)).fetchone()
+            if u:
+                conn.execute(
+                    "INSERT OR IGNORE INTO classroom_members (class_id, user_id) VALUES (?, ?)",
+                    (class_id, u["user_id"]),
+                )
+
+        # 2 nhiệm vụ mẫu của lớp NCT-10A1
+        existing_a = conn.execute(
+            "SELECT COUNT(*) AS c FROM class_assignments WHERE class_id = ?", (class_id,)
+        ).fetchone()["c"]
+        if existing_a == 0:
+            wave_sim = conn.execute(
+                "SELECT sim_id, lesson_id FROM simulations WHERE sim_type = 'WAVE_INTERFERENCE' LIMIT 1"
+            ).fetchone()
+            conn.execute(
+                """
+                INSERT INTO class_assignments (class_id, title, instructions, lesson_id, sim_id, quiz_id, due_at, created_by)
+                VALUES (?, ?, ?, 1, 1, 1, '2026-12-20 23:59:00', ?)
+                """,
+                (
+                    class_id,
+                    "Nhiệm vụ 1: Kiểm chứng hai góc phụ nhau trên Phòng Lab Ném xiên",
+                    "Đọc bài 5E Chuyển động ném xiên, đo tối thiểu 3 điểm trên Canvas (30°, 45°, 60°) và hoàn thành bài kiểm tra.",
+                    teacher["user_id"],
+                ),
+            )
+            conn.execute(
+                """
+                INSERT INTO class_assignments (class_id, title, instructions, lesson_id, sim_id, quiz_id, due_at, created_by)
+                VALUES (?, ?, ?, ?, ?, NULL, '2026-12-28 23:59:00', ?)
+                """,
+                (
+                    class_id,
+                    "Nhiệm vụ 2: Khảo sát cực đại giao thoa sóng 2 nguồn kết hợp",
+                    "Mở mô phỏng Giao thoa sóng cơ, kéo điểm đo M tìm vị trí cực đại bậc k = 2 và nộp ghi chú kết luận.",
+                    wave_sim["lesson_id"] if wave_sim else 17,
+                    wave_sim["sim_id"] if wave_sim else 17,
+                    teacher["user_id"],
+                ),
+            )
+
+        # 1 chủ đề hỏi đáp KaTeX mẫu kèm câu trả lời đã được giáo viên xác nhận chuẩn
+        existing_d = conn.execute(
+            "SELECT COUNT(*) AS c FROM class_discussions WHERE class_id = ?", (class_id,)
+        ).fetchone()["c"]
+        nhu = conn.execute("SELECT user_id FROM users WHERE username = 'hs_nhu'").fetchone()
+        khang = conn.execute("SELECT user_id FROM users WHERE username = 'hs_khang'").fetchone()
+        if existing_d == 0 and nhu:
+            cur_p = conn.execute(
+                """
+                INSERT INTO class_discussions (class_id, user_id, title, content_md, is_resolved)
+                VALUES (?, ?, ?, ?, 1)
+                """,
+                (
+                    class_id,
+                    nhu["user_id"],
+                    "Vì sao góc $30^\\circ$ và $60^\\circ$ lại cho cùng tầm ném xa $L$?",
+                    "Em thử chạy mô phỏng Ném xiên với $v_0 = 30\\text{ m/s}$ ở hai góc $30^\\circ$ và $60^\\circ$ thì thấy đều rơi trúng cùng một vị trí $L$, dù độ cao cực đại $H$ khác hẳn nhau. Các bạn và thầy giải thích giúp em bằng công thức với ạ!",
+                ),
+            )
+            post_id = cur_p.lastrowid
+            if khang:
+                conn.execute(
+                    """
+                    INSERT INTO class_discussion_replies (post_id, user_id, content_md, is_verified_answer)
+                    VALUES (?, ?, ?, 1)
+                    """,
+                    (
+                        post_id,
+                        khang["user_id"],
+                        "Vì tầm ném xa được tính bằng $$L = \\frac{v_0^2 \\sin(2\\alpha)}{g}$$ nên khi $\\alpha_1 = 30^\\circ$ và $\\alpha_2 = 60^\\circ$, ta có $\\sin(60^\\circ) = \\sin(120^\\circ) = \\frac{\\sqrt{3}}{2}$, dẫn tới tầm xa $L$ hoàn toàn bằng nhau!",
+                    ),
+                )
+
+
+def _migration_v5_0_0_ecosystem(conn: sqlite3.Connection) -> None:
+    conn.executescript(V5_TABLES_DDL)
+    _recreate_simulations_table_20_types(conn)
+    _ensure_v5_ecosystem_seeded(conn)
+
+
 MIGRATIONS: List[Tuple[str, str, Callable[[sqlite3.Connection], None]]] = [
     (
         "v2.0.0_multi_format_and_learning",
@@ -1907,6 +2435,11 @@ MIGRATIONS: List[Tuple[str, str, Callable[[sqlite3.Connection], None]]] = [
         "v4.0.0_disciplines_gamification_companion",
         "Mở rộng 8 môn học chuyên sâu, 16 phòng mô phỏng, Cây lộ trình, Daily Sprint, XP/Huy hiệu & Trợ lý AI",
         _migration_v4_0_0_platform,
+    ),
+    (
+        "v5.0.0_classrooms_sandbox_portfolio_20sims",
+        "Bổ sung Lớp học STEM, Nhiệm vụ, Diễn đàn KaTeX, Học bạ STEM và mở rộng đủ 20 Phòng Mô phỏng",
+        _migration_v5_0_0_ecosystem,
     ),
 ]
 
@@ -1940,10 +2473,11 @@ def run_migrations(conn: sqlite3.Connection) -> List[str]:
         conn.commit()
         newly_applied.append(version)
 
-    # Luôn đảm bảo các bài học/câu hỏi nạp sau seed_v2 nhận đủ 5E, Bloom, 16 mô phỏng & 8 môn học
+    # Luôn đảm bảo các bài học/mô phỏng/lớp học mẫu được nạp đầy đủ sau seed_v2
     _migration_v3_0_1_seed_pedagogy(conn)
     _ensure_twelve_simulations_seeded(conn)
     _ensure_v4_platform_seeded(conn)
+    _ensure_v5_ecosystem_seeded(conn)
     conn.commit()
     return newly_applied
 

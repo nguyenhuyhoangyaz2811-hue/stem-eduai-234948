@@ -39,8 +39,12 @@ export function ToastProvider({ children }) {
     [dismiss]
   );
 
+  const success = useCallback((msg) => showToast(msg, 'success'), [showToast]);
+  const error = useCallback((msg) => showToast(msg, 'error'), [showToast]);
+  const info = useCallback((msg) => showToast(msg, 'info'), [showToast]);
+
   return (
-    <ToastContext.Provider value={{ showToast }}>
+    <ToastContext.Provider value={{ showToast, success, error, info }}>
       {children}
       <div
         aria-live="polite"
@@ -76,7 +80,7 @@ export function ToastProvider({ children }) {
 export function useToast() {
   const ctx = useContext(ToastContext);
   if (!ctx) {
-    return { showToast: () => {} };
+    return { showToast: () => {}, success: () => {}, error: () => {}, info: () => {} };
   }
   return ctx;
 }

@@ -12,6 +12,7 @@ import {
   FlaskConical,
   HelpCircle,
   ListTree,
+  Monitor,
   Save,
   Target,
   XCircle,
@@ -64,6 +65,7 @@ export default function LessonDetailPage() {
   const [savingNote, setSavingNote] = useState(false);
   const [togglingComplete, setTogglingComplete] = useState(false);
   const [readingScale, setReadingScale] = useState(0); // -1, 0, +1 cỡ chữ đọc thoải mái
+  const [presenterMode, setPresenterMode] = useState(false);
 
   const loadWorkspace = useCallback(async () => {
     setLoading(true);
@@ -186,14 +188,36 @@ export default function LessonDetailPage() {
     <AppShell
       title={lesson.title || 'Trạm Học tập 5E'}
       subtitle={`${lesson.subject_name || ''} • Chủ đề: ${lesson.topic_title || ''}`}
+      presenterMode={presenterMode}
       actions={
-        <Link
-          to="/curriculum"
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-borderline text-[12px] font-medium text-ink-secondary hover:text-primary hover:bg-subtle"
-        >
-          <ArrowLeft size={14} strokeWidth={1.75} />
-          <span className="hidden md:inline">Danh mục</span>
-        </Link>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setPresenterMode((prev) => {
+                const next = !prev;
+                if (next) setReadingScale(1);
+                else setReadingScale(0);
+                return next;
+              });
+            }}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-[12px] font-semibold transition duration-150 ${
+              presenterMode
+                ? 'bg-primary-solid text-white border-transparent'
+                : 'border-borderline text-ink-secondary hover:text-primary hover:bg-subtle'
+            }`}
+          >
+            <Monitor size={14} strokeWidth={1.75} />
+            <span>{presenterMode ? 'Thoát Trình chiếu' : 'Trình chiếu lớp học'}</span>
+          </button>
+          <Link
+            to="/curriculum"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-borderline text-[12px] font-medium text-ink-secondary hover:text-primary hover:bg-subtle"
+          >
+            <ArrowLeft size={14} strokeWidth={1.75} />
+            <span className="hidden md:inline">Danh mục</span>
+          </Link>
+        </div>
       }
     >
       {error && (

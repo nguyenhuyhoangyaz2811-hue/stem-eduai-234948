@@ -14,12 +14,16 @@ import LessonDetailPage from './pages/LessonDetailPage';
 import QuizAIPage from './pages/QuizAIPage';
 import MistakeNotebookPage from './pages/MistakeNotebookPage';
 
-// Tách chunk tự động (Code Splitting) cho 8 trang đồ thị, Canvas, Lộ trình và Đấu trường dung lượng lớn
+// Tách chunk tự động (Code Splitting) cho các trang đồ thị, Canvas, Lớp học, Xưởng Giải tích & Học bạ
 const SpacedReviewPage = lazy(() => import('./pages/SpacedReviewPage'));
 const LearningPathPage = lazy(() => import('./pages/LearningPathPage'));
 const ChallengeArenaPage = lazy(() => import('./pages/ChallengeArenaPage'));
 const SimulationCatalogPage = lazy(() => import('./pages/SimulationCatalogPage'));
 const SimulationLabPage = lazy(() => import('./pages/SimulationLabPage'));
+const ClassroomsPage = lazy(() => import('./pages/ClassroomsPage'));
+const ClassroomDetailPage = lazy(() => import('./pages/ClassroomDetailPage'));
+const InteractiveMathCodeLabPage = lazy(() => import('./pages/InteractiveMathCodeLabPage'));
+const PortfolioPage = lazy(() => import('./pages/PortfolioPage'));
 const MasterDetailPage = lazy(() => import('./pages/MasterDetailPage'));
 const DashboardPage = lazy(() => import('./pages/DashboardPage'));
 const AdminPage = lazy(() => import('./pages/AdminPage'));
@@ -88,6 +92,38 @@ export default function App() {
                     element={
                       <ProtectedRoute allowedRoles={['STUDENT', 'TEACHER', 'ADMIN']}>
                         <ChallengeArenaPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/student/portfolio"
+                    element={
+                      <ProtectedRoute allowedRoles={['STUDENT', 'TEACHER', 'ADMIN']}>
+                        <PortfolioPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/classrooms"
+                    element={
+                      <ProtectedRoute allowedRoles={['STUDENT', 'TEACHER', 'ADMIN']}>
+                        <ClassroomsPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/classrooms/:classId"
+                    element={
+                      <ProtectedRoute allowedRoles={['STUDENT', 'TEACHER', 'ADMIN']}>
+                        <ClassroomDetailPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/sandbox"
+                    element={
+                      <ProtectedRoute allowedRoles={['STUDENT', 'TEACHER', 'ADMIN']}>
+                        <InteractiveMathCodeLabPage />
                       </ProtectedRoute>
                     }
                   />

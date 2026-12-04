@@ -8,6 +8,8 @@ import {
   Brain,
   CalendarCheck2,
   CheckCircle2,
+  ClipboardList,
+  Clock,
   Flame,
   FlaskConical,
   Map as MapIcon,
@@ -26,6 +28,7 @@ import {
 } from 'recharts';
 import AppShell from '../components/Layout/AppShell';
 import SimulationThumbnail from '../components/Simulations/SimulationThumbnail';
+import ActivityHeatmap from '../components/UI/ActivityHeatmap';
 import DisciplineArt from '../components/UI/DisciplineArt';
 import { CardSkeleton } from '../components/UI/Skeleton';
 import { useAuth } from '../context/AuthContext';
@@ -46,7 +49,7 @@ const HUB_TABS = [
   { id: 'recent', label: 'Bài học gần đây' },
 ];
 
-const FEATURED_LAB_TYPES = ['MENDEL_GENETICS', 'KEPLER_ORBIT', 'PH_TITRATION', 'ROBOT_ARM_IK'];
+const FEATURED_LAB_TYPES = ['WAVE_INTERFERENCE', 'DNA_TRANSCRIPTION', 'PROBABILITY_GALTON', 'PID_CONTROLLER'];
 
 export default function StudentHubPage() {
   const { user } = useAuth();
@@ -57,6 +60,7 @@ export default function StudentHubPage() {
   const [pedagogy, setPedagogy] = useState(null);
   const [gamification, setGamification] = useState(null);
   const [pathData, setPathData] = useState(null);
+  const [portfolio, setPortfolio] = useState(null);
   const [sims, setSims] = useState([]);
   const [activeTab, setActiveTab] = useState('charts');
   const [loading, setLoading] = useState(true);
@@ -66,18 +70,20 @@ export default function StudentHubPage() {
     setLoading(true);
     setError('');
     try {
-      const [ovRes, pedRes, gmRes, lpRes, simRes] = await Promise.all([
+      const [ovRes, pedRes, gmRes, lpRes, simRes, pfRes] = await Promise.all([
         api.get('/student/overview'),
         api.get('/student/pedagogy-profile'),
         api.get('/student/gamification').catch(() => ({ data: null })),
         api.get('/student/learning-path').catch(() => ({ data: null })),
         api.get('/simulations').catch(() => ({ data: [] })),
+        api.get('/student/portfolio').catch(() => ({ data: null })),
       ]);
       setOverview(ovRes.data);
       setPedagogy(pedRes.data);
       setGamification(gmRes.data);
       setPathData(lpRes.data);
       setSims(Array.isArray(simRes.data) ? simRes.data : []);
+      setPortfolio(pfRes.data);
     } catch (err) {
       setError(err.response?.data?.detail || 'Không tải được dữ liệu góc học tập cá nhân.');
     } finally {
@@ -140,7 +146,7 @@ export default function StudentHubPage() {
       <div className="hidden print-only mb-5 pb-3 border-b-2 border-primary">
         <div className="flex justify-between items-start text-[12px]">
           <div>
-            <p className="font-bold text-primary">STEM-EduAI V4.0 — HỒ SƠ TIẾN ĐỘ HỌC TẬP CÁ NHÂN</p>
+            <p className="font-bold text-primary">STEM-EduAI V5.0 — HỒ SƠ TIẾN ĐỘ HỌC TẬP CÁ NHÂN</p>
             <p className="text-ink-secondary">
               Học sinh: {user?.full_name} (@{user?.username}) •{' '}
               {user?.grade_level ? `Khối lớp ${user.grade_level}` : 'THCS/THPT'}
@@ -209,7 +215,7 @@ export default function StudentHubPage() {
                   <p className="text-[13.5px] text-ink-secondary mt-1">
                     {focusTask
                       ? `Mục tiêu ưu tiên hôm nay: ${focusTask.title} — ${focusTask.subtitle}`
-                      : 'Chọn một môn học bên dưới hoặc mở 16 phòng thí nghiệm ảo để tiếp tục tích lũy XP.'}
+                      : 'Chọn một môn học bên dưới hoặc mở 20 phòng thí nghiệm ảo để tiếp tục tích lũy XP.'}
                   </p>
                 </div>
 
@@ -367,7 +373,7 @@ export default function StudentHubPage() {
                   to="/simulations"
                   className="text-[12.5px] font-semibold text-primary hover:underline inline-flex items-center gap-1"
                 >
-                  <span>Toàn bộ 16 Phòng Lab</span>
+                  <span>Toàn bộ 20 Phòng Lab</span>
                   <ArrowRight size={14} strokeWidth={1.75} />
                 </Link>
               </div>
@@ -625,6 +631,69 @@ export default function StudentHubPage() {
               </section>
             </div>
           </div>
+          {/* HÀNG 4 (V5.0): BẢN ĐỒ NHIỆT CHUYÊN CẦN 12 TUẦN & NHIỆM VỤ LỚP SẮP ĐẾN HẠN */}
+          {portfolio && (
+            <section className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+              <div className="xl:col-span-8 card-paper p-5 space-y-3">
+                <ActivityHeatmap
+                  days={portfolio.activity_heatmap}
+                  totalActivities={portfolio.total_activities_84d}
+                  activeDays={portfolio.active_days_84d}
+                  compact
+                />
+                <div className="no-print pt-2 border-t border-bordersubtle flex justify-end">
+                  <Link
+                    to="/student/portfolio"
+                    className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-primary hover:underline"
+                  >
+                    <span>Mở Học bạ STEM & Chứng nhận A4</span>
+                    <ArrowRight size={14} strokeWidth={1.75} />
+                  </Link>
+                </div>
+              </div>
+
+              <div className="xl:col-span-4 card-paper p-5 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <ClipboardList size={15.5} strokeWidth={1.75} className="text-primary" />
+                    <h2 className="font-heading text-[14.5px] font-bold text-ink">
+                      Nhiệm vụ Lớp học STEM
+                    </h2>
+                  </div>
+                  <Link
+                    to="/classrooms"
+                    className="no-print text-[12px] font-semibold text-primary hover:underline"
+                  >
+                    Tất cả lớp
+                  </Link>
+                </div>
+
+                {portfolio.upcoming_assignments?.length > 0 ? (
+                  <div className="divide-y divide-bordersubtle">
+                    {portfolio.upcoming_assignments.slice(0, 3).map((asg) => (
+                      <Link
+                        key={asg.assignment_id}
+                        to={`/classrooms/${asg.class_id}`}
+                        className="py-2.5 block hover:text-primary transition duration-150 space-y-0.5"
+                      >
+                        <p className="text-[13px] font-semibold text-ink truncate">{asg.title}</p>
+                        <p className="inline-flex items-center gap-1.5 text-[11.5px] text-ink-muted tabular-nums">
+                          <Clock size={12} />
+                          <span>{asg.class_name}</span>
+                          <span>•</span>
+                          <span>{asg.my_status?.label || 'Đang thực hiện'}</span>
+                        </p>
+                      </Link>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-[12.5px] text-ink-secondary">
+                    Chưa có nhiệm vụ lớp sắp đến hạn. Tham gia lớp bằng mã giáo viên cấp (VD: <code className="font-mono font-bold">NCT-10A1</code>).
+                  </p>
+                )}
+              </div>
+            </section>
+          )}
         </div>
       )}
     </AppShell>

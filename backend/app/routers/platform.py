@@ -6,6 +6,7 @@ from app.repositories.base_repo import BaseRepository
 from app.schemas.platform import CompanionAskRequest, DailySprintSubmitRequest
 from app.services.companion_service import CompanionService
 from app.services.gamification_service import GamificationService
+from app.services.portfolio_service import PortfolioService
 
 router = APIRouter(tags=["8. Hệ sinh thái V4.0: 8 Môn học, Lộ trình, Daily Sprint & Trợ lý AI"])
 
@@ -29,6 +30,11 @@ def get_gamification(
     current_user: dict = Depends(get_current_user),
 ):
     return GamificationService.get_gamification_profile(current_user, grade_filter=grade_level)
+
+
+@router.get("/api/student/portfolio")
+def get_student_portfolio(current_user: dict = Depends(get_current_user)):
+    return PortfolioService.get_student_portfolio(current_user)
 
 
 @router.get("/api/arena/daily-sprint")

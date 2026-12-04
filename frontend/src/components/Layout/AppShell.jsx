@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
+  Award,
   BarChart3,
   BookMarked,
   BookOpen,
@@ -12,6 +13,7 @@ import {
   FileSpreadsheet,
   Flame,
   FlaskConical,
+  FunctionSquare,
   Keyboard,
   LogOut,
   Map as MapIcon,
@@ -21,6 +23,7 @@ import {
   Printer,
   Search,
   ShieldCheck,
+  Users,
   X,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -33,13 +36,20 @@ import ThemeToggle from '../UI/ThemeToggle';
 const NAV_GROUPS = [
   {
     id: 'explore',
-    label: 'KHÁM PHÁ & HỌC TẬP',
+    label: 'HỌC TẬP & LỚP HỌC',
     items: [
       {
         path: '/student/home',
         label: 'Góc học tập',
         roles: ['STUDENT'],
         Icon: Compass,
+      },
+      {
+        path: '/classrooms',
+        label: 'Lớp học STEM',
+        roles: ['STUDENT', 'TEACHER', 'ADMIN'],
+        matchPrefix: ['/classrooms'],
+        Icon: Users,
       },
       {
         path: '/student/path',
@@ -59,21 +69,21 @@ const NAV_GROUPS = [
   },
   {
     id: 'practice',
-    label: 'LUYỆN TẬP & PHÒNG LAB',
+    label: 'THỰC NGHIỆM & CÔNG CỤ',
     items: [
       {
         path: '/simulations',
-        label: '16 Phòng Thí nghiệm',
+        label: '20 Phòng Thí nghiệm',
         roles: ['STUDENT', 'TEACHER', 'ADMIN'],
         matchPrefix: ['/simulations'],
         matchSubstring: '/simulation',
         Icon: FlaskConical,
       },
       {
-        path: '/student/arena',
-        label: 'Thử thách 5 phút & XP',
-        roles: ['STUDENT', 'TEACHER'],
-        Icon: Flame,
+        path: '/sandbox',
+        label: 'Xưởng Đồ thị & Thuật toán',
+        roles: ['STUDENT', 'TEACHER', 'ADMIN'],
+        Icon: FunctionSquare,
       },
       {
         path: '/student/review',
@@ -87,6 +97,24 @@ const NAV_GROUPS = [
         roles: ['STUDENT', 'TEACHER'],
         matchPrefix: ['/quizzes'],
         Icon: ClipboardCheck,
+      },
+    ],
+  },
+  {
+    id: 'profile',
+    label: 'HỒ SƠ & THI ĐUA',
+    items: [
+      {
+        path: '/student/portfolio',
+        label: 'Học bạ STEM & Chứng nhận',
+        roles: ['STUDENT', 'TEACHER'],
+        Icon: Award,
+      },
+      {
+        path: '/student/arena',
+        label: 'Thử thách 5 phút & XP',
+        roles: ['STUDENT', 'TEACHER'],
+        Icon: Flame,
       },
       {
         path: '/student/mistakes',
@@ -133,6 +161,7 @@ export default function AppShell({
   title,
   actions,
   forceCollapsed = false,
+  presenterMode = false,
   children,
 }) {
   const { pathname } = useLocation();
@@ -228,7 +257,8 @@ export default function AppShell({
 
   return (
     <div className="min-h-screen flex bg-canvas text-ink">
-      {/* Sidebar Sáng Editorial Daylight (#FFFFFF Light / Warm Graphite Dark) có phân nhóm rõ ràng */}
+      {/* Sidebar Sáng Editorial Daylight (#FFFFFF Light / Warm Graphite Dark) — ẩn hoàn toàn trong Chế độ Trình chiếu */}
+      {!presenterMode && (
       <aside
         aria-label="Điều hướng chính"
         className={`no-print fixed inset-y-0 left-0 z-40 bg-sidebar text-ink border-r border-borderline flex flex-col p-3 transition-all duration-150 ease-out shrink-0 ${
@@ -249,7 +279,7 @@ export default function AppShell({
                 STEM-EduAI
               </span>
               <span className="text-[11px] text-ink-muted block truncate">
-                8 Môn · 16 Phòng Lab
+                8 Môn · 20 Phòng Lab
               </span>
             </div>
           </Link>
@@ -328,8 +358,9 @@ export default function AppShell({
           </div>
         )}
       </aside>
+      )}
 
-      {mobileOpen && (
+      {mobileOpen && !presenterMode && (
         <div
           onClick={() => setMobileOpen(false)}
           className="no-print fixed inset-0 bg-black/40 z-30 md:hidden"
@@ -350,6 +381,7 @@ export default function AppShell({
               <Menu size={18} strokeWidth={1.75} />
             </button>
 
+            {!presenterMode && (
             <button
               type="button"
               onClick={toggleCollapsed}
@@ -363,6 +395,7 @@ export default function AppShell({
                 <PanelLeftClose size={17} strokeWidth={1.75} />
               )}
             </button>
+            )}
 
             <h1 className="font-heading text-[16px] md:text-[17.5px] font-bold text-ink truncate">
               {title}
@@ -504,7 +537,11 @@ export default function AppShell({
           </div>
         </header>
 
-        <main className="w-full max-w-[1520px] mx-auto px-4 py-6 md:px-6 lg:px-8 flex-1">
+        <main
+          className={`w-full mx-auto px-4 py-6 md:px-6 lg:px-8 flex-1 ${
+            presenterMode ? 'max-w-full' : 'max-w-[1520px]'
+          }`}
+        >
           {actions && (
             <div className="no-print mb-4 flex flex-wrap items-center justify-end gap-2">
               {actions}

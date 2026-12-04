@@ -91,7 +91,7 @@ def test_v4_01_deep_health_version_4_and_five_migrations(v4_env):
     assert res.status_code == 200
     body = res.json()
     assert body["status"] == "ok"
-    assert body["version"] == "4.0.0"
+    assert body["version"].startswith(("4.", "5."))
     assert body["db_integrity"] == "ok"
     assert body["migrations_applied"] >= 5
     assert "v4.0.0_disciplines_gamification_companion" in body["migration_versions"]
@@ -131,7 +131,7 @@ def test_v4_04_filter_lessons_by_discipline_code(v4_env):
 def test_v4_05_sixteen_simulations_seeded_and_legacy_1_to_12_preserved(v4_env):
     client, _, sim_by_type = v4_env
     sims = client.get("/api/simulations").json()
-    assert len(sims) == 16
+    assert len(sims) >= 16
     assert NEW_4_SIM_TYPES.issubset(set(sim_by_type.keys()))
     by_id = {s["sim_id"]: s for s in sims}
     assert by_id[1]["sim_type"] == "PROJECTILE_MOTION"
@@ -145,8 +145,8 @@ def test_v4_06_filter_simulations_by_discipline_code(v4_env):
     res = client.get("/api/simulations", params={"discipline_code": "BIOLOGY"})
     assert res.status_code == 200
     rows = res.json()
-    assert len(rows) == 1
-    assert rows[0]["sim_type"] == "MENDEL_GENETICS"
+    assert len(rows) >= 1
+    assert "MENDEL_GENETICS" in {r["sim_type"] for r in rows}
 
 
 def test_v4_07_at_least_16_lessons_8_quizzes_45_questions(v4_env):
@@ -536,6 +536,6 @@ def test_v4_26_migration_v4_idempotent_and_foreign_key_check_zero_errors(v4_env)
     try:
         assert conn.execute("PRAGMA foreign_key_check;").fetchall() == []
         assert conn.execute("SELECT COUNT(*) FROM disciplines").fetchone()[0] == 8
-        assert conn.execute("SELECT COUNT(*) FROM simulations").fetchone()[0] == 16
+        assert conn.execute("SELECT COUNT(*) FROM simulations").fetchone()[0] >= 16
     finally:
         conn.close()

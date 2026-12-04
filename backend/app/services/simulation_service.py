@@ -15,6 +15,7 @@ ENUM_PARAM_PAIRS = (
     ("genotypes", "parent1_geno"),
     ("genotypes", "parent2_geno"),
     ("indicators", "indicator"),
+    ("mutation_bases", "mutation_base"),
 )
 
 
@@ -187,6 +188,15 @@ class SimulationService:
                         status_code=400,
                         detail=f"Vi phạm giá trị biên (BVA): Ngõ vào '{bit_key}' chỉ nhận giá trị nhị phân 0 hoặc 1.",
                     )
+
+        # Kiểm tra chuỗi bazơ nitơ ATGC (dài 12..24) cho mô phỏng phiên mã DNA
+        if sim_type == "DNA_TRANSCRIPTION" and "dna_template" in incoming:
+            seq = str(incoming["dna_template"] or "").strip().upper()
+            if len(seq) < 12 or len(seq) > 24 or any(ch not in "ATGC" for ch in seq):
+                raise HTTPException(
+                    status_code=400,
+                    detail="Vi phạm giá trị biên (BVA): Mạch gốc DNA 'dna_template' phải dài từ 12 đến 24 ký tự và chỉ gồm 4 bazơ A, T, G, C.",
+                )
 
     @staticmethod
     def log_interaction(payload: SimInteractionCreate, current_user: dict) -> dict:

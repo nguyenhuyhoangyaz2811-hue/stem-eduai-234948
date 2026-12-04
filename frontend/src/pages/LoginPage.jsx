@@ -107,7 +107,7 @@ export default function LoginPage() {
             </div>
             <div>
               <p className="font-heading text-[16px] font-extrabold text-ink leading-tight">
-                STEM-EduAI V4.0
+                STEM-EduAI V5.0
               </p>
               <p className="text-[11.5px] text-ink-secondary">
                 Đề tài 125 • Khoa CNTT — Trường ĐH Nam Cần Thơ
@@ -125,8 +125,8 @@ export default function LoginPage() {
               Học STEM bằng thực nghiệm trực quan, lộ trình kỹ năng và trợ lý AI
             </h1>
             <p className="text-[14.5px] text-ink-secondary leading-relaxed">
-              8 môn học chuyên sâu, 16 phòng thí nghiệm HTML5 Canvas 60 FPS, thử thách 5 phút hằng ngày
-              và bài giảng 5E chuẩn công thức KaTeX cho học sinh THCS & THPT.
+              8 môn học chuyên sâu, 20 phòng thí nghiệm HTML5 Canvas 60 FPS, lớp học STEM hỏi–đáp KaTeX,
+              xưởng đồ thị giải tích và học bạ chứng nhận chuẩn A4 cho học sinh THCS & THPT.
             </p>
           </div>
 
@@ -154,7 +154,7 @@ export default function LoginPage() {
         <div className="pt-4 border-t border-borderline flex flex-wrap items-center justify-between gap-4 text-[12px] text-ink-secondary tabular-nums">
           <span className="inline-flex items-center gap-1.5">
             <FlaskConical size={15} strokeWidth={1.75} className="text-primary" />
-            16 phòng mô phỏng 60 FPS
+            20 phòng mô phỏng 60 FPS & Xưởng Giải tích
           </span>
           <span className="inline-flex items-center gap-1.5">
             <ClipboardCheck size={15} strokeWidth={1.75} className="text-accent" />
