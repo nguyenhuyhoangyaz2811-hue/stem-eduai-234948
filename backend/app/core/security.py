@@ -87,6 +87,18 @@ def get_current_user(
     return user
 
 
+def get_optional_user(
+    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
+) -> dict | None:
+    """Trả thông tin người dùng nếu có Bearer token hợp lệ, ngược lại trả None cho API công khai."""
+    if not credentials or not credentials.credentials:
+        return None
+    try:
+        return get_current_user(credentials)
+    except HTTPException:
+        return None
+
+
 def require_roles(*allowed_roles: str):
     """Dependency kiểm tra vai trò RBAC và ghi vết truy cập trái phép (HTTP 403)."""
     def _checker(request: Request, current_user: dict = Depends(get_current_user)) -> dict:

@@ -1,72 +1,173 @@
-import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { AuthProvider } from './context/AuthContext';
+import React, { Suspense, lazy } from 'react';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { AuthProvider, useAuth } from './context/AuthContext';
+import { ThemeProvider } from './context/ThemeContext';
+import { ToastProvider } from './components/UI/Toast';
+import ErrorBoundary from './components/UI/ErrorBoundary';
+import { CardSkeleton } from './components/UI/Skeleton';
 import ProtectedRoute from './components/Auth/ProtectedRoute';
+
 import LoginPage from './pages/LoginPage';
+import StudentHubPage from './pages/StudentHubPage';
 import CurriculumPage from './pages/CurriculumPage';
-import SimulationLabPage from './pages/SimulationLabPage';
+import LessonDetailPage from './pages/LessonDetailPage';
 import QuizAIPage from './pages/QuizAIPage';
-import MasterDetailPage from './pages/MasterDetailPage';
-import DashboardPage from './pages/DashboardPage';
-import AdminPage from './pages/AdminPage';
+import MistakeNotebookPage from './pages/MistakeNotebookPage';
+
+// Tách chunk tự động (Code Splitting) cho 6 trang đồ thị, Canvas và quản trị dung lượng lớn
+const SpacedReviewPage = lazy(() => import('./pages/SpacedReviewPage'));
+const SimulationCatalogPage = lazy(() => import('./pages/SimulationCatalogPage'));
+const SimulationLabPage = lazy(() => import('./pages/SimulationLabPage'));
+const MasterDetailPage = lazy(() => import('./pages/MasterDetailPage'));
+const DashboardPage = lazy(() => import('./pages/DashboardPage'));
+const AdminPage = lazy(() => import('./pages/AdminPage'));
+
+function LazyFallback() {
+  return (
+    <div className="min-h-screen bg-canvas p-6 md:p-10">
+      <div className="max-w-[1600px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div className="lg:col-span-8 space-y-4">
+          <CardSkeleton lines={4} />
+          <CardSkeleton lines={5} />
+        </div>
+        <div className="lg:col-span-4 space-y-4">
+          <CardSkeleton lines={3} />
+          <CardSkeleton lines={4} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function DefaultRoleRedirect() {
+  const { user } = useAuth();
+  if (!user) return <Navigate to="/login" replace />;
+  if (user.role === 'ADMIN') return <Navigate to="/admin/system" replace />;
+  if (user.role === 'TEACHER') return <Navigate to="/teacher/dashboard" replace />;
+  return <Navigate to="/student/home" replace />;
+}
 
 export default function App() {
   return (
-    <AuthProvider>
-      <BrowserRouter>
-        <Routes>
-          <Route path="/login" element={<LoginPage />} />
-          <Route
-            path="/curriculum"
-            element={
-              <ProtectedRoute allowedRoles={['STUDENT', 'TEACHER', 'ADMIN']}>
-                <CurriculumPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/lessons/:id/simulation"
-            element={
-              <ProtectedRoute allowedRoles={['STUDENT', 'TEACHER', 'ADMIN']}>
-                <SimulationLabPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/quizzes/:id/result-ai"
-            element={
-              <ProtectedRoute allowedRoles={['STUDENT', 'TEACHER']}>
-                <QuizAIPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/teacher/quizzes-master-detail"
-            element={
-              <ProtectedRoute allowedRoles={['TEACHER', 'ADMIN']}>
-                <MasterDetailPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/teacher/dashboard"
-            element={
-              <ProtectedRoute allowedRoles={['TEACHER', 'ADMIN']}>
-                <DashboardPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/system"
-            element={
-              <ProtectedRoute allowedRoles={['ADMIN']}>
-                <AdminPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route path="*" element={<Navigate to="/login" replace />} />
-        </Routes>
-      </BrowserRouter>
-    </AuthProvider>
+    <ErrorBoundary>
+      <ThemeProvider>
+        <AuthProvider>
+          <ToastProvider>
+            <BrowserRouter>
+              <Suspense fallback={<LazyFallback />}>
+                <Routes>
+                  <Route path="/login" element={<LoginPage />} />
+                  <Route
+                    path="/student/home"
+                    element={
+                      <ProtectedRoute allowedRoles={['STUDENT', 'TEACHER', 'ADMIN']}>
+                        <StudentHubPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/student/review"
+                    element={
+                      <ProtectedRoute allowedRoles={['STUDENT', 'TEACHER', 'ADMIN']}>
+                        <SpacedReviewPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/curriculum"
+                    element={
+                      <ProtectedRoute allowedRoles={['STUDENT', 'TEACHER', 'ADMIN']}>
+                        <CurriculumPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/lessons/:id"
+                    element={
+                      <ProtectedRoute allowedRoles={['STUDENT', 'TEACHER', 'ADMIN']}>
+                        <LessonDetailPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/simulations"
+                    element={
+                      <ProtectedRoute allowedRoles={['STUDENT', 'TEACHER', 'ADMIN']}>
+                        <SimulationCatalogPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/simulations/:simId"
+                    element={
+                      <ProtectedRoute allowedRoles={['STUDENT', 'TEACHER', 'ADMIN']}>
+                        <SimulationLabPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/lessons/:id/simulation"
+                    element={
+                      <ProtectedRoute allowedRoles={['STUDENT', 'TEACHER', 'ADMIN']}>
+                        <SimulationLabPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/quizzes"
+                    element={
+                      <ProtectedRoute allowedRoles={['STUDENT', 'TEACHER']}>
+                        <QuizAIPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/quizzes/:id/result-ai"
+                    element={
+                      <ProtectedRoute allowedRoles={['STUDENT', 'TEACHER']}>
+                        <QuizAIPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/student/mistakes"
+                    element={
+                      <ProtectedRoute allowedRoles={['STUDENT', 'TEACHER']}>
+                        <MistakeNotebookPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/teacher/quizzes-master-detail"
+                    element={
+                      <ProtectedRoute allowedRoles={['TEACHER', 'ADMIN']}>
+                        <MasterDetailPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/teacher/dashboard"
+                    element={
+                      <ProtectedRoute allowedRoles={['TEACHER', 'ADMIN']}>
+                        <DashboardPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/admin/system"
+                    element={
+                      <ProtectedRoute allowedRoles={['ADMIN']}>
+                        <AdminPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route path="*" element={<DefaultRoleRedirect />} />
+                </Routes>
+              </Suspense>
+            </BrowserRouter>
+          </ToastProvider>
+        </AuthProvider>
+      </ThemeProvider>
+    </ErrorBoundary>
   );
 }

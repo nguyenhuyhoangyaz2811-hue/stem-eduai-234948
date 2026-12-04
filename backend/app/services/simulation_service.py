@@ -1,35 +1,85 @@
 import json
+import math
+from typing import Optional
 from fastapi import HTTPException
-from app.core.sanitizer import sanitize_text
+from app.core.sanitizer import sanitize_optional, sanitize_text
 from app.repositories.base_repo import BaseRepository
 from app.schemas.quiz import SimInteractionCreate, SimulationUpdate
+
+VALID_SUBJECT_CODES = {"SCI", "TECH", "ENG", "MATH"}
+ENUM_PARAM_PAIRS = (
+    ("gates", "gate"),
+    ("algorithms", "algorithm"),
+    ("circuit_modes", "circuit_mode"),
+    ("op_modes", "op_mode"),
+)
+
+
+def _attach_default_params(row: dict) -> dict:
+    try:
+        row["default_params_obj"] = json.loads(row["default_params"])
+    except Exception:
+        row["default_params_obj"] = {}
+    return row
 
 
 class SimulationService:
     @staticmethod
-    def list_simulations() -> list[dict]:
-        rows = BaseRepository.fetch_all(
-            """
-            SELECT s.*, l.title AS lesson_title, t.title AS topic_title, sub.code AS subject_code
+    def list_simulations(
+        subject_code: Optional[str] = None,
+        q: Optional[str] = None,
+    ) -> list[dict]:
+        sql = """
+            SELECT s.*, l.title AS lesson_title, t.title AS topic_title,
+                   t.grade_level, sub.code AS subject_code, sub.name AS subject_name
             FROM simulations s
             JOIN lessons l ON l.lesson_id = s.lesson_id
             JOIN topics t ON t.topic_id = l.topic_id
             JOIN stem_subjects sub ON sub.subject_id = t.subject_id
-            ORDER BY s.sim_id ASC
+            WHERE 1 = 1
+        """
+        params: list = []
+        if subject_code:
+            code_clean = subject_code.strip().upper()
+            if code_clean in VALID_SUBJECT_CODES:
+                sql += " AND sub.code = ?"
+                params.append(code_clean)
+        if q and q.strip():
+            like_val = f"%{q.strip().lower()}%"
+            sql += (
+                " AND (PY_LOWER(s.title) LIKE ? OR PY_LOWER(l.title) LIKE ? "
+                "OR PY_LOWER(t.title) LIKE ? OR PY_LOWER(COALESCE(s.guide_text, '')) LIKE ?)"
+            )
+            params.extend([like_val, like_val, like_val, like_val])
+        sql += " ORDER BY s.sim_id ASC"
+
+        rows = BaseRepository.fetch_all(sql, tuple(params))
+        return [_attach_default_params(r) for r in rows]
+
+    @staticmethod
+    def get_by_id(sim_id: int) -> dict:
+        row = BaseRepository.fetch_one(
             """
+            SELECT s.*, l.title AS lesson_title, l.content_md, t.title AS topic_title,
+                   t.grade_level, sub.code AS subject_code, sub.name AS subject_name
+            FROM simulations s
+            JOIN lessons l ON l.lesson_id = s.lesson_id
+            JOIN topics t ON t.topic_id = l.topic_id
+            JOIN stem_subjects sub ON sub.subject_id = t.subject_id
+            WHERE s.sim_id = ?
+            """,
+            (sim_id,),
         )
-        for r in rows:
-            try:
-                r["default_params_obj"] = json.loads(r["default_params"])
-            except Exception:
-                r["default_params_obj"] = {}
-        return rows
+        if not row:
+            raise HTTPException(status_code=404, detail="Không tìm thấy phòng mô phỏng theo mã yêu cầu.")
+        return _attach_default_params(row)
 
     @staticmethod
     def get_by_lesson(lesson_id: int) -> dict:
         row = BaseRepository.fetch_one(
             """
-            SELECT s.*, l.title AS lesson_title, l.content_md, t.title AS topic_title, sub.code AS subject_code
+            SELECT s.*, l.title AS lesson_title, l.content_md, t.title AS topic_title,
+                   t.grade_level, sub.code AS subject_code, sub.name AS subject_name
             FROM simulations s
             JOIN lessons l ON l.lesson_id = s.lesson_id
             JOIN topics t ON t.topic_id = l.topic_id
@@ -40,11 +90,7 @@ class SimulationService:
         )
         if not row:
             raise HTTPException(status_code=404, detail="Bài học này chưa được cấu hình phòng mô phỏng.")
-        try:
-            row["default_params_obj"] = json.loads(row["default_params"])
-        except Exception:
-            row["default_params_obj"] = {}
-        return row
+        return _attach_default_params(row)
 
     @staticmethod
     def upsert_simulation(lesson_id: int, payload: SimulationUpdate, actor: dict) -> dict:
@@ -75,17 +121,51 @@ class SimulationService:
 
     @staticmethod
     def _validate_boundary_params(sim_type: str, default_params: dict, incoming: dict) -> None:
-        """Kiểm tra giá trị biên (Boundary Value Analysis - BVA) cho các tham số số học."""
+        """Kiểm tra giá trị biên (BVA) số học, điều kiện vật lý đặc biệt và tập giá trị enum cho 12 mô phỏng."""
         for key, cfg in default_params.items():
             if isinstance(cfg, dict) and "min" in cfg and "max" in cfg and key in incoming:
                 try:
                     val = float(incoming[key])
                 except (TypeError, ValueError):
                     raise HTTPException(status_code=400, detail=f"Tham số '{key}' phải là giá trị số hợp lệ.")
+                if not math.isfinite(val):
+                    raise HTTPException(status_code=400, detail=f"Tham số '{key}' không được là NaN hoặc vô cực.")
                 if val < float(cfg["min"]) or val > float(cfg["max"]):
                     raise HTTPException(
                         status_code=400,
                         detail=f"Vi phạm giá trị biên (BVA): Tham số '{key}'={val} nằm ngoài khoảng [{cfg['min']}, {cfg['max']}].",
+                    )
+
+        # Ràng buộc vật lý quang hình: tiêu cự thấu kính f phải khác 0 (f > 0 hội tụ, f < 0 phân kỳ)
+        if sim_type == "OPTICS_LENS" and "focal_cm" in incoming:
+            try:
+                focal = float(incoming["focal_cm"])
+            except (TypeError, ValueError):
+                raise HTTPException(status_code=400, detail="Tham số 'focal_cm' phải là giá trị số hợp lệ.")
+            if abs(focal) < 1e-6:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Vi phạm giá trị biên (BVA): Tiêu cự 'focal_cm' phải khác 0 (f > 0 hội tụ, f < 0 phân kỳ).",
+                )
+
+        # Kiểm tra tập giá trị rời rạc (enum) cho cổng logic, thuật toán, chế độ mạch, phép toán vectơ
+        for list_key, val_key in ENUM_PARAM_PAIRS:
+            allowed = default_params.get(list_key)
+            if isinstance(allowed, list) and val_key in incoming:
+                allowed_upper = {str(item).upper() for item in allowed}
+                if str(incoming[val_key]).upper() not in allowed_upper:
+                    raise HTTPException(
+                        status_code=400,
+                        detail=f"Vi phạm tập giá trị cho phép: Tham số '{val_key}'='{incoming[val_key]}' không thuộc {allowed}.",
+                    )
+
+        # Kiểm tra bit nhị phân cho mạch cổng logic
+        if sim_type == "LOGIC_CIRCUIT":
+            for bit_key in ("input_a", "input_b"):
+                if bit_key in incoming and incoming[bit_key] not in (0, 1, False, True):
+                    raise HTTPException(
+                        status_code=400,
+                        detail=f"Vi phạm giá trị biên (BVA): Ngõ vào '{bit_key}' chỉ nhận giá trị nhị phân 0 hoặc 1.",
                     )
 
     @staticmethod
@@ -100,10 +180,13 @@ class SimulationService:
 
         SimulationService._validate_boundary_params(sim["sim_type"], default_cfg, payload.params)
 
+        clean_hypothesis = sanitize_optional(payload.hypothesis)
+        clean_conclusion = sanitize_optional(payload.conclusion)
+
         res = BaseRepository.execute(
             """
-            INSERT INTO sim_interactions (user_id, sim_id, params_json, result_metrics, duration_sec)
-            VALUES (?, ?, ?, ?, ?)
+            INSERT INTO sim_interactions (user_id, sim_id, params_json, result_metrics, duration_sec, hypothesis, conclusion)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 current_user["user_id"],
@@ -111,6 +194,8 @@ class SimulationService:
                 json.dumps(payload.params, ensure_ascii=False),
                 json.dumps(payload.result_metrics, ensure_ascii=False),
                 payload.duration_sec,
+                clean_hypothesis,
+                clean_conclusion,
             ),
         )
         BaseRepository.log_audit(
@@ -133,5 +218,5 @@ class SimulationService:
         if sim_id:
             sql += " AND si.sim_id = ?"
             params.append(sim_id)
-        sql += " ORDER BY si.interaction_id DESC LIMIT 20"
+        sql += " ORDER BY si.interaction_id DESC LIMIT 25"
         return BaseRepository.fetch_all(sql, tuple(params))

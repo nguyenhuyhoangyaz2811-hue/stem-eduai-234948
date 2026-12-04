@@ -1,38 +1,119 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import {
+  BookOpen,
+  CheckCircle2,
+  ClipboardCheck,
+  Clock,
+  Edit3,
+  Eye,
+  FlaskConical,
+  LayoutGrid,
+  List,
+  Plus,
+  Search,
+  Trash2,
+} from 'lucide-react';
 import AppShell from '../components/Layout/AppShell';
+import MathMarkdown from '../components/UI/MathMarkdown';
+import { CardSkeleton, TableSkeleton } from '../components/UI/Skeleton';
+import { useToast } from '../components/UI/Toast';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
+import {
+  DIFFICULTY_META,
+  GRADE_LEVELS,
+  SUBJECT_META,
+} from '../constants/stemConstants';
 
 export default function CurriculumPage() {
   const { user } = useAuth();
-  const canEdit = user && ['TEACHER', 'ADMIN'].includes(user.role);
+  const { showToast } = useToast();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const canEdit = Boolean(user && ['TEACHER', 'ADMIN'].includes(user.role));
 
   const [subjects, setSubjects] = useState([]);
   const [topics, setTopics] = useState([]);
   const [lessons, setLessons] = useState([]);
-  const [selectedSubject, setSelectedSubject] = useState('');
-  const [search, setSearch] = useState('');
-  const [msg, setMsg] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [viewMode, setViewMode] = useState(() => (canEdit ? 'table' : 'grid'));
 
-  const [topicForm, setTopicForm] = useState({ subject_id: 1, title: '', grade_level: 10, difficulty: 'MEDIUM', learning_goal: '' });
-  const [lessonForm, setLessonForm] = useState({ topic_id: '', title: '', content_md: '', duration_min: 20, status: 'PUBLISHED' });
+  // Bộ lọc đa tiêu chí
+  const [selectedSubject, setSelectedSubject] = useState(searchParams.get('subject_id') || '');
+  const [gradeFilter, setGradeFilter] = useState('');
+  const [difficultyFilter, setDifficultyFilter] = useState('');
+  const [completionFilter, setCompletionFilter] = useState('');
+  const [search, setSearch] = useState('');
+
+  // Form biên soạn dành cho Giáo viên / Admin
+  const [showAuthoring, setShowAuthoring] = useState(false);
+  const [previewLessonMd, setPreviewLessonMd] = useState(false);
+  const [topicForm, setTopicForm] = useState({
+    subject_id: 1,
+    title: '',
+    grade_level: 10,
+    difficulty: 'MEDIUM',
+    learning_goal: '',
+  });
+  const [lessonForm, setLessonForm] = useState({
+    topic_id: '',
+    title: '',
+    content_md: '',
+    duration_min: 25,
+    status: 'PUBLISHED',
+  });
   const [editingLessonId, setEditingLessonId] = useState(null);
 
-  const loadData = async () => {
-    const [subRes, topRes, lesRes] = await Promise.all([
-      api.get('/subjects'),
-      api.get('/subjects/topics/all', { params: selectedSubject ? { subject_id: selectedSubject } : {} }),
-      api.get('/lessons', { params: { ...(selectedSubject && { subject_id: selectedSubject }), ...(search && { q: search }) } }),
-    ]);
-    setSubjects(subRes.data);
-    setTopics(topRes.data);
-    setLessons(lesRes.data);
-    if (!lessonForm.topic_id && topRes.data.length > 0) {
-      setLessonForm((prev) => ({ ...prev, topic_id: topRes.data[0].topic_id }));
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [subRes, topRes, lesRes] = await Promise.all([
+        api.get('/subjects'),
+        api.get('/subjects/topics/all', {
+          params: selectedSubject ? { subject_id: selectedSubject } : {},
+        }),
+        api.get('/lessons', {
+          params: {
+            ...(selectedSubject && { subject_id: selectedSubject }),
+            ...(gradeFilter && { grade_level: gradeFilter }),
+            ...(difficultyFilter && { difficulty: difficultyFilter }),
+            ...(search.trim() && { q: search.trim() }),
+          },
+        }),
+      ]);
+      setSubjects(subRes.data);
+      setTopics(topRes.data);
+      setLessons(lesRes.data);
+      setLessonForm((prev) => ({
+        ...prev,
+        topic_id: prev.topic_id || topRes.data[0]?.topic_id || '',
+      }));
+    } catch (err) {
+      showToast(err.response?.data?.detail || 'Không tải được danh mục học liệu.', 'error');
+    } finally {
+      setLoading(false);
     }
-  };
+  }, [selectedSubject, gradeFilter, difficultyFilter, search, showToast]);
 
-  useEffect(() => { loadData(); }, [selectedSubject]);
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  const filteredLessons = useMemo(() => {
+    if (completionFilter === 'completed') {
+      return lessons.filter((l) => l.is_completed === 1);
+    }
+    if (completionFilter === 'incomplete') {
+      return lessons.filter((l) => l.is_completed !== 1);
+    }
+    return lessons;
+  }, [lessons, completionFilter]);
+
+  const handleSelectSubject = (val) => {
+    setSelectedSubject(val);
+    if (val) setSearchParams({ subject_id: val });
+    else setSearchParams({});
+  };
 
   const handleCreateTopic = async (e) => {
     e.preventDefault();
@@ -45,10 +126,10 @@ export default function CurriculumPage() {
         display_order: 1,
       });
       setTopicForm({ ...topicForm, title: '', learning_goal: '' });
-      setMsg('Đã thêm chủ đề mới thành công.');
+      showToast('Đã tạo chủ đề học tập mới.');
       loadData();
     } catch (err) {
-      setMsg(err.response?.data?.detail || 'Lỗi thêm chủ đề.');
+      showToast(err.response?.data?.detail || 'Không thể thêm chủ đề.', 'error');
     }
   };
 
@@ -62,156 +143,672 @@ export default function CurriculumPage() {
     try {
       if (editingLessonId) {
         await api.put(`/lessons/${editingLessonId}`, payload);
-        setMsg(`Đã cập nhật bài học #${editingLessonId}.`);
+        showToast(`Đã cập nhật bài học #${editingLessonId}.`);
       } else {
         await api.post('/lessons', payload);
-        setMsg('Đã thêm bài học STEM mới thành công.');
+        showToast('Đã xuất bản bài học STEM mới.');
       }
       setEditingLessonId(null);
-      setLessonForm({ topic_id: topics[0]?.topic_id || '', title: '', content_md: '', duration_min: 20, status: 'PUBLISHED' });
+      setLessonForm({
+        topic_id: topics[0]?.topic_id || '',
+        title: '',
+        content_md: '',
+        duration_min: 25,
+        status: 'PUBLISHED',
+      });
       loadData();
     } catch (err) {
-      setMsg(err.response?.data?.detail || 'Lỗi lưu bài học.');
+      showToast(err.response?.data?.detail || 'Không thể lưu bài học.', 'error');
     }
   };
 
   const handleDeleteLesson = async (id) => {
-    if (!window.confirm(`Xóa bài học #${id}?`)) return;
-    await api.delete(`/lessons/${id}`);
-    setMsg(`Đã xóa bài học #${id}.`);
-    loadData();
+    if (!window.confirm(`Xác nhận xóa bài học #${id}?`)) return;
+    try {
+      await api.delete(`/lessons/${id}`);
+      showToast(`Đã xóa bài học #${id}.`);
+      loadData();
+    } catch (err) {
+      showToast(err.response?.data?.detail || 'Không thể xóa bài học.', 'error');
+    }
   };
 
-  return (
-    <AppShell title="Danh mục 4 Phân môn S–T–E–M, Chủ đề & Bài học (FR-03 -> FR-06)">
-      {msg && <div className="mb-4 p-3 rounded-lg bg-teal-50 border border-teal-200 text-sm text-[#0F766E]">{msg}</div>}
+  const inputCls =
+    'border border-borderline rounded-lg px-2.5 py-2 text-[12.5px] bg-subtle focus:bg-surface text-ink placeholder:text-ink-muted';
 
-      {/* Bộ lọc 4 phân môn STEM */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-6">
+  return (
+    <AppShell
+      title="Danh mục 4 Phân môn S–T–E–M & Kho Bài học"
+      subtitle="Tra cứu chuyên đề lý thuyết hỗ trợ công thức LaTeX, phòng mô phỏng và đề luyện tập theo khối lớp 6–12"
+      actions={
+        canEdit && (
+          <button
+            type="button"
+            onClick={() => setShowAuthoring((p) => !p)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary-solid hover:bg-primary-solidhover text-white text-[12px] font-semibold transition duration-150"
+          >
+            <Plus size={15} strokeWidth={1.75} />
+            <span>{showAuthoring ? 'Thu gọn khung biên soạn' : 'Soạn Chủ đề / Bài học'}</span>
+          </button>
+        )
+      }
+    >
+      {/* Thanh chọn nhanh 4 phân môn S - T - E - M */}
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-2.5 mb-5">
         <button
-          onClick={() => setSelectedSubject('')}
-          className={`p-3 rounded-xl border text-left transition ${
-            selectedSubject === '' ? 'bg-[#1F4E79] text-white border-[#1F4E79]' : 'bg-white border-slate-200'
+          type="button"
+          onClick={() => handleSelectSubject('')}
+          className={`p-3 rounded-lg border text-left transition duration-150 ${
+            selectedSubject === ''
+              ? 'bg-primary-solid text-white border-primary-solid'
+              : 'bg-surface border-borderline text-ink hover:bg-subtle'
           }`}
         >
-          <p className="text-xs font-bold">TẤT CẢ S-T-E-M</p>
-          <p className="text-xs opacity-80 mt-1">{lessons.length} bài học</p>
-        </button>
-        {subjects.map((s) => (
-          <button
-            key={s.subject_id}
-            onClick={() => setSelectedSubject(String(s.subject_id))}
-            className={`p-3 rounded-xl border text-left transition ${
-              selectedSubject === String(s.subject_id) ? 'bg-[#0F766E] text-white border-[#0F766E]' : 'bg-white border-slate-200 hover:border-slate-400'
+          <p className="text-[12px] font-bold">TẤT CẢ S–T–E–M</p>
+          <p
+            className={`text-[11.5px] mt-0.5 tabular-nums ${
+              selectedSubject === '' ? 'text-white/80' : 'text-ink-muted'
             }`}
           >
-            <p className="text-xs font-bold">{s.code} • {s.name}</p>
-            <p className="text-xs opacity-80 mt-1">{s.topic_count} chủ đề • {s.lesson_count} bài học</p>
-          </button>
-        ))}
+            {subjects.reduce((acc, s) => acc + (s.lesson_count || 0), 0)} bài học
+          </p>
+        </button>
+
+        {subjects.map((s) => {
+          const active = selectedSubject === String(s.subject_id);
+          const meta = SUBJECT_META[s.code] || SUBJECT_META.SCI;
+          return (
+            <button
+              type="button"
+              key={s.subject_id}
+              onClick={() => handleSelectSubject(String(s.subject_id))}
+              className={`p-3 rounded-lg border text-left transition duration-150 ${
+                active
+                  ? 'bg-accent-solid text-white border-accent-solid'
+                  : 'bg-surface border-borderline text-ink hover:bg-subtle'
+              }`}
+            >
+              <p className="text-[12px] font-bold truncate flex items-center gap-1.5">
+                {!active && (
+                  <span
+                    className="w-2 h-2 rounded-full shrink-0"
+                    style={{ backgroundColor: meta.accentVar }}
+                  />
+                )}
+                <span className="truncate">
+                  {s.code} • {s.name}
+                </span>
+              </p>
+              <p
+                className={`text-[11.5px] mt-0.5 tabular-nums ${
+                  active ? 'text-white/85' : 'text-ink-muted'
+                }`}
+              >
+                {s.topic_count} chủ đề • {s.lesson_count} bài
+              </p>
+            </button>
+          );
+        })}
       </div>
 
-      {/* Khu vực CRUD dành cho Giáo viên & Admin */}
-      {canEdit && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-          <form onSubmit={handleCreateTopic} className="bg-white rounded-xl border border-slate-200 p-5 space-y-3">
-            <h3 className="text-sm font-bold text-[#1F4E79]">+ Thêm Chủ đề học tập (Bảng topics)</h3>
+      {/* Khu vực biên soạn Chủ đề & Bài học (Giáo viên / Admin) */}
+      {canEdit && (showAuthoring || editingLessonId) && (
+        <section className="grid grid-cols-1 xl:grid-cols-12 gap-5 mb-6">
+          <form
+            onSubmit={handleCreateTopic}
+            className="xl:col-span-5 bg-surface rounded-lg border border-borderline p-4 space-y-3"
+          >
+            <h2 className="font-heading text-[14.5px] font-bold text-primary">
+              Thêm Chủ đề chương trình mới
+            </h2>
             <div className="grid grid-cols-3 gap-2">
-              <select value={topicForm.subject_id} onChange={(e) => setTopicForm({ ...topicForm, subject_id: e.target.value })} className="border rounded-lg px-2.5 py-2 text-xs">
-                {subjects.map((s) => <option key={s.subject_id} value={s.subject_id}>{s.code}</option>)}
+              <select
+                aria-label="Phân môn"
+                value={topicForm.subject_id}
+                onChange={(e) => setTopicForm({ ...topicForm, subject_id: e.target.value })}
+                className={inputCls}
+              >
+                {subjects.map((s) => (
+                  <option key={s.subject_id} value={s.subject_id}>
+                    {s.code}
+                  </option>
+                ))}
               </select>
-              <select value={topicForm.grade_level} onChange={(e) => setTopicForm({ ...topicForm, grade_level: e.target.value })} className="border rounded-lg px-2.5 py-2 text-xs">
-                {[6, 7, 8, 9, 10, 11, 12].map((g) => <option key={g} value={g}>Lớp {g}</option>)}
+              <select
+                aria-label="Khối lớp"
+                value={topicForm.grade_level}
+                onChange={(e) => setTopicForm({ ...topicForm, grade_level: e.target.value })}
+                className={inputCls}
+              >
+                {GRADE_LEVELS.map((g) => (
+                  <option key={g} value={g}>
+                    Khối {g}
+                  </option>
+                ))}
               </select>
-              <select value={topicForm.difficulty} onChange={(e) => setTopicForm({ ...topicForm, difficulty: e.target.value })} className="border rounded-lg px-2.5 py-2 text-xs">
-                <option value="EASY">EASY</option><option value="MEDIUM">MEDIUM</option><option value="HARD">HARD</option>
+              <select
+                aria-label="Độ khó"
+                value={topicForm.difficulty}
+                onChange={(e) => setTopicForm({ ...topicForm, difficulty: e.target.value })}
+                className={inputCls}
+              >
+                <option value="EASY">Cơ bản</option>
+                <option value="MEDIUM">Thông hiểu</option>
+                <option value="HARD">Vận dụng cao</option>
               </select>
             </div>
-            <input required placeholder="Tên chủ đề mới..." value={topicForm.title} onChange={(e) => setTopicForm({ ...topicForm, title: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" />
-            <input placeholder="Chuẩn đầu ra kiến thức..." value={topicForm.learning_goal} onChange={(e) => setTopicForm({ ...topicForm, learning_goal: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" />
-            <button className="bg-[#1F4E79] text-white text-xs font-semibold px-4 py-2 rounded-lg">Lưu Chủ đề</button>
+            <input
+              required
+              minLength={3}
+              placeholder="Tên chủ đề mới..."
+              value={topicForm.title}
+              onChange={(e) => setTopicForm({ ...topicForm, title: e.target.value })}
+              className={`w-full ${inputCls}`}
+            />
+            <input
+              placeholder="Chuẩn đầu ra kiến thức cần đạt..."
+              value={topicForm.learning_goal}
+              onChange={(e) => setTopicForm({ ...topicForm, learning_goal: e.target.value })}
+              className={`w-full ${inputCls}`}
+            />
+            <button
+              type="submit"
+              className="bg-primary-solid hover:bg-primary-solidhover text-white text-[12.5px] font-semibold px-4 py-2 rounded-lg transition duration-150"
+            >
+              Lưu Chủ đề
+            </button>
           </form>
 
-          <form onSubmit={handleSaveLesson} className="bg-white rounded-xl border border-slate-200 p-5 space-y-3">
-            <h3 className="text-sm font-bold text-[#0F766E]">
-              {editingLessonId ? `Chỉnh sửa Bài học #${editingLessonId}` : '+ Soạn Bài học STEM mới (Bảng lessons)'}
-            </h3>
-            <div className="grid grid-cols-3 gap-2">
-              <select required value={lessonForm.topic_id} onChange={(e) => setLessonForm({ ...lessonForm, topic_id: e.target.value })} className="col-span-2 border rounded-lg px-2.5 py-2 text-xs">
-                {topics.map((t) => <option key={t.topic_id} value={t.topic_id}>[{t.subject_code}] {t.title}</option>)}
-              </select>
-              <input type="number" min={5} max={180} value={lessonForm.duration_min} onChange={(e) => setLessonForm({ ...lessonForm, duration_min: e.target.value })} className="border rounded-lg px-2.5 py-2 text-xs" placeholder="Phút" />
+          <form
+            onSubmit={handleSaveLesson}
+            className="xl:col-span-7 bg-surface rounded-lg border border-borderline p-4 space-y-3"
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="font-heading text-[14.5px] font-bold text-accent">
+                {editingLessonId
+                  ? `Chỉnh sửa Bài học #${editingLessonId}`
+                  : 'Biên soạn Bài học STEM (hỗ trợ Markdown & LaTeX)'}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setPreviewLessonMd((p) => !p)}
+                className="inline-flex items-center gap-1 text-[12px] font-semibold text-primary hover:underline"
+              >
+                <Eye size={14} strokeWidth={1.75} />
+                <span>{previewLessonMd ? 'Quay lại soạn thảo' : 'Xem trước KaTeX'}</span>
+              </button>
             </div>
-            <input required placeholder="Tiêu đề bài học..." value={lessonForm.title} onChange={(e) => setLessonForm({ ...lessonForm, title: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" />
-            <textarea required rows={2} placeholder="Nội dung lý thuyết (Markdown)..." value={lessonForm.content_md} onChange={(e) => setLessonForm({ ...lessonForm, content_md: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" />
-            <div className="flex gap-2">
-              <button className="bg-[#0F766E] text-white text-xs font-semibold px-4 py-2 rounded-lg">
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <select
+                required
+                aria-label="Chủ đề bài học"
+                value={lessonForm.topic_id}
+                onChange={(e) => setLessonForm({ ...lessonForm, topic_id: e.target.value })}
+                className={`sm:col-span-2 ${inputCls}`}
+              >
+                {topics.map((t) => (
+                  <option key={t.topic_id} value={t.topic_id}>
+                    [{t.subject_code} • Khối {t.grade_level}] {t.title}
+                  </option>
+                ))}
+              </select>
+              <input
+                type="number"
+                min={1}
+                max={180}
+                value={lessonForm.duration_min}
+                onChange={(e) => setLessonForm({ ...lessonForm, duration_min: e.target.value })}
+                className={`${inputCls} tabular-nums`}
+                placeholder="Thời lượng (phút)"
+              />
+            </div>
+
+            <input
+              required
+              minLength={3}
+              placeholder="Tiêu đề bài học..."
+              value={lessonForm.title}
+              onChange={(e) => setLessonForm({ ...lessonForm, title: e.target.value })}
+              className={`w-full ${inputCls}`}
+            />
+
+            {previewLessonMd ? (
+              <div className="min-h-[120px] p-3.5 rounded-lg bg-subtle border border-borderline">
+                <MathMarkdown content={lessonForm.content_md || '*Chưa nhập nội dung bài học.*'} />
+              </div>
+            ) : (
+              <textarea
+                required
+                minLength={5}
+                rows={4}
+                placeholder="Nhập nội dung Markdown kèm công thức $v_0$ hoặc $$L = \frac{v_0^2 \sin(2\alpha)}{g}$$..."
+                value={lessonForm.content_md}
+                onChange={(e) => setLessonForm({ ...lessonForm, content_md: e.target.value })}
+                className={`w-full ${inputCls} font-mono`}
+              />
+            )}
+
+            <div className="flex items-center gap-2">
+              <button
+                type="submit"
+                className="bg-accent-solid hover:bg-accent-solidhover text-white text-[12.5px] font-semibold px-4 py-2 rounded-lg transition duration-150"
+              >
                 {editingLessonId ? 'Cập nhật Bài học' : 'Xuất bản Bài học'}
               </button>
               {editingLessonId && (
-                <button type="button" onClick={() => setEditingLessonId(null)} className="border px-3 py-2 rounded-lg text-xs">Hủy sửa</button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingLessonId(null);
+                    setLessonForm({
+                      topic_id: topics[0]?.topic_id || '',
+                      title: '',
+                      content_md: '',
+                      duration_min: 25,
+                      status: 'PUBLISHED',
+                    });
+                  }}
+                  className="border border-borderline px-3 py-2 rounded-lg text-[12.5px] font-medium text-ink hover:bg-subtle"
+                >
+                  Hủy chỉnh sửa
+                </button>
               )}
             </div>
           </form>
-        </div>
+        </section>
       )}
 
-      {/* Bảng danh sách Bài học & Tìm kiếm */}
-      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-        <div className="p-4 border-b border-slate-200 flex flex-wrap gap-3 items-center justify-between">
-          <h3 className="text-sm font-bold text-[#1F4E79]">Danh sách Bài học STEM ({lessons.length})</h3>
-          <div className="flex gap-2">
+      {/* Thanh bộ lọc kết hợp + Chuyển đổi chế độ Thẻ trực quan / Bảng chi tiết */}
+      <div className="bg-surface rounded-lg border border-borderline p-3.5 mb-4 flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            aria-label="Lọc khối lớp"
+            value={gradeFilter}
+            onChange={(e) => setGradeFilter(e.target.value)}
+            className="border border-borderline rounded-lg px-2.5 py-1.5 text-[12.5px] bg-subtle text-ink"
+          >
+            <option value="">Tất cả khối (6–12)</option>
+            {GRADE_LEVELS.map((g) => (
+              <option key={g} value={g}>
+                Khối lớp {g}
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label="Lọc độ khó"
+            value={difficultyFilter}
+            onChange={(e) => setDifficultyFilter(e.target.value)}
+            className="border border-borderline rounded-lg px-2.5 py-1.5 text-[12.5px] bg-subtle text-ink"
+          >
+            <option value="">Mọi mức độ khó</option>
+            <option value="EASY">Cơ bản</option>
+            <option value="MEDIUM">Thông hiểu</option>
+            <option value="HARD">Vận dụng cao</option>
+          </select>
+
+          <select
+            aria-label="Trạng thái hoàn thành"
+            value={completionFilter}
+            onChange={(e) => setCompletionFilter(e.target.value)}
+            className="border border-borderline rounded-lg px-2.5 py-1.5 text-[12.5px] bg-subtle text-ink"
+          >
+            <option value="">Mọi trạng thái học</option>
+            <option value="incomplete">Chưa hoàn thành</option>
+            <option value="completed">Đã hoàn thành</option>
+          </select>
+        </div>
+
+        <div className="flex items-center gap-2 flex-1 sm:flex-initial">
+          <div className="relative flex-1 sm:w-64">
+            <Search
+              size={15}
+              strokeWidth={1.75}
+              className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-muted"
+            />
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Tìm tên bài học, chủ đề..."
-              className="border border-slate-300 rounded-lg px-3 py-1.5 text-sm"
+              placeholder="Tìm tiêu đề, công thức, chủ đề..."
+              className="w-full pl-8 pr-3 py-1.5 border border-borderline rounded-lg text-[13px] bg-subtle focus:bg-surface text-ink placeholder:text-ink-muted"
             />
-            <button onClick={loadData} className="bg-[#1F4E79] text-white text-xs font-semibold px-3 py-1.5 rounded-lg">Tìm</button>
+          </div>
+
+          <div
+            role="group"
+            aria-label="Chế độ hiển thị danh sách"
+            className="inline-flex rounded-lg border border-borderline bg-subtle p-0.5 shrink-0"
+          >
+            <button
+              type="button"
+              onClick={() => setViewMode('grid')}
+              title="Hiển thị dạng thẻ trực quan"
+              aria-label="Hiển thị dạng thẻ"
+              className={`p-1.5 rounded-md transition duration-150 ${
+                viewMode === 'grid'
+                  ? 'bg-primary-solid text-white'
+                  : 'text-ink-secondary hover:text-ink'
+              }`}
+            >
+              <LayoutGrid size={15} strokeWidth={1.75} />
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('table')}
+              title="Hiển thị dạng bảng quản trị"
+              aria-label="Hiển thị dạng bảng"
+              className={`p-1.5 rounded-md transition duration-150 ${
+                viewMode === 'table'
+                  ? 'bg-primary-solid text-white'
+                  : 'text-ink-secondary hover:text-ink'
+              }`}
+            >
+              <List size={15} strokeWidth={1.75} />
+            </button>
           </div>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm text-left">
-            <thead className="bg-slate-50 text-slate-600 text-xs uppercase">
-              <tr>
-                <th className="px-4 py-3">ID</th>
-                <th className="px-4 py-3">Phân môn</th>
-                <th className="px-4 py-3">Tiêu đề Bài học</th>
-                <th className="px-4 py-3">Chủ đề / Lớp</th>
-                <th className="px-4 py-3">Thời lượng</th>
-                <th className="px-4 py-3">Trạng thái</th>
-                {canEdit && <th className="px-4 py-3">Thao tác</th>}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {lessons.map((l) => (
-                <tr key={l.lesson_id} className="hover:bg-slate-50">
-                  <td className="px-4 py-3 font-semibold">#{l.lesson_id}</td>
-                  <td className="px-4 py-3"><span className="px-2 py-0.5 rounded bg-sky-50 text-[#1F4E79] text-xs font-bold">{l.subject_code}</span></td>
-                  <td className="px-4 py-3 font-medium text-slate-800">{l.title}</td>
-                  <td className="px-4 py-3 text-xs text-slate-600">{l.topic_title} (Lớp {l.grade_level})</td>
-                  <td className="px-4 py-3 text-xs">{l.duration_min} phút</td>
-                  <td className="px-4 py-3"><span className="px-2 py-0.5 rounded-full text-xs bg-emerald-50 text-emerald-700 font-semibold">{l.status}</span></td>
-                  {canEdit && (
-                    <td className="px-4 py-3 space-x-2 text-xs">
-                      <button
-                        onClick={() => {
-                          setEditingLessonId(l.lesson_id);
-                          setLessonForm({ topic_id: l.topic_id, title: l.title, content_md: l.content_md, duration_min: l.duration_min, status: l.status });
-                        }}
-                        className="text-[#1F4E79] font-semibold hover:underline"
-                      >
-                        Sửa
-                      </button>
-                      <button onClick={() => handleDeleteLesson(l.lesson_id)} className="text-red-600 font-semibold hover:underline">Xóa</button>
-                    </td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
       </div>
+
+      {/* Khu vực hiển thị Bài học (Grid Cards hoặc Table) */}
+      {loading ? (
+        viewMode === 'grid' ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            {Array.from({ length: 6 }).map((_, idx) => (
+              <CardSkeleton key={idx} lines={4} />
+            ))}
+          </div>
+        ) : (
+          <TableSkeleton rows={5} cols={6} />
+        )
+      ) : filteredLessons.length === 0 ? (
+        <div className="bg-surface border border-borderline rounded-lg p-8 text-center space-y-2">
+          <p className="font-heading text-[15px] font-semibold text-primary">
+            Không có bài học nào khớp bộ lọc hiện tại
+          </p>
+          <p className="text-[13px] text-ink-secondary">
+            Hãy đặt lại bộ lọc khối lớp / độ khó để xem đầy đủ kho học liệu S–T–E–M.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              handleSelectSubject('');
+              setGradeFilter('');
+              setDifficultyFilter('');
+              setCompletionFilter('');
+              setSearch('');
+            }}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-primary-solid hover:bg-primary-solidhover text-white text-[12.5px] font-semibold"
+          >
+            Xóa toàn bộ bộ lọc
+          </button>
+        </div>
+      ) : viewMode === 'grid' ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          {filteredLessons.map((l) => {
+            const subMeta = SUBJECT_META[l.subject_code] || SUBJECT_META.SCI;
+            const diffMeta = DIFFICULTY_META[l.difficulty] || DIFFICULTY_META.MEDIUM;
+            return (
+              <article
+                key={l.lesson_id}
+                className="bg-surface border border-borderline rounded-lg p-4 flex flex-col justify-between space-y-3.5 hover:border-ink-muted/60 transition duration-150"
+              >
+                <div className="space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border ${subMeta.badgeClass}`}
+                      >
+                        {l.subject_code}
+                      </span>
+                      <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-subtle border border-borderline text-ink-secondary">
+                        Khối {l.grade_level}
+                      </span>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border ${diffMeta.badgeClass}`}
+                      >
+                        {diffMeta.label}
+                      </span>
+                    </div>
+
+                    {l.is_completed === 1 && (
+                      <span
+                        title="Đã hoàn thành"
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-success"
+                      >
+                        <CheckCircle2 size={14} strokeWidth={1.75} />
+                        <span>Đã học</span>
+                      </span>
+                    )}
+                  </div>
+
+                  <Link
+                    to={`/lessons/${l.lesson_id}`}
+                    className="block font-heading text-[15px] font-bold text-ink hover:text-primary leading-snug"
+                  >
+                    {l.title}
+                  </Link>
+
+                  <p className="text-[12.5px] text-ink-secondary line-clamp-2">
+                    Chủ đề: <span className="font-medium text-ink">{l.topic_title}</span>
+                    {l.learning_goal ? ` — ${l.learning_goal}` : ''}
+                  </p>
+                </div>
+
+                <div className="pt-3 border-t border-bordersubtle space-y-3">
+                  <div className="flex items-center justify-between text-[12px] text-ink-muted tabular-nums">
+                    <span className="inline-flex items-center gap-1">
+                      <Clock size={13} strokeWidth={1.75} />
+                      {l.duration_min} phút đọc
+                    </span>
+                    <div className="flex items-center gap-2.5">
+                      {l.sim_id && (
+                        <span className="inline-flex items-center gap-1 text-accent font-medium">
+                          <FlaskConical size={13} strokeWidth={1.75} />
+                          Canvas
+                        </span>
+                      )}
+                      {l.quiz_count > 0 && (
+                        <span className="inline-flex items-center gap-1 text-primary font-medium">
+                          <ClipboardCheck size={13} strokeWidth={1.75} />
+                          {l.quiz_count} đề
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 flex-1">
+                      <Link
+                        to={`/lessons/${l.lesson_id}`}
+                        className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary-solid hover:bg-primary-solidhover text-white text-[12px] font-semibold transition duration-150"
+                      >
+                        <BookOpen size={13} strokeWidth={1.75} />
+                        <span>Đọc lý thuyết</span>
+                      </Link>
+                      {l.sim_id && (
+                        <Link
+                          to={`/lessons/${l.lesson_id}/simulation`}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-subtle hover:bg-canvas border border-borderline text-accent text-[12px] font-semibold transition duration-150"
+                        >
+                          <FlaskConical size={13} strokeWidth={1.75} />
+                          <span>Mô phỏng</span>
+                        </Link>
+                      )}
+                    </div>
+
+                    {canEdit && (
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingLessonId(l.lesson_id);
+                            setShowAuthoring(true);
+                            setLessonForm({
+                              topic_id: l.topic_id,
+                              title: l.title,
+                              content_md: l.content_md,
+                              duration_min: l.duration_min,
+                              status: l.status,
+                            });
+                          }}
+                          aria-label={`Sửa bài học ${l.lesson_id}`}
+                          className="p-1.5 rounded-lg border border-borderline text-primary hover:bg-subtle"
+                        >
+                          <Edit3 size={14} strokeWidth={1.75} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteLesson(l.lesson_id)}
+                          aria-label={`Xóa bài học ${l.lesson_id}`}
+                          className="p-1.5 rounded-lg border border-red-300 dark:border-red-800 text-danger hover:bg-danger-soft"
+                        >
+                          <Trash2 size={14} strokeWidth={1.75} />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="bg-surface rounded-lg border border-borderline overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-[13.5px] text-left">
+              <thead className="bg-subtle border-b border-borderline text-ink-secondary text-[11.5px] uppercase">
+                <tr>
+                  <th className="px-4 py-3">Phân môn</th>
+                  <th className="px-4 py-3">Chuyên đề Bài học</th>
+                  <th className="px-4 py-3">Chủ đề & Khối lớp</th>
+                  <th className="px-4 py-3">Độ khó</th>
+                  <th className="px-4 py-3">Học liệu đi kèm</th>
+                  <th className="px-4 py-3 text-right">Mở bài / Thao tác</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-borderline">
+                {filteredLessons.map((l) => {
+                  const subMeta = SUBJECT_META[l.subject_code] || SUBJECT_META.SCI;
+                  const diffMeta = DIFFICULTY_META[l.difficulty] || DIFFICULTY_META.MEDIUM;
+                  return (
+                    <tr
+                      key={l.lesson_id}
+                      className="hover:bg-subtle/60 transition duration-150"
+                    >
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border ${subMeta.badgeClass}`}
+                        >
+                          {l.subject_code}
+                        </span>
+                      </td>
+
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-2">
+                          {l.is_completed === 1 && (
+                            <CheckCircle2
+                              size={15}
+                              strokeWidth={1.75}
+                              className="text-success shrink-0"
+                              title="Đã đánh dấu hoàn thành"
+                            />
+                          )}
+                          <Link
+                            to={`/lessons/${l.lesson_id}`}
+                            className="font-semibold text-ink hover:text-primary"
+                          >
+                            {l.title}
+                          </Link>
+                        </div>
+                      </td>
+
+                      <td className="px-4 py-3 text-[12.5px] text-ink-secondary">
+                        {l.topic_title}{' '}
+                        <span className="text-ink-muted whitespace-nowrap">
+                          (Khối {l.grade_level})
+                        </span>
+                      </td>
+
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border ${diffMeta.badgeClass}`}
+                        >
+                          {diffMeta.label}
+                        </span>
+                      </td>
+
+                      <td className="px-4 py-3 whitespace-nowrap text-[12px] text-ink-secondary">
+                        <div className="flex items-center gap-2.5 tabular-nums">
+                          <span className="inline-flex items-center gap-1">
+                            <Clock size={13} strokeWidth={1.75} />
+                            {l.duration_min}p
+                          </span>
+                          {l.sim_id && (
+                            <Link
+                              to={`/lessons/${l.lesson_id}/simulation`}
+                              className="inline-flex items-center gap-1 text-accent font-medium hover:underline"
+                            >
+                              <FlaskConical size={13} strokeWidth={1.75} />
+                              Canvas
+                            </Link>
+                          )}
+                          {l.quiz_count > 0 && (
+                            <span className="text-primary font-medium">{l.quiz_count} đề</span>
+                          )}
+                        </div>
+                      </td>
+
+                      <td className="px-4 py-3 whitespace-nowrap text-right">
+                        <div className="inline-flex items-center gap-2">
+                          <Link
+                            to={`/lessons/${l.lesson_id}`}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-primary-solid hover:bg-primary-solidhover text-white text-[12px] font-semibold transition duration-150"
+                          >
+                            <BookOpen size={13} strokeWidth={1.75} />
+                            <span>Đọc bài</span>
+                          </Link>
+
+                          {canEdit && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingLessonId(l.lesson_id);
+                                  setShowAuthoring(true);
+                                  setLessonForm({
+                                    topic_id: l.topic_id,
+                                    title: l.title,
+                                    content_md: l.content_md,
+                                    duration_min: l.duration_min,
+                                    status: l.status,
+                                  });
+                                }}
+                                aria-label={`Sửa bài học ${l.lesson_id}`}
+                                className="p-1.5 rounded-lg border border-borderline text-primary hover:bg-subtle"
+                              >
+                                <Edit3 size={14} strokeWidth={1.75} />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteLesson(l.lesson_id)}
+                                aria-label={`Xóa bài học ${l.lesson_id}`}
+                                className="p-1.5 rounded-lg border border-red-300 dark:border-red-800 text-danger hover:bg-danger-soft"
+                              >
+                                <Trash2 size={14} strokeWidth={1.75} />
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
     </AppShell>
   );
 }

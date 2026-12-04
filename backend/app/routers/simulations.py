@@ -8,8 +8,11 @@ router = APIRouter(prefix="/api/simulations", tags=["3B. Phòng Mô phỏng Canv
 
 
 @router.get("")
-def list_simulations():
-    return SimulationService.list_simulations()
+def list_simulations(
+    subject_code: Optional[str] = None,
+    q: Optional[str] = None,
+):
+    return SimulationService.list_simulations(subject_code=subject_code, q=q)
 
 
 @router.get("/by-lesson/{lesson_id}")
@@ -40,3 +43,8 @@ def list_my_sim_interactions(
     current_user: dict = Depends(get_current_user),
 ):
     return SimulationService.list_my_interactions(current_user["user_id"], sim_id=sim_id)
+
+
+@router.get("/{sim_id}")
+def get_simulation_by_id(sim_id: int):
+    return SimulationService.get_by_id(sim_id)

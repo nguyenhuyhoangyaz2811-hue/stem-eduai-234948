@@ -1,0 +1,349 @@
+import React, { useEffect, useState } from 'react';
+import {
+  AlertCircle,
+  CheckCircle2,
+  Flag,
+  HelpCircle,
+  Lightbulb,
+  Send,
+  XCircle,
+} from 'lucide-react';
+import MathMarkdown from '../UI/MathMarkdown';
+import api from '../../services/api';
+import { BLOOM_META, DIFFICULTY_META, QUESTION_TYPES } from '../../constants/stemConstants';
+
+function isValidNumericInput(raw) {
+  if (raw === undefined || raw === null || String(raw).trim() === '') return true;
+  const normalized = String(raw).trim().replace(/\s+/g, '').replace(',', '.');
+  if (normalized === '-' || normalized === '.') return false;
+  if ((normalized.match(/\./g) || []).length > 1) return false;
+  return !Number.isNaN(Number(normalized)) && Number.isFinite(Number(normalized));
+}
+
+export default function QuestionRenderer({
+  question,
+  index,
+  value,
+  onChange,
+  mode = 'EXAM',
+  quizId,
+  flagged = false,
+  onToggleFlag,
+  practiceFeedback,
+  onPracticeCheck,
+  checkingPractice = false,
+}) {
+  const [socraticHints, setSocraticHints] = useState([]);
+  const [loadingHint, setLoadingHint] = useState(false);
+
+  // Đặt lại danh sách gợi ý Socratic khi chuyển sang câu hỏi khác
+  useEffect(() => {
+    setSocraticHints([]);
+    setLoadingHint(false);
+  }, [question.question_id]);
+
+  const qtype = (question.question_type || 'MCQ').toUpperCase();
+  const typeMeta = QUESTION_TYPES[qtype] || QUESTION_TYPES.MCQ;
+  const diffMeta = DIFFICULTY_META[question.difficulty] || DIFFICULTY_META.MEDIUM;
+  const bloomCode = (question.bloom_level || 'UNDERSTAND').toUpperCase();
+  const bloomMeta = BLOOM_META[bloomCode] || BLOOM_META.UNDERSTAND;
+
+  const numericInvalid = qtype === 'NUMERIC' && value && !isValidNumericInput(value);
+  const nextSocraticLevel = socraticHints.length + 1;
+  const targetQuizId = quizId || question.quiz_id;
+
+  const handleRequestSocraticHint = async () => {
+    if (nextSocraticLevel > 3 || loadingHint || !targetQuizId) return;
+    setLoadingHint(true);
+    try {
+      const { data } = await api.post(`/quizzes/${targetQuizId}/socratic-hint`, {
+        question_id: question.question_id,
+        level: nextSocraticLevel,
+      });
+      setSocraticHints((prev) => [...prev, data]);
+    } catch {
+      if (question.hint && socraticHints.length === 0) {
+        setSocraticHints([
+          {
+            level: 1,
+            level_label: 'Tầng 1 — Định hướng tư duy',
+            hint_text: question.hint,
+            source: 'PEDAGOGY_FALLBACK',
+          },
+        ]);
+      }
+    } finally {
+      setLoadingHint(false);
+    }
+  };
+
+  return (
+    <article className="bg-surface border border-borderline rounded-lg p-4 md:p-5 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-borderline">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-heading text-[14px] font-bold text-primary">
+            Câu {index + 1}
+          </span>
+          <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-subtle text-ink-secondary border border-borderline">
+            {typeMeta.shortLabel}
+          </span>
+          <span
+            className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${bloomMeta.badgeClass}`}
+          >
+            Bloom: {bloomMeta.label}
+          </span>
+          <span
+            className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${diffMeta.badgeClass}`}
+          >
+            {diffMeta.label}
+          </span>
+          <span className="text-[11px] text-ink-muted tabular-nums">
+            Trọng số {question.weight}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-2">
+          {mode === 'PRACTICE' && targetQuizId && (
+            <button
+              type="button"
+              disabled={loadingHint || nextSocraticLevel > 3}
+              onClick={handleRequestSocraticHint}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[12px] font-semibold transition duration-150 disabled:opacity-50 ${
+                socraticHints.length > 0
+                  ? 'bg-ai-soft border-amber-300 dark:border-amber-700/80 text-ai'
+                  : 'bg-surface border-borderline text-ink-secondary hover:bg-subtle hover:text-ink'
+              }`}
+            >
+              <Lightbulb size={14} strokeWidth={1.75} />
+              <span>
+                {loadingHint
+                  ? 'Đang mở gợi ý...'
+                  : nextSocraticLevel <= 3
+                    ? `Xin gợi ý Socratic (Tầng ${nextSocraticLevel}/3)`
+                    : 'Đã mở đủ 3 tầng gợi ý'}
+              </span>
+            </button>
+          )}
+
+          {onToggleFlag && (
+            <button
+              type="button"
+              onClick={() => onToggleFlag(question.question_id)}
+              title="Phím tắt F: đánh dấu xem lại"
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[12px] font-medium transition duration-150 ${
+                flagged
+                  ? 'bg-ai-soft border-amber-300 dark:border-amber-700/80 text-ai'
+                  : 'bg-surface border-borderline text-ink-secondary hover:bg-subtle'
+              }`}
+            >
+              <Flag size={14} strokeWidth={1.75} />
+              {flagged ? 'Đã cắm cờ' : 'Cắm cờ'}
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="text-[14px] leading-relaxed text-ink font-medium">
+        <MathMarkdown content={question.content} />
+      </div>
+
+      {/* Khung Gia sư Socratic 3 tầng mở tuần tự trong chế độ Luyện tập */}
+      {mode === 'PRACTICE' && socraticHints.length > 0 && (
+        <div className="space-y-2">
+          {socraticHints.map((h) => (
+            <div
+              key={h.level}
+              className="p-3 rounded-lg bg-ai-soft border border-amber-300 dark:border-amber-700/80 text-[13px] text-ink space-y-1"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 font-semibold text-ai text-[12px]">
+                  <HelpCircle size={14} strokeWidth={1.75} />
+                  <span>{h.level_label || `Gợi ý Socratic Tầng ${h.level}`}</span>
+                </span>
+                <span className="text-[10.5px] font-mono px-1.5 py-0.5 rounded bg-surface/80 border border-borderline text-ink-muted">
+                  {h.source}
+                </span>
+              </div>
+              <MathMarkdown content={h.hint_text} />
+            </div>
+          ))}
+        </div>
+      )}
+
+      {qtype === 'MCQ' && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+          {['A', 'B', 'C', 'D'].map((opt, optIdx) => {
+            const optText = question[`option_${opt.toLowerCase()}`];
+            const selected = String(value || '').toUpperCase() === opt;
+            return (
+              <button
+                type="button"
+                key={opt}
+                onClick={() => onChange(question.question_id, opt)}
+                className={`flex items-start gap-2.5 text-left px-3.5 py-2.5 rounded-lg border text-[13.5px] transition duration-150 ${
+                  selected
+                    ? 'bg-primary-solid text-white border-primary-solid font-medium'
+                    : 'bg-surface text-ink border-borderline hover:bg-subtle'
+                }`}
+              >
+                <span
+                  className={`shrink-0 w-6 h-6 rounded-lg flex items-center justify-center text-[12px] font-bold border ${
+                    selected
+                      ? 'bg-white/15 text-white border-white/30'
+                      : 'bg-subtle text-primary border-borderline'
+                  }`}
+                >
+                  {opt}
+                </span>
+                <span className="flex-1 pt-0.5 leading-snug">
+                  <MathMarkdown content={optText} inline />
+                </span>
+                <span className={`text-[11px] shrink-0 pt-1 ${selected ? 'text-white/75' : 'text-ink-muted'}`}>
+                  [{optIdx + 1}]
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {qtype === 'NUMERIC' && (
+        <div className="space-y-1.5 max-w-md">
+          <label
+            htmlFor={`num-input-${question.question_id}`}
+            className="block text-[12px] font-medium text-ink-secondary"
+          >
+            Nhập kết quả số học (chấp nhận dấu chấm, dấu phẩy thập phân hoặc ký hiệu 1.5e3):
+          </label>
+          <div className="flex items-center gap-2">
+            <input
+              id={`num-input-${question.question_id}`}
+              type="text"
+              inputMode="decimal"
+              value={value ?? ''}
+              onChange={(e) => onChange(question.question_id, e.target.value)}
+              placeholder="Ví dụ: 91.84 hoặc 91,84"
+              className={`flex-1 px-3 py-2 rounded-lg border text-[14px] tabular-nums bg-subtle focus:bg-surface ${
+                numericInvalid ? 'border-danger text-danger' : 'border-borderline text-ink'
+              }`}
+            />
+            {question.unit && (
+              <span className="px-3 py-2 rounded-lg bg-subtle border border-borderline text-[13px] font-mono font-medium text-primary">
+                {question.unit}
+              </span>
+            )}
+          </div>
+          {question.tolerance !== undefined && question.tolerance !== null && Number(question.tolerance) > 0 && (
+            <p className="text-[11.5px] text-ink-muted tabular-nums">
+              Sai số cho phép: ±{question.tolerance} {question.unit || ''}
+            </p>
+          )}
+          {numericInvalid && (
+            <p className="flex items-center gap-1.5 text-[12px] font-medium text-danger">
+              <AlertCircle size={14} strokeWidth={1.75} />
+              Vui lòng chỉ nhập số hợp lệ (có thể kèm dấu âm, dấu thập phân hoặc ký hiệu khoa học).
+            </p>
+          )}
+        </div>
+      )}
+
+      {qtype === 'FILL_BLANK' && (
+        <div className="space-y-1.5 max-w-lg">
+          <label
+            htmlFor={`blank-input-${question.question_id}`}
+            className="block text-[12px] font-medium text-ink-secondary"
+          >
+            Điền thuật ngữ, ký hiệu hoặc công thức ngắn gọn:
+          </label>
+          <input
+            id={`blank-input-${question.question_id}`}
+            type="text"
+            value={value ?? ''}
+            onChange={(e) => onChange(question.question_id, e.target.value)}
+            placeholder="Nhập câu trả lời ngắn..."
+            className="w-full px-3 py-2 rounded-lg border border-borderline text-[14px] text-ink bg-subtle focus:bg-surface"
+          />
+        </div>
+      )}
+
+      {qtype === 'TRUE_FALSE' && (
+        <div className="grid grid-cols-2 gap-3 max-w-md">
+          {[
+            { code: 'TRUE', label: 'Đúng (True)' },
+            { code: 'FALSE', label: 'Sai (False)' },
+          ].map((item) => {
+            const selected = String(value || '').toUpperCase() === item.code;
+            return (
+              <button
+                type="button"
+                key={item.code}
+                onClick={() => onChange(question.question_id, item.code)}
+                className={`px-4 py-2.5 rounded-lg border text-[13.5px] font-semibold transition duration-150 ${
+                  selected
+                    ? 'bg-primary-solid text-white border-primary-solid'
+                    : 'bg-surface text-ink border-borderline hover:bg-subtle'
+                }`}
+              >
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {mode === 'PRACTICE' && onPracticeCheck && (
+        <div className="pt-2 flex flex-col gap-3">
+          <div>
+            <button
+              type="button"
+              disabled={
+                checkingPractice ||
+                numericInvalid ||
+                value === undefined ||
+                String(value).trim() === ''
+              }
+              onClick={() => onPracticeCheck(question.question_id)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-accent-solid hover:bg-accent-solidhover disabled:opacity-50 disabled:cursor-not-allowed text-white text-[12.5px] font-semibold transition duration-150"
+            >
+              <Send size={14} strokeWidth={1.75} />
+              {checkingPractice ? 'Đang kiểm tra...' : 'Kiểm tra ngay câu này'}
+            </button>
+          </div>
+
+          {practiceFeedback && (
+            <div
+              className={`p-3.5 rounded-lg border text-[13px] space-y-1.5 ${
+                practiceFeedback.is_correct
+                  ? 'bg-success-soft border-emerald-300 dark:border-emerald-800 text-ink'
+                  : 'bg-danger-soft border-red-300 dark:border-red-800 text-ink'
+              }`}
+            >
+              <div className="flex items-center gap-1.5 font-semibold">
+                {practiceFeedback.is_correct ? (
+                  <>
+                    <CheckCircle2 size={16} strokeWidth={1.75} className="text-success" />
+                    <span className="text-success">Chính xác!</span>
+                  </>
+                ) : (
+                  <>
+                    <XCircle size={16} strokeWidth={1.75} className="text-danger" />
+                    <span className="text-danger">
+                      {practiceFeedback.format_error || 'Chưa chính xác'}
+                    </span>
+                  </>
+                )}
+                <span className="text-ink-secondary font-normal ml-1">
+                  • Đáp án chuẩn: <b>{practiceFeedback.correct_display}</b>
+                </span>
+              </div>
+              <div className="text-ink-secondary pt-1 border-t border-borderline">
+                <span className="font-semibold text-ink">Giải thích: </span>
+                <MathMarkdown content={practiceFeedback.explanation} inline />
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </article>
+  );
+}

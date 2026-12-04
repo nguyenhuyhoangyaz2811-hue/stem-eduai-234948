@@ -1,9 +1,24 @@
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, Request
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+
+from app.ai_engine import competency_classifier
 from app.core.config import settings
-from app.core.database import init_sqlite_db
-from app.routers import admin, ai, auth, dashboard, lessons, quizzes, simulations, subjects
+from app.core.database import get_db_connection, init_sqlite_db
+from app.core.middleware import register_system_middlewares
+from app.core.migrations import list_applied_migrations
+from app.routers import (
+    admin,
+    ai,
+    auth,
+    dashboard,
+    lessons,
+    pedagogy,
+    quizzes,
+    simulations,
+    student,
+    subjects,
+)
 
 
 @asynccontextmanager
@@ -14,8 +29,8 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title=settings.APP_NAME,
-    version="1.3.1-secpatch",
-    description="Hệ thống Hỗ trợ Việc Học STEM cho Học sinh (Đề tài 125 — Đồ án Cơ sở 2, Khoa CNTT, ĐH Nam Cần Thơ)",
+    version="3.0.0",
+    description="Hệ thống Hỗ trợ Việc Học STEM cho Học sinh (Đề tài 125 — Phiên bản Sư phạm Chuyên sâu V3.0)",
     lifespan=lifespan,
 )
 
@@ -27,18 +42,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-
-@app.middleware("http")
-async def security_headers_middleware(request: Request, call_next):
-    """Gắn đầy đủ Security HTTP Headers phòng chống XSS, Clickjacking & MIME-Sniffing (G4.2)."""
-    response = await call_next(request)
-    response.headers["X-Content-Type-Options"] = "nosniff"
-    response.headers["X-Frame-Options"] = "DENY"
-    response.headers["X-XSS-Protection"] = "1; mode=block"
-    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-    response.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()"
-    return response
-
+register_system_middlewares(app)
 
 app.include_router(auth.router)
 app.include_router(subjects.router)
@@ -48,6 +52,8 @@ app.include_router(quizzes.router)
 app.include_router(ai.router)
 app.include_router(dashboard.router)
 app.include_router(admin.router)
+app.include_router(student.router)
+app.include_router(pedagogy.router)
 
 
 @app.get("/api/health", tags=["0. System Health"])
@@ -55,6 +61,47 @@ def health_check():
     return {
         "status": "ok",
         "project": "STEM-EduAI (Topic 125)",
+        "version": "3.0.0",
         "architecture": "3-Tier / 3-Layer FastAPI + ReactJS",
         "docs_url": "/docs",
+    }
+
+
+@app.get("/api/health/deep", tags=["0. System Health"])
+def deep_health_check():
+    """Kiểm tra chiều sâu kết nối SQLite WAL, toàn vẹn CSDL, phiên bản migration và trạng thái AI Engine."""
+    db_integrity = "error"
+    journal_mode = "unknown"
+    tables_count = 0
+    migrations: list[dict] = []
+
+    conn = get_db_connection()
+    try:
+        qc = conn.execute("PRAGMA quick_check;").fetchone()
+        db_integrity = str(qc[0]) if qc else "error"
+        jm = conn.execute("PRAGMA journal_mode;").fetchone()
+        journal_mode = str(jm[0]) if jm else "unknown"
+        tables_count = int(
+            conn.execute(
+                "SELECT COUNT(*) AS cnt FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"
+            ).fetchone()["cnt"]
+        )
+        migrations = list_applied_migrations(conn)
+    finally:
+        conn.close()
+
+    api_key = (settings.GROQ_API_KEY or "").strip()
+    groq_configured = bool(api_key and api_key != "your_groq_api_key_here")
+    sklearn_ready = competency_classifier._SKLEARN_MODEL is not None
+
+    return {
+        "status": "ok" if db_integrity == "ok" else "degraded",
+        "version": "3.0.0",
+        "db_integrity": db_integrity,
+        "journal_mode": journal_mode,
+        "tables_count": tables_count,
+        "migrations_applied": len(migrations),
+        "migration_versions": [m["version"] for m in migrations],
+        "ai_groq_configured": groq_configured,
+        "sklearn_ready": sklearn_ready,
     }

@@ -18,7 +18,15 @@ ALL_TABLES_3NF = [
     "ai_recommendations",
     "audit_logs",
 ]
-_ALLOWED_TABLES_WHITELIST = frozenset(ALL_TABLES_3NF)
+EXTENDED_V2_TABLES = [
+    "lesson_progress",
+    "lesson_notes",
+    "mistake_resolutions",
+    "error_reflections",
+    "review_cards",
+    "schema_migrations",
+]
+_ALLOWED_TABLES_WHITELIST = frozenset(ALL_TABLES_3NF + EXTENDED_V2_TABLES)
 
 
 class AnalyticsService:
@@ -338,9 +346,18 @@ class AnalyticsService:
             tables_data[tbl] = rows
             summary[tbl] = len(rows)
 
+        extended_data = {}
+        extended_summary = {}
+        for tbl in EXTENDED_V2_TABLES:
+            if tbl not in _ALLOWED_TABLES_WHITELIST:
+                raise ValueError(f"Bảng mở rộng không hợp lệ: {tbl}")
+            rows = BaseRepository.fetch_all(f"SELECT * FROM {tbl}")
+            extended_data[tbl] = rows
+            extended_summary[tbl] = len(rows)
+
         BaseRepository.log_audit(
             admin_user["user_id"], "BACKUP_DB", "SYSTEM", None,
-            f"Admin {admin_user['username']} sao lưu toàn bộ 11 bảng CSDL 3NF ({sum(summary.values())} bản ghi).",
+            f"Admin {admin_user['username']} sao lưu toàn bộ 11 bảng CSDL 3NF ({sum(summary.values())} bản ghi) + 3 bảng mở rộng v2.",
         )
         return {
             "project": "STEM-EduAI (Topic 125)",
@@ -348,4 +365,6 @@ class AnalyticsService:
             "exported_by": admin_user["username"],
             "table_counts": summary,
             "data": tables_data,
+            "extended_table_counts": extended_summary,
+            "extended_data": extended_data,
         }

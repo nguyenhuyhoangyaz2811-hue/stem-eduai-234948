@@ -1,45 +1,166 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Copy, Edit3, Eye, Layers, Plus, Sparkles, Trash2 } from 'lucide-react';
 import AppShell from '../components/Layout/AppShell';
+import MathMarkdown from '../components/UI/MathMarkdown';
+import Modal from '../components/UI/Modal';
+import { useToast } from '../components/UI/Toast';
 import api from '../services/api';
+import {
+  BLOOM_META,
+  BLOOM_ORDER,
+  DIFFICULTY_META,
+  QUESTION_TYPES,
+} from '../constants/stemConstants';
 
 const EMPTY_Q = {
-  content: '', option_a: '', option_b: '', option_c: '', option_d: '',
-  correct_option: 'A', difficulty: 'MEDIUM', weight: 1.0, explanation: '',
+  question_type: 'MCQ',
+  bloom_level: 'UNDERSTAND',
+  content: '',
+  option_a: '',
+  option_b: '',
+  option_c: '',
+  option_d: '',
+  correct_option: 'A',
+  expected_answer: '',
+  tolerance: 0.01,
+  unit: '',
+  hint: '',
+  difficulty: 'MEDIUM',
+  weight: 1.0,
+  explanation: '',
 };
 
 export default function MasterDetailPage() {
+  const { showToast } = useToast();
+
+  const [subjects, setSubjects] = useState([]);
   const [lessons, setLessons] = useState([]);
   const [quizzes, setQuizzes] = useState([]);
   const [selectedQuizId, setSelectedQuizId] = useState(null);
   const [questions, setQuestions] = useState([]);
-  const [msg, setMsg] = useState('');
 
-  const [quizForm, setQuizForm] = useState({ lesson_id: '', title: '', time_limit_min: 15, pass_score: 5.0, is_active: 1 });
+  // Bộ lọc ngân hàng câu hỏi trong khung Detail
+  const [filterType, setFilterType] = useState('');
+  const [filterBloom, setFilterBloom] = useState('');
+  const [filterDiff, setFilterDiff] = useState('');
+
+  // Form Master (Đề kiểm tra)
+  const [quizForm, setQuizForm] = useState({
+    lesson_id: '',
+    title: '',
+    time_limit_min: 15,
+    pass_score: 5.0,
+    is_active: 1,
+  });
   const [editingQuizId, setEditingQuizId] = useState(null);
 
+  // Form Detail (Câu hỏi 4 định dạng + Bloom + KaTeX preview)
   const [qForm, setQForm] = useState(EMPTY_Q);
   const [editingQId, setEditingQId] = useState(null);
+  const [formError, setFormError] = useState('');
+  const [previewKatex, setPreviewKatex] = useState(false);
 
-  const loadMaster = async () => {
-    const [lRes, qRes] = await Promise.all([api.get('/lessons'), api.get('/quizzes')]);
-    setLessons(lRes.data);
-    setQuizzes(qRes.data);
-    if (!quizForm.lesson_id && lRes.data.length > 0) {
-      setQuizForm((p) => ({ ...p, lesson_id: lRes.data[0].lesson_id }));
+  // Modal Sinh đề thi phân hóa theo Ma trận Bloom
+  const [adaptiveOpen, setAdaptiveOpen] = useState(false);
+  const [generatingAdaptive, setGeneratingAdaptive] = useState(false);
+  const [adaptiveForm, setAdaptiveForm] = useState({
+    lesson_id: '',
+    subject_id: '',
+    title: 'Đề Ôn tập Phân hóa theo Ma trận Bloom',
+    time_limit_min: 20,
+    pass_score: 5.5,
+    REMEMBER: 2,
+    UNDERSTAND: 2,
+    APPLY: 1,
+    ANALYZE: 1,
+  });
+
+  const loadMaster = useCallback(async () => {
+    try {
+      const [subRes, lRes, qRes] = await Promise.all([
+        api.get('/subjects'),
+        api.get('/lessons'),
+        api.get('/quizzes'),
+      ]);
+      setSubjects(subRes.data);
+      setLessons(lRes.data);
+      setQuizzes(qRes.data);
+      const firstLessonId = lRes.data[0]?.lesson_id || '';
+      setQuizForm((prev) => ({
+        ...prev,
+        lesson_id: prev.lesson_id || firstLessonId,
+      }));
+      setAdaptiveForm((prev) => ({
+        ...prev,
+        lesson_id: prev.lesson_id || firstLessonId,
+      }));
+      setSelectedQuizId((prev) => prev || qRes.data[0]?.quiz_id || null);
+    } catch (err) {
+      showToast(err.response?.data?.detail || 'Không tải được danh sách đề thi.', 'error');
     }
-    if (!selectedQuizId && qRes.data.length > 0) {
-      setSelectedQuizId(qRes.data[0].quiz_id);
-    }
-  };
+  }, [showToast]);
 
-  const loadDetail = async (quizId) => {
-    if (!quizId) return setQuestions([]);
-    const { data } = await api.get(`/quizzes/${quizId}/questions`);
-    setQuestions(data);
-  };
+  const loadDetail = useCallback(
+    async (quizId) => {
+      if (!quizId) {
+        setQuestions([]);
+        return;
+      }
+      try {
+        const { data } = await api.get(`/quizzes/${quizId}/questions`);
+        setQuestions(data);
+      } catch (err) {
+        showToast(err.response?.data?.detail || 'Không tải được câu hỏi của đề.', 'error');
+      }
+    },
+    [showToast]
+  );
 
-  useEffect(() => { loadMaster(); }, []);
-  useEffect(() => { loadDetail(selectedQuizId); }, [selectedQuizId]);
+  useEffect(() => {
+    loadMaster();
+  }, [loadMaster]);
+
+  useEffect(() => {
+    loadDetail(selectedQuizId);
+  }, [selectedQuizId, loadDetail]);
+
+  const filteredQuestions = useMemo(() => {
+    return questions.filter((q) => {
+      const qtype = q.question_type || 'MCQ';
+      const bloom = q.bloom_level || 'UNDERSTAND';
+      if (filterType && qtype !== filterType) return false;
+      if (filterBloom && bloom !== filterBloom) return false;
+      if (filterDiff && q.difficulty !== filterDiff) return false;
+      return true;
+    });
+  }, [questions, filterType, filterBloom, filterDiff]);
+
+  // Tính ma trận phân bố Bloom (%) của đề thi đang chọn
+  const bloomMatrix = useMemo(() => {
+    const total = questions.length;
+    const counts = { REMEMBER: 0, UNDERSTAND: 0, APPLY: 0, ANALYZE: 0 };
+    questions.forEach((q) => {
+      const b = (q.bloom_level || 'UNDERSTAND').toUpperCase();
+      if (b in counts) counts[b] += 1;
+      else counts.UNDERSTAND += 1;
+    });
+    return BLOOM_ORDER.map((code) => ({
+      code,
+      label: BLOOM_META[code].label,
+      count: counts[code],
+      pct: total > 0 ? Math.round((counts[code] / total) * 100) : 0,
+      badgeClass: BLOOM_META[code].badgeClass,
+    }));
+  }, [questions]);
+
+  const handleChangeQuestionType = (nextType) => {
+    setFormError('');
+    setQForm((prev) => ({
+      ...prev,
+      question_type: nextType,
+      expected_answer: nextType === 'TRUE_FALSE' ? 'TRUE' : '',
+    }));
+  };
 
   const handleSaveQuiz = async (e) => {
     e.preventDefault();
@@ -53,123 +174,338 @@ export default function MasterDetailPage() {
     try {
       if (editingQuizId) {
         await api.put(`/quizzes/${editingQuizId}`, payload);
-        setMsg(`Đã cập nhật đề kiểm tra #${editingQuizId}.`);
+        showToast(`Đã cập nhật đề kiểm tra #${editingQuizId}.`);
       } else {
         const { data } = await api.post('/quizzes', payload);
         setSelectedQuizId(data.quiz_id);
-        setMsg('Đã tạo đề kiểm tra Master mới.');
+        showToast('Đã tạo đề kiểm tra mới.');
       }
       setEditingQuizId(null);
-      setQuizForm({ lesson_id: lessons[0]?.lesson_id || '', title: '', time_limit_min: 15, pass_score: 5.0, is_active: 1 });
+      setQuizForm({
+        lesson_id: lessons[0]?.lesson_id || '',
+        title: '',
+        time_limit_min: 15,
+        pass_score: 5.0,
+        is_active: 1,
+      });
       loadMaster();
     } catch (err) {
-      setMsg(err.response?.data?.detail || 'Lỗi lưu đề kiểm tra.');
+      showToast(err.response?.data?.detail || 'Không thể lưu đề kiểm tra.', 'error');
+    }
+  };
+
+  const handleGenerateAdaptive = async (e) => {
+    e.preventDefault();
+    setGeneratingAdaptive(true);
+    try {
+      const { data } = await api.post('/quizzes/generate-adaptive', {
+        lesson_id: Number(adaptiveForm.lesson_id),
+        subject_id: adaptiveForm.subject_id ? Number(adaptiveForm.subject_id) : null,
+        title: adaptiveForm.title,
+        time_limit_min: Number(adaptiveForm.time_limit_min),
+        pass_score: Number(adaptiveForm.pass_score),
+        bloom_counts: {
+          REMEMBER: Number(adaptiveForm.REMEMBER || 0),
+          UNDERSTAND: Number(adaptiveForm.UNDERSTAND || 0),
+          APPLY: Number(adaptiveForm.APPLY || 0),
+          ANALYZE: Number(adaptiveForm.ANALYZE || 0),
+        },
+      });
+      setAdaptiveOpen(false);
+      setSelectedQuizId(data.quiz_id);
+      showToast(`Đã sinh đề phân hóa #${data.quiz_id} gồm ${data.question_count} câu chuẩn Bloom.`);
+      loadMaster();
+    } catch (err) {
+      showToast(err.response?.data?.detail || 'Không thể sinh đề tự động.', 'error');
+    } finally {
+      setGeneratingAdaptive(false);
+    }
+  };
+
+  const handleCloneQuiz = async (quizId) => {
+    try {
+      const { data } = await api.post(`/quizzes/${quizId}/clone`);
+      setSelectedQuizId(data.quiz_id);
+      showToast(`Đã nhân bản thành đề mới #${data.quiz_id} (${data.question_count} câu hỏi).`);
+      loadMaster();
+    } catch (err) {
+      showToast(err.response?.data?.detail || 'Không thể nhân bản đề thi.', 'error');
     }
   };
 
   const handleDeleteQuiz = async (quizId) => {
-    if (!window.confirm(`Xóa đề #${quizId} (sẽ xóa CASCADE toàn bộ câu hỏi thuộc đề)?`)) return;
-    await api.delete(`/quizzes/${quizId}`);
-    if (selectedQuizId === quizId) setSelectedQuizId(null);
-    setMsg(`Đã xóa đề #${quizId}.`);
-    loadMaster();
+    if (!window.confirm(`Xóa đề #${quizId} (sẽ xóa toàn bộ câu hỏi thuộc đề này)?`)) return;
+    try {
+      await api.delete(`/quizzes/${quizId}`);
+      if (selectedQuizId === quizId) setSelectedQuizId(null);
+      showToast(`Đã xóa đề #${quizId}.`);
+      loadMaster();
+    } catch (err) {
+      showToast(err.response?.data?.detail || 'Không thể xóa đề kiểm tra.', 'error');
+    }
+  };
+
+  const validateQuestionClient = () => {
+    const t = qForm.question_type;
+    if (t === 'MCQ') {
+      if (
+        !qForm.option_a.trim() ||
+        !qForm.option_b.trim() ||
+        !qForm.option_c.trim() ||
+        !qForm.option_d.trim()
+      ) {
+        return 'Câu hỏi trắc nghiệm MCQ cần nhập đầy đủ 4 phương án A, B, C, D.';
+      }
+    } else if (t === 'NUMERIC') {
+      const normalized = String(qForm.expected_answer || '').trim().replace(',', '.');
+      if (!normalized || Number.isNaN(Number(normalized))) {
+        return 'Câu hỏi Tính toán nhập số bắt buộc có đáp án chuẩn là một số hợp lệ.';
+      }
+      if (Number(qForm.tolerance) < 0 || Number.isNaN(Number(qForm.tolerance))) {
+        return 'Sai số cho phép (tolerance) phải lớn hơn hoặc bằng 0.';
+      }
+    } else if (t === 'FILL_BLANK') {
+      if (!String(qForm.expected_answer || '').trim()) {
+        return 'Câu hỏi Điền khuyết bắt buộc nhập ít nhất một đáp án chuẩn.';
+      }
+    }
+    return '';
   };
 
   const handleSaveQuestion = async (e) => {
     e.preventDefault();
     if (!selectedQuizId) return;
-    const payload = { ...qForm, weight: Number(qForm.weight) };
+    const clientErr = validateQuestionClient();
+    if (clientErr) {
+      setFormError(clientErr);
+      return;
+    }
+    setFormError('');
+
+    const payload = {
+      question_type: qForm.question_type,
+      bloom_level: qForm.bloom_level,
+      content: qForm.content,
+      option_a: qForm.question_type === 'MCQ' ? qForm.option_a : '-',
+      option_b: qForm.question_type === 'MCQ' ? qForm.option_b : '-',
+      option_c: qForm.question_type === 'MCQ' ? qForm.option_c : '-',
+      option_d: qForm.question_type === 'MCQ' ? qForm.option_d : '-',
+      correct_option: qForm.correct_option || 'A',
+      expected_answer: qForm.question_type === 'MCQ' ? null : String(qForm.expected_answer),
+      tolerance: qForm.question_type === 'NUMERIC' ? Number(qForm.tolerance) : 0,
+      unit: qForm.question_type === 'NUMERIC' ? qForm.unit : null,
+      hint: qForm.hint || null,
+      difficulty: qForm.difficulty,
+      weight: Number(qForm.weight),
+      explanation: qForm.explanation,
+    };
+
     try {
       if (editingQId) {
         await api.put(`/quizzes/questions/${editingQId}`, payload);
-        setMsg(`Đã cập nhật câu hỏi #${editingQId}.`);
+        showToast(`Đã cập nhật câu hỏi #${editingQId}.`);
       } else {
         await api.post(`/quizzes/${selectedQuizId}/questions`, payload);
-        setMsg(`Đã thêm câu hỏi vào đề #${selectedQuizId}.`);
+        showToast(`Đã thêm câu hỏi (${qForm.question_type} / ${qForm.bloom_level}) vào đề #${selectedQuizId}.`);
       }
       setEditingQId(null);
       setQForm(EMPTY_Q);
       loadDetail(selectedQuizId);
       loadMaster();
     } catch (err) {
-      setMsg(err.response?.data?.detail || 'Lỗi lưu câu hỏi.');
+      setFormError(err.response?.data?.detail || 'Lỗi dữ liệu câu hỏi, vui lòng kiểm tra lại.');
     }
   };
 
   const handleDeleteQuestion = async (qid) => {
-    if (!window.confirm(`Xóa câu hỏi #${qid}?`)) return;
-    await api.delete(`/quizzes/questions/${qid}`);
-    setMsg(`Đã xóa câu hỏi #${qid}.`);
-    loadDetail(selectedQuizId);
-    loadMaster();
+    if (!window.confirm(`Xác nhận xóa câu hỏi #${qid}?`)) return;
+    try {
+      await api.delete(`/quizzes/questions/${qid}`);
+      showToast(`Đã xóa câu hỏi #${qid}.`);
+      loadDetail(selectedQuizId);
+      loadMaster();
+    } catch (err) {
+      showToast(err.response?.data?.detail || 'Không thể xóa câu hỏi.', 'error');
+    }
   };
 
   const activeQuiz = quizzes.find((q) => q.quiz_id === selectedQuizId);
+  const inputCls =
+    'border border-borderline rounded-lg px-2.5 py-1.5 text-[12.5px] bg-subtle focus:bg-surface text-ink placeholder:text-ink-muted';
 
   return (
-    <AppShell title="UI-04: Quản lý Đề thi (Master) & Ngân hàng Câu hỏi (Detail) — FR-07">
-      {msg && <div className="mb-4 p-3 rounded-lg bg-teal-50 border border-teal-200 text-xs font-semibold text-[#0F766E]">{msg}</div>}
+    <AppShell
+      title="Biên soạn Đề kiểm tra & Trình tạo Đề phân hóa theo Ma trận Bloom"
+      subtitle="Quản trị Master–Detail 4 định dạng câu hỏi, cân bằng tỷ lệ 4 mức tư duy Bloom và sinh đề tự động"
+      actions={
+        <button
+          type="button"
+          onClick={() => setAdaptiveOpen(true)}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-accent-solid hover:bg-accent-solidhover text-white text-[12px] font-semibold transition duration-150"
+        >
+          <Sparkles size={14} strokeWidth={1.75} />
+          <span>Sinh đề Ôn tập tự động</span>
+        </button>
+      }
+    >
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+        {/* CỘT TRÁI (MASTER — 5/12) */}
+        <div className="xl:col-span-5 space-y-4">
+          <form
+            onSubmit={handleSaveQuiz}
+            className="bg-surface rounded-lg border border-borderline p-4 space-y-3"
+          >
+            <h2 className="font-heading text-[14.5px] font-bold text-primary flex items-center gap-1.5">
+              <Plus size={16} strokeWidth={1.75} />
+              <span>
+                {editingQuizId ? `Chỉnh sửa Đề #${editingQuizId}` : 'Tạo Đề kiểm tra mới (Master)'}
+              </span>
+            </h2>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* CỘT TRÁI (MASTER — 5/12): DANH SÁCH & FORM ĐỀ KIỂM TRA */}
-        <div className="lg:col-span-5 space-y-4">
-          <form onSubmit={handleSaveQuiz} className="bg-white rounded-xl border border-slate-200 p-4 space-y-2.5 shadow-sm">
-            <h3 className="text-sm font-bold text-[#1F4E79]">
-              {editingQuizId ? `Sửa Đề thi #${editingQuizId} (Master)` : '+ Tạo Đề kiểm tra mới (Master)'}
-            </h3>
-            <select required value={quizForm.lesson_id} onChange={(e) => setQuizForm({ ...quizForm, lesson_id: e.target.value })} className="w-full border rounded-lg px-2.5 py-2 text-xs">
-              {lessons.map((l) => <option key={l.lesson_id} value={l.lesson_id}>Bài #{l.lesson_id}: {l.title}</option>)}
+            <select
+              required
+              aria-label="Bài học liên kết"
+              value={quizForm.lesson_id}
+              onChange={(e) => setQuizForm({ ...quizForm, lesson_id: e.target.value })}
+              className={`w-full py-2 ${inputCls}`}
+            >
+              {lessons.map((l) => (
+                <option key={l.lesson_id} value={l.lesson_id}>
+                  [{l.subject_code}] Bài #{l.lesson_id}: {l.title}
+                </option>
+              ))}
             </select>
-            <input required placeholder="Tên đề kiểm tra..." value={quizForm.title} onChange={(e) => setQuizForm({ ...quizForm, title: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-xs" />
+
+            <input
+              required
+              minLength={3}
+              placeholder="Tên đề kiểm tra hoặc bộ bài tập..."
+              value={quizForm.title}
+              onChange={(e) => setQuizForm({ ...quizForm, title: e.target.value })}
+              className={`w-full px-3 py-2 text-[13px] ${inputCls}`}
+            />
+
             <div className="grid grid-cols-3 gap-2">
-              <input type="number" min={1} max={180} value={quizForm.time_limit_min} onChange={(e) => setQuizForm({ ...quizForm, time_limit_min: e.target.value })} className="border rounded-lg px-2 py-1.5 text-xs" placeholder="Phút" />
-              <input type="number" min={0} max={10} step="0.5" value={quizForm.pass_score} onChange={(e) => setQuizForm({ ...quizForm, pass_score: e.target.value })} className="border rounded-lg px-2 py-1.5 text-xs" placeholder="Điểm đạt" />
-              <select value={quizForm.is_active} onChange={(e) => setQuizForm({ ...quizForm, is_active: e.target.value })} className="border rounded-lg px-2 py-1.5 text-xs">
-                <option value={1}>Đang mở</option>
-                <option value={0}>Tạm khóa</option>
-              </select>
+              <div>
+                <label className="block text-[11px] text-ink-muted mb-0.5">Thời gian (phút)</label>
+                <input
+                  type="number"
+                  min={1}
+                  max={180}
+                  value={quizForm.time_limit_min}
+                  onChange={(e) => setQuizForm({ ...quizForm, time_limit_min: e.target.value })}
+                  className={`w-full tabular-nums ${inputCls}`}
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] text-ink-muted mb-0.5">Điểm đạt (/10)</label>
+                <input
+                  type="number"
+                  min={0}
+                  max={10}
+                  step="0.5"
+                  value={quizForm.pass_score}
+                  onChange={(e) => setQuizForm({ ...quizForm, pass_score: e.target.value })}
+                  className={`w-full tabular-nums ${inputCls}`}
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] text-ink-muted mb-0.5">Trạng thái</label>
+                <select
+                  value={quizForm.is_active}
+                  onChange={(e) => setQuizForm({ ...quizForm, is_active: e.target.value })}
+                  className={`w-full ${inputCls}`}
+                >
+                  <option value={1}>Đang mở</option>
+                  <option value={0}>Tạm khóa</option>
+                </select>
+              </div>
             </div>
-            <div className="flex gap-2">
-              <button className="bg-[#1F4E79] text-white text-xs font-semibold px-4 py-2 rounded-lg">
+
+            <div className="flex items-center gap-2">
+              <button
+                type="submit"
+                className="bg-primary-solid hover:bg-primary-solidhover text-white text-[12.5px] font-semibold px-4 py-2 rounded-lg transition duration-150"
+              >
                 {editingQuizId ? 'Cập nhật Đề' : 'Lưu Đề mới'}
               </button>
               {editingQuizId && (
-                <button type="button" onClick={() => setEditingQuizId(null)} className="border px-3 py-2 rounded-lg text-xs">Hủy</button>
+                <button
+                  type="button"
+                  onClick={() => setEditingQuizId(null)}
+                  className="border border-borderline px-3 py-2 rounded-lg text-[12.5px] text-ink hover:bg-subtle"
+                >
+                  Hủy
+                </button>
               )}
             </div>
           </form>
 
-          <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
-            <div className="bg-[#1F4E79] text-white px-4 py-2.5 text-xs font-bold">
-              KHUNG MASTER — DANH SÁCH ĐỀ KIỂM TRA ({quizzes.length})
+          {/* Danh sách Master */}
+          <div className="bg-surface rounded-lg border border-borderline overflow-hidden">
+            <div className="bg-primary-solid text-white px-4 py-2.5 text-[12px] font-bold uppercase tracking-wide">
+              Danh sách Đề kiểm tra ({quizzes.length})
             </div>
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-borderline">
               {quizzes.map((q) => {
                 const isSelected = q.quiz_id === selectedQuizId;
                 return (
                   <div
                     key={q.quiz_id}
                     onClick={() => setSelectedQuizId(q.quiz_id)}
-                    className={`p-3.5 cursor-pointer transition ${isSelected ? 'bg-teal-50 border-l-4 border-[#0F766E]' : 'hover:bg-slate-50'}`}
+                    className={`p-3.5 cursor-pointer transition duration-150 ${
+                      isSelected
+                        ? 'bg-accent-soft border-l-4 border-l-accent'
+                        : 'hover:bg-subtle/60'
+                    }`}
                   >
                     <div className="flex justify-between items-start gap-2">
-                      <div>
-                        <p className="text-xs font-bold text-slate-800">#{q.quiz_id} • {q.title}</p>
-                        <p className="text-[11px] text-slate-500 mt-0.5">
-                          {q.question_count} câu (Tổng trọng số: {q.total_weight}) • {q.time_limit_min}p • Đạt ≥ {q.pass_score}
+                      <div className="min-w-0">
+                        <p className="text-[13px] font-bold text-ink">
+                          #{q.quiz_id} • {q.title}
+                        </p>
+                        <p className="text-[11.5px] text-ink-secondary mt-0.5 tabular-nums">
+                          {q.question_count} câu (Tổng trọng số: {q.total_weight}) •{' '}
+                          {q.time_limit_min}p • Đạt ≥ {q.pass_score}
                         </p>
                       </div>
-                      <div className="flex gap-2 text-[11px] shrink-0" onClick={(e) => e.stopPropagation()}>
+                      <div
+                        className="flex items-center gap-1.5 shrink-0"
+                        onClick={(e) => e.stopPropagation()}
+                      >
                         <button
+                          type="button"
+                          title="Nhân bản đề kiểm tra này"
+                          onClick={() => handleCloneQuiz(q.quiz_id)}
+                          className="p-1.5 rounded-lg border border-borderline bg-surface hover:bg-subtle text-accent"
+                        >
+                          <Copy size={13} strokeWidth={1.75} />
+                        </button>
+                        <button
+                          type="button"
+                          title="Sửa thông tin đề"
                           onClick={() => {
                             setEditingQuizId(q.quiz_id);
-                            setQuizForm({ lesson_id: q.lesson_id, title: q.title, time_limit_min: q.time_limit_min, pass_score: q.pass_score, is_active: q.is_active });
+                            setQuizForm({
+                              lesson_id: q.lesson_id,
+                              title: q.title,
+                              time_limit_min: q.time_limit_min,
+                              pass_score: q.pass_score,
+                              is_active: q.is_active,
+                            });
                           }}
-                          className="text-[#1F4E79] font-semibold hover:underline"
+                          className="p-1.5 rounded-lg border border-borderline bg-surface hover:bg-subtle text-primary"
                         >
-                          Sửa
+                          <Edit3 size={13} strokeWidth={1.75} />
                         </button>
-                        <button onClick={() => handleDeleteQuiz(q.quiz_id)} className="text-red-600 font-semibold hover:underline">Xóa</button>
+                        <button
+                          type="button"
+                          title="Xóa đề"
+                          onClick={() => handleDeleteQuiz(q.quiz_id)}
+                          className="p-1.5 rounded-lg border border-red-300 dark:border-red-800 bg-surface hover:bg-danger-soft text-danger"
+                        >
+                          <Trash2 size={13} strokeWidth={1.75} />
+                        </button>
                       </div>
                     </div>
                   </div>
@@ -179,79 +515,561 @@ export default function MasterDetailPage() {
           </div>
         </div>
 
-        {/* CỘT PHẢI (DETAIL — 7/12): ĐỒNG BỘ CÂU HỎI THEO ĐỀ ĐANG CHỌN */}
-        <div className="lg:col-span-7 space-y-4">
-          <form onSubmit={handleSaveQuestion} className="bg-white rounded-xl border border-slate-200 p-4 space-y-2.5 shadow-sm">
-            <h3 className="text-sm font-bold text-[#0F766E]">
-              {editingQId ? `Sửa Câu hỏi #${editingQId}` : `+ Thêm Câu hỏi (Detail) cho Đề: ${activeQuiz?.title || '...'}`}
-            </h3>
-            <textarea required rows={2} placeholder="Nội dung câu hỏi..." value={qForm.content} onChange={(e) => setQForm({ ...qForm, content: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-xs" />
-            <div className="grid grid-cols-2 gap-2">
-              <input required placeholder="Đáp án A *" value={qForm.option_a} onChange={(e) => setQForm({ ...qForm, option_a: e.target.value })} className="border rounded-lg px-2.5 py-1.5 text-xs" />
-              <input required placeholder="Đáp án B *" value={qForm.option_b} onChange={(e) => setQForm({ ...qForm, option_b: e.target.value })} className="border rounded-lg px-2.5 py-1.5 text-xs" />
-              <input required placeholder="Đáp án C *" value={qForm.option_c} onChange={(e) => setQForm({ ...qForm, option_c: e.target.value })} className="border rounded-lg px-2.5 py-1.5 text-xs" />
-              <input required placeholder="Đáp án D *" value={qForm.option_d} onChange={(e) => setQForm({ ...qForm, option_d: e.target.value })} className="border rounded-lg px-2.5 py-1.5 text-xs" />
+        {/* CỘT PHẢI (DETAIL — 7/12) */}
+        <div className="xl:col-span-7 space-y-4">
+          {/* Thanh phân bố Ma trận Thang tư duy Bloom cho đề đang chọn */}
+          <section className="bg-surface rounded-lg border border-borderline p-4 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-primary">
+                <Layers size={16} strokeWidth={1.75} className="text-accent" />
+                <h2 className="font-heading text-[14px] font-bold">
+                  Ma trận Thang tư duy Bloom — Đề #{selectedQuizId || '—'}
+                </h2>
+              </div>
+              <span className="text-[11.5px] text-ink-muted tabular-nums">
+                Tổng {questions.length} câu
+              </span>
             </div>
-            <div className="grid grid-cols-3 gap-2">
-              <select value={qForm.correct_option} onChange={(e) => setQForm({ ...qForm, correct_option: e.target.value })} className="border rounded-lg px-2 py-1.5 text-xs font-bold">
-                {['A', 'B', 'C', 'D'].map((o) => <option key={o} value={o}>Đáp án đúng: {o}</option>)}
-              </select>
-              <select value={qForm.difficulty} onChange={(e) => setQForm({ ...qForm, difficulty: e.target.value })} className="border rounded-lg px-2 py-1.5 text-xs">
-                <option value="EASY">EASY</option><option value="MEDIUM">MEDIUM</option><option value="HARD">HARD</option>
-              </select>
-              <input type="number" step="0.5" min="0.5" max="10" value={qForm.weight} onChange={(e) => setQForm({ ...qForm, weight: e.target.value })} className="border rounded-lg px-2 py-1.5 text-xs" placeholder="Trọng số" />
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {bloomMatrix.map((b) => (
+                <div
+                  key={b.code}
+                  className="p-2.5 rounded-lg bg-subtle border border-borderline space-y-1"
+                >
+                  <div className="flex items-center justify-between text-[11.5px]">
+                    <span className="font-semibold text-ink">{b.label}</span>
+                    <span className="font-mono font-bold text-primary tabular-nums">{b.pct}%</span>
+                  </div>
+                  <div className="w-full h-1.5 rounded-full bg-canvas overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-accent"
+                      style={{ width: `${b.pct}%` }}
+                    />
+                  </div>
+                  <p className="text-[11px] text-ink-muted tabular-nums">{b.count} câu hỏi</p>
+                </div>
+              ))}
             </div>
-            <input required placeholder="Lời giải chi tiết (hiển thị sau khi học sinh nộp bài)..." value={qForm.explanation} onChange={(e) => setQForm({ ...qForm, explanation: e.target.value })} className="w-full border rounded-lg px-3 py-1.5 text-xs" />
-            <div className="flex gap-2">
-              <button disabled={!selectedQuizId} className="bg-[#0F766E] text-white text-xs font-semibold px-4 py-2 rounded-lg">
+          </section>
+
+          {/* Form thêm/sửa câu hỏi */}
+          <form
+            onSubmit={handleSaveQuestion}
+            className="bg-surface rounded-lg border border-borderline p-4 space-y-3"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-heading text-[14.5px] font-bold text-accent">
+                {editingQId
+                  ? `Chỉnh sửa Câu hỏi #${editingQId}`
+                  : `Thêm Câu hỏi vào Đề: ${activeQuiz?.title || '...'}`}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setPreviewKatex((p) => !p)}
+                className="inline-flex items-center gap-1 text-[12px] font-semibold text-primary hover:underline"
+              >
+                <Eye size={14} strokeWidth={1.75} />
+                <span>{previewKatex ? 'Ẩn khung xem trước' : 'Xem trước công thức KaTeX'}</span>
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1 bg-subtle border border-borderline rounded-lg">
+              {Object.values(QUESTION_TYPES).map((qt) => (
+                <button
+                  type="button"
+                  key={qt.code}
+                  onClick={() => handleChangeQuestionType(qt.code)}
+                  className={`py-1.5 px-2 rounded-lg text-[12px] font-semibold transition duration-150 ${
+                    qForm.question_type === qt.code
+                      ? 'bg-primary-solid text-white'
+                      : 'text-ink-secondary hover:text-ink'
+                  }`}
+                >
+                  {qt.shortLabel}
+                </button>
+              ))}
+            </div>
+
+            {formError && (
+              <div className="p-2.5 rounded-lg bg-danger-soft border border-red-300 dark:border-red-800 text-[12.5px] font-medium text-danger">
+                {formError}
+              </div>
+            )}
+
+            <textarea
+              required
+              minLength={5}
+              rows={2}
+              placeholder="Nội dung câu hỏi (hỗ trợ LaTeX như $v_0 = 30\text{ m/s}$, $\Delta = b^2 - 4ac$)..."
+              value={qForm.content}
+              onChange={(e) => setQForm({ ...qForm, content: e.target.value })}
+              className={`w-full px-3 py-2 text-[13px] ${inputCls}`}
+            />
+
+            {qForm.question_type === 'MCQ' && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input
+                  required
+                  placeholder="Phương án A *"
+                  value={qForm.option_a}
+                  onChange={(e) => setQForm({ ...qForm, option_a: e.target.value })}
+                  className={inputCls}
+                />
+                <input
+                  required
+                  placeholder="Phương án B *"
+                  value={qForm.option_b}
+                  onChange={(e) => setQForm({ ...qForm, option_b: e.target.value })}
+                  className={inputCls}
+                />
+                <input
+                  required
+                  placeholder="Phương án C *"
+                  value={qForm.option_c}
+                  onChange={(e) => setQForm({ ...qForm, option_c: e.target.value })}
+                  className={inputCls}
+                />
+                <input
+                  required
+                  placeholder="Phương án D *"
+                  value={qForm.option_d}
+                  onChange={(e) => setQForm({ ...qForm, option_d: e.target.value })}
+                  className={inputCls}
+                />
+              </div>
+            )}
+
+            {qForm.question_type === 'NUMERIC' && (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <div>
+                  <label className="block text-[11px] text-ink-muted mb-0.5">Đáp số chuẩn *</label>
+                  <input
+                    required
+                    placeholder="Ví dụ: 91.84"
+                    value={qForm.expected_answer}
+                    onChange={(e) => setQForm({ ...qForm, expected_answer: e.target.value })}
+                    className={`w-full tabular-nums ${inputCls}`}
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] text-ink-muted mb-0.5">Sai số (±tolerance)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    value={qForm.tolerance}
+                    onChange={(e) => setQForm({ ...qForm, tolerance: e.target.value })}
+                    className={`w-full tabular-nums ${inputCls}`}
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] text-ink-muted mb-0.5">Đơn vị đo</label>
+                  <input
+                    placeholder="m, m/s, V, Hz..."
+                    value={qForm.unit}
+                    onChange={(e) => setQForm({ ...qForm, unit: e.target.value })}
+                    className={`w-full font-mono ${inputCls}`}
+                  />
+                </div>
+              </div>
+            )}
+
+            {qForm.question_type === 'FILL_BLANK' && (
+              <div>
+                <label className="block text-[11.5px] text-ink-secondary mb-1">
+                  Đáp án chuẩn (ngăn cách nhiều cách viết chấp nhận được bằng dấu <code className="font-mono">|</code>):
+                </label>
+                <input
+                  required
+                  placeholder="Ví dụ: XOR|cổng XOR|cong XOR"
+                  value={qForm.expected_answer}
+                  onChange={(e) => setQForm({ ...qForm, expected_answer: e.target.value })}
+                  className={`w-full ${inputCls}`}
+                />
+              </div>
+            )}
+
+            {qForm.question_type === 'TRUE_FALSE' && (
+              <div>
+                <label className="block text-[11.5px] text-ink-secondary mb-1">
+                  Đáp án chuẩn của nhận định:
+                </label>
+                <select
+                  value={qForm.expected_answer || 'TRUE'}
+                  onChange={(e) => setQForm({ ...qForm, expected_answer: e.target.value })}
+                  className={`font-semibold ${inputCls}`}
+                >
+                  <option value="TRUE">Đúng (TRUE)</option>
+                  <option value="FALSE">Sai (FALSE)</option>
+                </select>
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {qForm.question_type === 'MCQ' ? (
+                <select
+                  value={qForm.correct_option}
+                  onChange={(e) => setQForm({ ...qForm, correct_option: e.target.value })}
+                  className={`font-semibold ${inputCls}`}
+                >
+                  {['A', 'B', 'C', 'D'].map((o) => (
+                    <option key={o} value={o}>
+                      Đáp án: {o}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <div className="px-2.5 py-1.5 rounded-lg bg-subtle border border-borderline text-[12px] text-ink-secondary flex items-center">
+                  {QUESTION_TYPES[qForm.question_type]?.shortLabel}
+                </div>
+              )}
+
+              <select
+                aria-label="Mức tư duy Bloom"
+                value={qForm.bloom_level}
+                onChange={(e) => setQForm({ ...qForm, bloom_level: e.target.value })}
+                className={inputCls}
+              >
+                {BLOOM_ORDER.map((b) => (
+                  <option key={b} value={b}>
+                    Bloom: {BLOOM_META[b].label}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={qForm.difficulty}
+                onChange={(e) => setQForm({ ...qForm, difficulty: e.target.value })}
+                className={inputCls}
+              >
+                <option value="EASY">Cơ bản</option>
+                <option value="MEDIUM">Thông hiểu</option>
+                <option value="HARD">Vận dụng cao</option>
+              </select>
+
+              <input
+                type="number"
+                step="0.5"
+                min="0.5"
+                max="10"
+                value={qForm.weight}
+                onChange={(e) => setQForm({ ...qForm, weight: e.target.value })}
+                className={`tabular-nums ${inputCls}`}
+                placeholder="Trọng số"
+              />
+            </div>
+
+            <input
+              placeholder="Gợi ý phương pháp giải (làm nền cho Gia sư Socratic tầng 2)..."
+              value={qForm.hint}
+              onChange={(e) => setQForm({ ...qForm, hint: e.target.value })}
+              className={`w-full px-3 ${inputCls}`}
+            />
+
+            <input
+              required
+              minLength={3}
+              placeholder="Lời giải & công thức chi tiết..."
+              value={qForm.explanation}
+              onChange={(e) => setQForm({ ...qForm, explanation: e.target.value })}
+              className={`w-full px-3 ${inputCls}`}
+            />
+
+            {previewKatex && (
+              <div className="p-3.5 rounded-lg bg-subtle border border-borderline space-y-2 text-[13px] text-ink">
+                <p className="text-[11.5px] font-bold uppercase text-primary">Xem trước KaTeX:</p>
+                <div>
+                  <span className="font-semibold">Câu hỏi: </span>
+                  <MathMarkdown content={qForm.content || '*Chưa nhập câu hỏi*'} inline />
+                </div>
+                {qForm.explanation && (
+                  <div>
+                    <span className="font-semibold text-accent">Lời giải: </span>
+                    <MathMarkdown content={qForm.explanation} inline />
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="flex items-center gap-2">
+              <button
+                type="submit"
+                disabled={!selectedQuizId}
+                className="bg-accent-solid hover:bg-accent-solidhover disabled:opacity-50 text-white text-[12.5px] font-semibold px-4 py-2 rounded-lg transition duration-150"
+              >
                 {editingQId ? 'Cập nhật Câu hỏi' : 'Thêm Câu hỏi vào Đề'}
               </button>
               {editingQId && (
-                <button type="button" onClick={() => { setEditingQId(null); setQForm(EMPTY_Q); }} className="border px-3 py-2 rounded-lg text-xs">Hủy sửa</button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingQId(null);
+                    setFormError('');
+                    setQForm(EMPTY_Q);
+                  }}
+                  className="border border-borderline px-3 py-2 rounded-lg text-[12.5px] text-ink hover:bg-subtle"
+                >
+                  Hủy sửa
+                </button>
               )}
             </div>
           </form>
 
-          <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
-            <div className="bg-[#0F766E] text-white px-4 py-2.5 text-xs font-bold">
-              KHUNG DETAIL — NGÂN HÀNG CÂU HỎI CỦA ĐỀ #{selectedQuizId || '-'} ({questions.length} câu)
+          {/* Ngân hàng câu hỏi Detail */}
+          <div className="bg-surface rounded-lg border border-borderline overflow-hidden">
+            <div className="bg-subtle border-b border-borderline px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[12.5px] font-bold text-primary">
+                Ngân hàng câu hỏi Đề #{selectedQuizId || '—'} ({filteredQuestions.length}/
+                {questions.length} câu)
+              </span>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  aria-label="Lọc mức Bloom"
+                  value={filterBloom}
+                  onChange={(e) => setFilterBloom(e.target.value)}
+                  className="border border-borderline rounded-lg px-2 py-1 text-[11.5px] bg-surface text-ink"
+                >
+                  <option value="">Mọi mức Bloom</option>
+                  {BLOOM_ORDER.map((b) => (
+                    <option key={b} value={b}>
+                      {BLOOM_META[b].label}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  aria-label="Lọc loại câu hỏi"
+                  value={filterType}
+                  onChange={(e) => setFilterType(e.target.value)}
+                  className="border border-borderline rounded-lg px-2 py-1 text-[11.5px] bg-surface text-ink"
+                >
+                  <option value="">Tất cả định dạng</option>
+                  {Object.values(QUESTION_TYPES).map((qt) => (
+                    <option key={qt.code} value={qt.code}>
+                      {qt.shortLabel}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  aria-label="Lọc độ khó"
+                  value={filterDiff}
+                  onChange={(e) => setFilterDiff(e.target.value)}
+                  className="border border-borderline rounded-lg px-2 py-1 text-[11.5px] bg-surface text-ink"
+                >
+                  <option value="">Mọi độ khó</option>
+                  <option value="EASY">Cơ bản</option>
+                  <option value="MEDIUM">Thông hiểu</option>
+                  <option value="HARD">Vận dụng cao</option>
+                </select>
+              </div>
             </div>
-            <div className="divide-y divide-slate-100">
-              {questions.map((q, i) => (
-                <div key={q.question_id} className="p-3.5 text-xs space-y-1">
-                  <div className="flex justify-between items-start gap-2">
-                    <p className="font-bold text-slate-800">
-                      Câu {i + 1} [{q.difficulty} • w={q.weight}]: {q.content}
-                    </p>
-                    <div className="flex gap-2 shrink-0">
-                      <button
-                        onClick={() => {
-                          setEditingQId(q.question_id);
-                          setQForm({
-                            content: q.content, option_a: q.option_a, option_b: q.option_b, option_c: q.option_c, option_d: q.option_d,
-                            correct_option: q.correct_option, difficulty: q.difficulty, weight: q.weight, explanation: q.explanation,
-                          });
-                        }}
-                        className="text-[#1F4E79] font-semibold hover:underline"
-                      >
-                        Sửa
-                      </button>
-                      <button onClick={() => handleDeleteQuestion(q.question_id)} className="text-red-600 font-semibold hover:underline">Xóa</button>
+
+            <div className="divide-y divide-borderline">
+              {filteredQuestions.map((q, i) => {
+                const qtype = q.question_type || 'MCQ';
+                const bloomMeta = BLOOM_META[q.bloom_level] || BLOOM_META.UNDERSTAND;
+                const diffMeta = DIFFICULTY_META[q.difficulty] || DIFFICULTY_META.MEDIUM;
+                return (
+                  <div key={q.question_id} className="p-3.5 text-[13px] space-y-1.5">
+                    <div className="flex justify-between items-start gap-2">
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-bold text-primary">Câu {i + 1}</span>
+                          <span className="text-[11px] px-2 py-0.5 rounded-full bg-subtle border border-borderline text-ink-secondary font-medium">
+                            {QUESTION_TYPES[qtype]?.shortLabel || qtype}
+                          </span>
+                          <span
+                            className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${bloomMeta.badgeClass}`}
+                          >
+                            Bloom: {bloomMeta.label}
+                          </span>
+                          <span
+                            className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${diffMeta.badgeClass}`}
+                          >
+                            {diffMeta.label}
+                          </span>
+                          <span className="text-[11.5px] text-ink-muted tabular-nums">
+                            w = {q.weight}
+                          </span>
+                        </div>
+                        <div className="font-medium text-ink">
+                          <MathMarkdown content={q.content} inline />
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingQId(q.question_id);
+                            setFormError('');
+                            setQForm({
+                              question_type: qtype,
+                              bloom_level: q.bloom_level || 'UNDERSTAND',
+                              content: q.content,
+                              option_a: q.option_a || '',
+                              option_b: q.option_b || '',
+                              option_c: q.option_c || '',
+                              option_d: q.option_d || '',
+                              correct_option: q.correct_option || 'A',
+                              expected_answer: q.expected_answer || '',
+                              tolerance: q.tolerance ?? 0.01,
+                              unit: q.unit || '',
+                              hint: q.hint || '',
+                              difficulty: q.difficulty,
+                              weight: q.weight,
+                              explanation: q.explanation,
+                            });
+                          }}
+                          className="p-1.5 rounded-lg border border-borderline text-primary hover:bg-subtle"
+                        >
+                          <Edit3 size={13} strokeWidth={1.75} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteQuestion(q.question_id)}
+                          className="p-1.5 rounded-lg border border-red-300 dark:border-red-800 text-danger hover:bg-danger-soft"
+                        >
+                          <Trash2 size={13} strokeWidth={1.75} />
+                        </button>
+                      </div>
                     </div>
+
+                    {qtype === 'MCQ' ? (
+                      <p className="text-[12px] text-ink-secondary">
+                        A: {q.option_a} | B: {q.option_b} | C: {q.option_c} | D: {q.option_d} —{' '}
+                        <b className="text-success">Đúng: {q.correct_option}</b>
+                      </p>
+                    ) : (
+                      <p className="text-[12px] text-ink-secondary">
+                        Đáp án chuẩn:{' '}
+                        <b className="text-success">
+                          {q.expected_answer} {q.unit || ''}
+                          {qtype === 'NUMERIC' ? ` (±${q.tolerance ?? 0.01})` : ''}
+                        </b>
+                      </p>
+                    )}
+                    <p className="text-[12px] text-ink-muted">
+                      <b>Giải thích:</b> <MathMarkdown content={q.explanation} inline />
+                    </p>
                   </div>
-                  <p className="text-slate-600">
-                    A: {q.option_a} | B: {q.option_b} | C: {q.option_c} | D: {q.option_d} — <b className="text-emerald-700">Đúng: {q.correct_option}</b>
-                  </p>
-                  <p className="text-slate-500 italic">Giải thích: {q.explanation}</p>
-                </div>
-              ))}
-              {questions.length === 0 && (
-                <p className="p-6 text-center text-xs text-slate-400">Đề này chưa có câu hỏi nào. Hãy thêm ở form phía trên.</p>
+                );
+              })}
+
+              {filteredQuestions.length === 0 && (
+                <p className="p-6 text-center text-[13px] text-ink-muted">
+                  Không có câu hỏi nào khớp bộ lọc hiện tại.
+                </p>
               )}
             </div>
           </div>
         </div>
       </div>
+
+      {/* Modal Trình tạo Đề thi Phân hóa theo Ma trận Bloom */}
+      <Modal
+        open={adaptiveOpen}
+        title="Sinh đề Ôn tập tự động theo Ma trận Bloom"
+        onClose={() => setAdaptiveOpen(false)}
+        maxWidth="max-w-lg"
+      >
+        <form onSubmit={handleGenerateAdaptive} className="space-y-3.5 text-[13px]">
+          <p className="text-ink-secondary">
+            Chọn phân môn và số lượng câu hỏi cho từng bậc tư duy Bloom để hệ thống tự động rút câu hỏi
+            từ ngân hàng và tạo bộ đề cân bằng.
+          </p>
+
+          <div>
+            <label className="block text-[12px] font-semibold text-ink-secondary mb-1">
+              Tên bộ đề mới *
+            </label>
+            <input
+              required
+              minLength={3}
+              value={adaptiveForm.title}
+              onChange={(e) => setAdaptiveForm({ ...adaptiveForm, title: e.target.value })}
+              className={`w-full py-2 ${inputCls}`}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label className="block text-[12px] font-semibold text-ink-secondary mb-1">
+                Bài học gắn kết
+              </label>
+              <select
+                required
+                value={adaptiveForm.lesson_id}
+                onChange={(e) => setAdaptiveForm({ ...adaptiveForm, lesson_id: e.target.value })}
+                className={`w-full py-2 ${inputCls}`}
+              >
+                {lessons.map((l) => (
+                  <option key={l.lesson_id} value={l.lesson_id}>
+                    [{l.subject_code}] {l.title}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-[12px] font-semibold text-ink-secondary mb-1">
+                Ưu tiên nguồn câu hỏi môn
+              </label>
+              <select
+                value={adaptiveForm.subject_id}
+                onChange={(e) => setAdaptiveForm({ ...adaptiveForm, subject_id: e.target.value })}
+                className={`w-full py-2 ${inputCls}`}
+              >
+                <option value="">Theo bài học đã chọn</option>
+                {subjects.map((s) => (
+                  <option key={s.subject_id} value={s.subject_id}>
+                    {s.code} • {s.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="p-3 rounded-lg bg-subtle border border-borderline space-y-2">
+            <p className="text-[12px] font-bold text-primary">Phân bổ số câu theo 4 mức Bloom:</p>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {BLOOM_ORDER.map((b) => (
+                <div key={b}>
+                  <label className="block text-[11px] text-ink-secondary mb-0.5">
+                    {BLOOM_META[b].label}
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={15}
+                    value={adaptiveForm[b]}
+                    onChange={(e) => setAdaptiveForm({ ...adaptiveForm, [b]: e.target.value })}
+                    className={`w-full tabular-nums ${inputCls}`}
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setAdaptiveOpen(false)}
+              className="px-3.5 py-2 rounded-lg border border-borderline text-ink-secondary hover:bg-subtle font-semibold"
+            >
+              Hủy
+            </button>
+            <button
+              type="submit"
+              disabled={generatingAdaptive}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-accent-solid hover:bg-accent-solidhover disabled:opacity-50 text-white font-semibold"
+            >
+              <Sparkles size={14} strokeWidth={1.75} />
+              <span>{generatingAdaptive ? 'Đang sinh đề...' : 'Tạo đề phân hóa ngay'}</span>
+            </button>
+          </div>
+        </form>
+      </Modal>
     </AppShell>
   );
 }

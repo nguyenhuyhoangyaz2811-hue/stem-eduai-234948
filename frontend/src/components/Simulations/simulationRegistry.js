@@ -1,0 +1,621 @@
+/**
+ * Trung tâm đăng ký (Registry) cho toàn bộ 12 phòng mô phỏng HTML5 Canvas 2D của STEM-EduAI V3.1.
+ * Mỗi sim_type khai báo: engine Canvas, tham số mặc định BVA, mô tả bộ điều khiển,
+ * danh sách chỉ số Telemetry (tabular-nums), trục đồ thị bảng số liệu và các Nhiệm vụ Lab.
+ */
+
+import * as projectileEngine from './engines/projectileEngine';
+import * as pendulumEngine from './engines/pendulumEngine';
+import * as chemEngine from './engines/chemEngine';
+import * as binarySearchEngine from './engines/binarySearchEngine';
+import * as sortingEngine from './engines/sortingEngine';
+import * as pathfindingEngine from './engines/pathfindingEngine';
+import * as logicCircuitEngine from './engines/logicCircuitEngine';
+import * as ohmCircuitEngine from './engines/ohmCircuitEngine';
+import * as opticsLensEngine from './engines/opticsLensEngine';
+import * as parabolaEngine from './engines/parabolaEngine';
+import * as trigCircleEngine from './engines/trigCircleEngine';
+import * as vector2dEngine from './engines/vector2dEngine';
+
+export const SIMULATION_REGISTRY = {
+  PROJECTILE_MOTION: {
+    simType: 'PROJECTILE_MOTION',
+    subjectCode: 'SCI',
+    shortName: 'Ném xiên 2D & Parabol',
+    tagline: 'Khảo sát tầm xa L, độ cao cực đại H và hai góc phụ nhau.',
+    engine: projectileEngine,
+    animated: true,
+    supportsGhost: true,
+    defaultParams: { v0: 30, angle: 45, g: 9.8 },
+    controls: [
+      { key: 'v0', label: 'Vận tốc đầu v₀', unit: 'm/s', type: 'range', min: 5, max: 100, step: 1 },
+      { key: 'angle', label: 'Góc ném α', unit: '°', type: 'range', min: 0, max: 90, step: 1 },
+      {
+        key: 'g',
+        label: 'Trọng trường g',
+        unit: 'm/s²',
+        type: 'range',
+        min: 1.6,
+        max: 24.8,
+        step: 0.1,
+        presets: [
+          { label: 'Mặt Trăng (1.6)', value: 1.6 },
+          { label: 'Trái Đất (9.8)', value: 9.8 },
+          { label: 'Sao Mộc (24.8)', value: 24.8 },
+        ],
+      },
+    ],
+    telemetry: [
+      { key: 'range_m', label: 'Tầm xa L', unit: 'm' },
+      { key: 'max_height_m', label: 'Độ cao H', unit: 'm' },
+      { key: 'flight_time_s', label: 'Thời gian T', unit: 's' },
+      { key: 'vx_ms', label: 'Vận tốc vx', unit: 'm/s' },
+    ],
+    chartSpec: { xKey: 'angle', xLabel: 'Góc α (°)', yKey: 'range_m', yLabel: 'Tầm xa L (m)' },
+    missions: [
+      {
+        id: 'proj_target_80',
+        title: 'Bắn trúng bia mục tiêu 80 m (±3 m)',
+        hint: 'Chỉnh v₀ và góc α sao cho tầm xa L ∈ [77 m; 83 m].',
+        check: (_p, m) => m.range_m >= 77 && m.range_m <= 83,
+      },
+      {
+        id: 'proj_moon_45',
+        title: 'Kiểm chứng tầm xa cực đại trên Mặt Trăng',
+        hint: 'Chọn trọng trường Mặt Trăng g = 1.6 m/s², đặt góc α = 45° và đạt L ≥ 200 m.',
+        check: (p, m) => Math.abs(Number(p.g) - 1.6) <= 0.05 && Number(p.angle) === 45 && m.range_m >= 200,
+      },
+    ],
+  },
+
+  PENDULUM_ENERGY: {
+    simType: 'PENDULUM_ENERGY',
+    subjectCode: 'SCI',
+    shortName: 'Con lắc đơn & Cơ năng',
+    tagline: 'Tích phân RK4 kiểm chứng định luật bảo toàn cơ năng Wđ + Wt.',
+    engine: pendulumEngine,
+    animated: true,
+    defaultParams: { length_m: 2.0, angle_deg: 35, gravity: 9.8, mass_kg: 1.0, damping: 0.0 },
+    controls: [
+      { key: 'length_m', label: 'Chiều dài dây L', unit: 'm', type: 'range', min: 0.5, max: 4.0, step: 0.1 },
+      { key: 'angle_deg', label: 'Góc lệch đầu θ₀', unit: '°', type: 'range', min: 5, max: 75, step: 1 },
+      {
+        key: 'gravity',
+        label: 'Gia tốc trọng trường g',
+        unit: 'm/s²',
+        type: 'range',
+        min: 1.6,
+        max: 24.8,
+        step: 0.1,
+        presets: [
+          { label: 'Mặt Trăng (1.6)', value: 1.6 },
+          { label: 'Trái Đất (9.8)', value: 9.8 },
+        ],
+      },
+      { key: 'mass_kg', label: 'Khối lượng quả nặng m', unit: 'kg', type: 'range', min: 0.5, max: 5.0, step: 0.5 },
+      { key: 'damping', label: 'Hệ số ma sát b', unit: '', type: 'range', min: 0.0, max: 0.15, step: 0.01 },
+    ],
+    telemetry: [
+      { key: 'period_s', label: 'Chu kỳ T', unit: 's' },
+      { key: 'v_max_ms', label: 'Vận tốc v_max', unit: 'm/s' },
+      { key: 'kinetic_j', label: 'Động năng Wđ', unit: 'J' },
+      { key: 'total_energy_j', label: 'Cơ năng W', unit: 'J' },
+    ],
+    chartSpec: { xKey: 'length_m', xLabel: 'Chiều dài L (m)', yKey: 'period_s', yLabel: 'Chu kỳ T (s)' },
+    missions: [
+      {
+        id: 'pend_period_2s',
+        title: 'Chế tạo con lắc đồng hồ có chu kỳ T ≈ 2,0 s',
+        hint: 'Trên Trái Đất (g = 9.8), chọn chiều dài dây L ≈ 1,0 m để T ∈ [1.95; 2.05] s.',
+        check: (_p, m) => m.period_s >= 1.95 && m.period_s <= 2.05,
+      },
+      {
+        id: 'pend_conserve',
+        title: 'Kiểm chứng bảo toàn cơ năng với góc lớn ≥ 50°',
+        hint: 'Đặt ma sát b = 0 và góc lệch ban đầu θ₀ ≥ 50° để quan sát W không đổi.',
+        check: (p) => Number(p.damping) === 0 && Number(p.angle_deg) >= 50,
+      },
+    ],
+  },
+
+  CHEM_REACTION: {
+    simType: 'CHEM_REACTION',
+    subjectCode: 'SCI',
+    shortName: 'Động học Hóa học & Va chạm',
+    tagline: 'Quy tắc Van’t Hoff, nồng độ mol và tác động hạ Ea của chất xúc tác.',
+    engine: chemEngine,
+    animated: true,
+    defaultParams: { temp_c: 25, conc_m: 1.0, catalyst: 0 },
+    controls: [
+      { key: 'temp_c', label: 'Nhiệt độ dung dịch T', unit: '°C', type: 'range', min: 10, max: 100, step: 1 },
+      { key: 'conc_m', label: 'Nồng độ mol C', unit: 'M', type: 'range', min: 0.1, max: 5.0, step: 0.1 },
+      {
+        key: 'catalyst',
+        label: 'Chất xúc tác (hạ năng lượng hoạt hóa Ea)',
+        type: 'toggle',
+        onLabel: 'Đang dùng xúc tác (Ea = 38 kJ/mol)',
+        offLabel: 'Không xúc tác (Ea = 65 kJ/mol)',
+      },
+    ],
+    telemetry: [
+      { key: 'rate_rel', label: 'Tốc độ tương đối', unit: '×' },
+      { key: 'effective_collisions_pct', label: 'Va chạm hiệu quả', unit: '%' },
+      { key: 'ea_kj_mol', label: 'Năng lượng Ea', unit: 'kJ/mol' },
+    ],
+    chartSpec: { xKey: 'temp_c', xLabel: 'Nhiệt độ (°C)', yKey: 'rate_rel', yLabel: 'Tốc độ (×)' },
+    missions: [
+      {
+        id: 'chem_eff_75',
+        title: 'Đạt tỷ lệ va chạm hiệu quả từ 75% trở lên',
+        hint: 'Tăng nhiệt độ, nồng độ hoặc bật chất xúc tác để vượt ngưỡng 75%.',
+        check: (_p, m) => m.effective_collisions_pct >= 75,
+      },
+      {
+        id: 'chem_cat_low_temp',
+        title: 'Đạt tốc độ ≥ 8× ở nhiệt độ vừa phải (T ≤ 45°C)',
+        hint: 'Bật chất xúc tác kết hợp nồng độ mol cao mà không cần đun sôi dung dịch.',
+        check: (p, m) => Number(p.catalyst) === 1 && Number(p.temp_c) <= 45 && m.rate_rel >= 8,
+      },
+    ],
+  },
+
+  BINARY_SEARCH: {
+    simType: 'BINARY_SEARCH',
+    subjectCode: 'TECH',
+    shortName: 'Tìm kiếm Nhị phân O(log n)',
+    tagline: 'Quan sát con trỏ Left – Mid – Right thu hẹp một nửa không gian tìm kiếm.',
+    engine: binarySearchEngine,
+    animated: true,
+    supportsStep: true,
+    defaultParams: { array_size: 15, target: 42 },
+    controls: [
+      { key: 'array_size', label: 'Kích thước mảng n', unit: 'pt', type: 'range', min: 7, max: 31, step: 1 },
+      { key: 'target', label: 'Khóa cần tìm K', unit: '', type: 'range', min: 1, max: 99, step: 1 },
+    ],
+    telemetry: [
+      { key: 'steps_taken', label: 'Bước nhị phân', unit: '' },
+      { key: 'max_steps_log2', label: 'Giới hạn log₂n+1', unit: '' },
+      { key: 'linear_steps', label: 'Bước tuần tự O(n)', unit: '' },
+      { key: 'status_label', label: 'Trạng thái', unit: '' },
+    ],
+    chartSpec: { xKey: 'array_size', xLabel: 'Kích thước n', yKey: 'max_steps_log2', yLabel: 'Bước tối đa' },
+    missions: [
+      {
+        id: 'bs_large_array',
+        title: 'Tìm kiếm trên mảng lớn n ≥ 25 với tối đa 5 bước',
+        hint: 'Tăng kích thước mảng n ≥ 25 và quan sát giới hạn log₂n + 1 vẫn ≤ 5.',
+        check: (p, m) => Number(p.array_size) >= 25 && m.max_steps_log2 <= 5,
+      },
+      {
+        id: 'bs_found_item',
+        title: 'Tìm thấy phần tử tồn tại nhanh hơn tìm tuần tự',
+        hint: 'Chọn khóa K khớp một phần tử trong nửa phải mảng và chạy tới khi tìm thấy.',
+        check: (_p, m) => m.found_index >= 0 && m.steps_taken < m.linear_steps,
+      },
+    ],
+  },
+
+  SORTING_ALGO: {
+    simType: 'SORTING_ALGO',
+    subjectCode: 'TECH',
+    shortName: 'Đấu trường Thuật toán Sắp xếp',
+    tagline: 'So sánh Bubble Sort, Selection Sort và Insertion Sort theo số phép so sánh & swap.',
+    engine: sortingEngine,
+    animated: true,
+    supportsStep: true,
+    extraActions: [{ id: 'randomize', label: 'Trộn mảng mới' }],
+    defaultParams: { array_size: 14, speed: 5, algorithm: 'BUBBLE' },
+    controls: [
+      {
+        key: 'algorithm',
+        label: 'Thuật toán sắp xếp',
+        type: 'enum',
+        options: [
+          { value: 'BUBBLE', label: 'Bubble Sort' },
+          { value: 'SELECTION', label: 'Selection Sort' },
+          { value: 'INSERTION', label: 'Insertion Sort' },
+        ],
+      },
+      { key: 'array_size', label: 'Số phần tử mảng n', unit: 'pt', type: 'range', min: 6, max: 28, step: 1 },
+      { key: 'speed', label: 'Tốc độ mô phỏng', unit: '×', type: 'range', min: 1, max: 10, step: 1 },
+    ],
+    telemetry: [
+      { key: 'algorithm', label: 'Thuật toán', unit: '' },
+      { key: 'comparisons', label: 'Phép so sánh', unit: '' },
+      { key: 'swaps', label: 'Phép hoán vị', unit: '' },
+      { key: 'progress_pct', label: 'Tiến độ', unit: '%' },
+    ],
+    chartSpec: { xKey: 'array_size', xLabel: 'Số phần tử n', yKey: 'comparisons', yLabel: 'Phép so sánh' },
+    missions: [
+      {
+        id: 'sort_selection_swaps',
+        title: 'Chứng minh Selection Sort hoán vị ≤ n - 1 lần',
+        hint: 'Chọn Selection Sort và chạy hoàn tất 100% để kiểm chứng số lần hoán vị.',
+        check: (p, m) => p.algorithm === 'SELECTION' && m.is_sorted && m.swaps <= Number(p.array_size) - 1,
+      },
+      {
+        id: 'sort_complete_20',
+        title: 'Hoàn tất sắp xếp mảng kích thước lớn (n ≥ 18)',
+        hint: 'Tăng n ≥ 18, tăng tốc độ và chờ thuật toán sắp xong 100%.',
+        check: (p, m) => Number(p.array_size) >= 18 && m.is_sorted,
+      },
+    ],
+  },
+
+  PATHFINDING_GRID: {
+    simType: 'PATHFINDING_GRID',
+    subjectCode: 'TECH',
+    shortName: 'Tìm đường Đồ thị Lưới 2D',
+    tagline: 'Vẽ tường trực tiếp bằng chuột để so sánh BFS, DFS và Dijkstra.',
+    engine: pathfindingEngine,
+    animated: true,
+    supportsStep: true,
+    extraActions: [
+      { id: 'sample_maze', label: 'Mê cung mẫu' },
+      { id: 'clear_walls', label: 'Xóa tường' },
+    ],
+    defaultParams: { grid_cols: 16, grid_rows: 10, algorithm: 'BFS' },
+    controls: [
+      {
+        key: 'algorithm',
+        label: 'Thuật toán duyệt đồ thị',
+        type: 'enum',
+        options: [
+          { value: 'BFS', label: 'BFS (Rộng)' },
+          { value: 'DFS', label: 'DFS (Sâu)' },
+          { value: 'DIJKSTRA', label: 'Dijkstra' },
+        ],
+      },
+      { key: 'grid_cols', label: 'Số cột bản đồ', unit: 'cột', type: 'range', min: 10, max: 24, step: 1 },
+      { key: 'grid_rows', label: 'Số hàng bản đồ', unit: 'hàng', type: 'range', min: 8, max: 14, step: 1 },
+    ],
+    telemetry: [
+      { key: 'algorithm', label: 'Thuật toán', unit: '' },
+      { key: 'visited_count', label: 'Ô đã duyệt', unit: '' },
+      { key: 'path_length', label: 'Độ dài đường', unit: 'bước' },
+      { key: 'reachable', label: 'Kết quả', unit: '' },
+    ],
+    chartSpec: { xKey: 'visited_count', xLabel: 'Số ô đã duyệt', yKey: 'path_length', yLabel: 'Độ dài đường đi' },
+    missions: [
+      {
+        id: 'path_bfs_found',
+        title: 'Tìm đường ngắn nhất qua mê cung bằng BFS',
+        hint: 'Chọn BFS, giữ mê cung mẫu (hoặc tự vẽ tường) và chạy đến khi hoàn tất.',
+        check: (p, m) => p.algorithm === 'BFS' && m.path_length > 0 && m.wall_count >= 4,
+      },
+      {
+        id: 'path_compare_dfs',
+        title: 'So sánh đường đi của DFS hoặc Dijkstra trên bản đồ có vật cản',
+        hint: 'Chuyển sang DFS hoặc Dijkstra và quan sát số ô đã duyệt cùng độ dài đường đi.',
+        check: (p, m) => (p.algorithm === 'DFS' || p.algorithm === 'DIJKSTRA') && m.path_length > 0,
+      },
+    ],
+  },
+
+  LOGIC_CIRCUIT: {
+    simType: 'LOGIC_CIRCUIT',
+    subjectCode: 'ENG',
+    shortName: 'Cổng Logic Số & Bảng Chân trị',
+    tagline: 'Thực hành 6 cổng AND, OR, XOR, NOT, NAND, NOR với bảng chân trị động.',
+    engine: logicCircuitEngine,
+    animated: true,
+    defaultParams: { gate: 'AND', input_a: 1, input_b: 0 },
+    controls: [
+      {
+        key: 'gate',
+        label: 'Loại cổng logic',
+        type: 'enum',
+        options: [
+          { value: 'AND', label: 'AND' },
+          { value: 'OR', label: 'OR' },
+          { value: 'XOR', label: 'XOR' },
+          { value: 'NOT', label: 'NOT' },
+          { value: 'NAND', label: 'NAND' },
+          { value: 'NOR', label: 'NOR' },
+        ],
+      },
+      { key: 'input_a', label: 'Ngõ vào bit A', type: 'toggle', onLabel: 'A = 1 (HIGH)', offLabel: 'A = 0 (LOW)' },
+      { key: 'input_b', label: 'Ngõ vào bit B', type: 'toggle', onLabel: 'B = 1 (HIGH)', offLabel: 'B = 0 (LOW)' },
+    ],
+    telemetry: [
+      { key: 'gate', label: 'Cổng đang chọn', unit: '' },
+      { key: 'formula', label: 'Biểu thức Boole', unit: '' },
+      { key: 'led_output', label: 'Ngõ ra LED Y', unit: '' },
+    ],
+    chartSpec: { xKey: 'input_a', xLabel: 'Bit A', yKey: 'led_output', yLabel: 'Ngõ ra Y' },
+    missions: [
+      {
+        id: 'logic_xor_diff',
+        title: 'Kích sáng LED Y = 1 khi A = 1, B = 0 với cổng XOR',
+        hint: 'Chọn cổng XOR và bật công tắc A = 1, B = 0.',
+        check: (p, m) => p.gate === 'XOR' && Number(p.input_a) === 1 && Number(p.input_b) === 0 && m.led_output === 1,
+      },
+      {
+        id: 'logic_nand_low',
+        title: 'Tìm trạng thái duy nhất làm cổng NAND xuất mức 0',
+        hint: 'Chọn cổng NAND và thử các tổ hợp (A, B) để LED tắt (Y = 0).',
+        check: (p, m) => p.gate === 'NAND' && m.led_output === 0,
+      },
+    ],
+  },
+
+  OHM_CIRCUIT: {
+    simType: 'OHM_CIRCUIT',
+    subjectCode: 'ENG',
+    shortName: 'Mạch Định luật Ohm & Phân áp',
+    tagline: 'Khảo sát dòng điện I, điện áp cầu phân áp U_out và công suất tỏa nhiệt P.',
+    engine: ohmCircuitEngine,
+    animated: true,
+    defaultParams: { voltage_v: 12, r1_ohm: 100, r2_ohm: 200, circuit_mode: 'SERIES' },
+    controls: [
+      {
+        key: 'circuit_mode',
+        label: 'Kiểu mắc mạch',
+        type: 'enum',
+        options: [
+          { value: 'SERIES', label: 'Nối tiếp (Phân áp)' },
+          { value: 'PARALLEL', label: 'Song song' },
+        ],
+      },
+      { key: 'voltage_v', label: 'Điện áp nguồn U', unit: 'V', type: 'range', min: 1, max: 24, step: 0.5 },
+      { key: 'r1_ohm', label: 'Điện trở R₁', unit: 'Ω', type: 'range', min: 10, max: 1000, step: 10 },
+      { key: 'r2_ohm', label: 'Điện trở cảm biến R₂', unit: 'Ω', type: 'range', min: 10, max: 1000, step: 10 },
+    ],
+    telemetry: [
+      { key: 'r_eq_ohm', label: 'R tương đương', unit: 'Ω' },
+      { key: 'current_ma', label: 'Cường độ I', unit: 'mA' },
+      { key: 'u2_v', label: 'Điện áp U₂', unit: 'V' },
+      { key: 'power_w', label: 'Công suất P', unit: 'W' },
+    ],
+    chartSpec: { xKey: 'voltage_v', xLabel: 'Điện áp U (V)', yKey: 'current_ma', yLabel: 'Dòng điện I (mA)' },
+    missions: [
+      {
+        id: 'ohm_divider_half',
+        title: 'Thiết kế cầu phân áp giảm đúng một nửa điện áp nguồn',
+        hint: 'Chọn mạch Nối tiếp và chỉnh R₁ = R₂ sao cho U₂ = U / 2 (±0.1 V).',
+        check: (p, m) => p.circuit_mode === 'SERIES' && Math.abs(m.u2_v - Number(p.voltage_v) / 2) <= 0.1,
+      },
+      {
+        id: 'ohm_parallel_req',
+        title: 'Chứng minh R tương đương mắc song song luôn nhỏ hơn min(R₁, R₂)',
+        hint: 'Chuyển sang chế độ Song song và kiểm tra R_eq < min(R₁, R₂).',
+        check: (p, m) => p.circuit_mode === 'PARALLEL' && m.r_eq_ohm < Math.min(Number(p.r1_ohm), Number(p.r2_ohm)),
+      },
+    ],
+  },
+
+  OPTICS_LENS: {
+    simType: 'OPTICS_LENS',
+    subjectCode: 'ENG',
+    shortName: 'Thấu kính Hội tụ & Phân kỳ',
+    tagline: 'Dựng 3 tia sáng đặc biệt và khảo sát tính chất ảnh thật, ảnh ảo, độ phóng đại k.',
+    engine: opticsLensEngine,
+    animated: false,
+    defaultParams: { focal_cm: 12, object_dist_cm: 24, object_height_cm: 5 },
+    controls: [
+      {
+        key: 'focal_cm',
+        label: 'Tiêu cự f (f > 0 hội tụ, f < 0 phân kỳ)',
+        unit: 'cm',
+        type: 'range',
+        min: -30,
+        max: 30,
+        step: 1,
+        skipZero: true,
+        presets: [
+          { label: 'Phân kỳ (-15)', value: -15 },
+          { label: 'Hội tụ (+12)', value: 12 },
+          { label: 'Hội tụ (+20)', value: 20 },
+        ],
+      },
+      { key: 'object_dist_cm', label: 'Khoảng cách vật d', unit: 'cm', type: 'range', min: 5, max: 50, step: 1 },
+      { key: 'object_height_cm', label: 'Chiều cao vật h', unit: 'cm', type: 'range', min: 1, max: 10, step: 0.5 },
+    ],
+    telemetry: [
+      { key: 'd_prime_cm', label: "Khoảng cách ảnh d'", unit: 'cm' },
+      { key: 'magnification_k', label: 'Độ phóng đại k', unit: '×' },
+      { key: 'image_height_cm', label: "Chiều cao ảnh h'", unit: 'cm' },
+      { key: 'image_nature', label: 'Tính chất ảnh', unit: '' },
+    ],
+    chartSpec: { xKey: 'object_dist_cm', xLabel: 'Khoảng cách vật d (cm)', yKey: 'd_prime_cm', yLabel: "Vị trí ảnh d' (cm)" },
+    missions: [
+      {
+        id: 'optics_magnifier',
+        title: 'Chế độ Kính lúp: tạo ảnh ảo phóng to lớn hơn vật',
+        hint: 'Dùng thấu kính hội tụ (f > 0) và đưa vật vào trong tiêu cự (d < f).',
+        check: (p, m) => Number(p.focal_cm) > 0 && !m.is_infinity && m.d_prime_cm < 0 && m.magnification_k > 1,
+      },
+      {
+        id: 'optics_2f_equal',
+        title: 'Tạo ảnh thật ngược chiều cao bằng vật (d = 2f)',
+        hint: 'Chọn f > 0 và đặt d = 2f sao cho độ phóng đại k ≈ -1.',
+        check: (p, m) => Number(p.focal_cm) > 0 && !m.is_infinity && Math.abs(m.magnification_k + 1) <= 0.05,
+      },
+    ],
+  },
+
+  GRAPH_FUNCTION: {
+    simType: 'GRAPH_FUNCTION',
+    subjectCode: 'MATH',
+    shortName: 'Khảo sát Hàm bậc hai Parabol',
+    tagline: 'Phân tích đỉnh I, trục đối xứng, biệt thức Δ và chốt đồ thị so sánh.',
+    engine: parabolaEngine,
+    animated: false,
+    supportsGhost: true,
+    defaultParams: { a: 1, b: -2, c: -3 },
+    controls: [
+      { key: 'a', label: 'Hệ số bậc hai a', unit: '', type: 'range', min: -5, max: 5, step: 0.5 },
+      { key: 'b', label: 'Hệ số bậc nhất b', unit: '', type: 'range', min: -10, max: 10, step: 0.5 },
+      { key: 'c', label: 'Hệ số tự do c', unit: '', type: 'range', min: -10, max: 10, step: 0.5 },
+    ],
+    telemetry: [
+      { key: 'vertex_label', label: 'Tọa độ đỉnh', unit: '' },
+      { key: 'delta', label: 'Biệt thức Δ', unit: '' },
+      { key: 'roots_label', label: 'Giao trục Ox', unit: '' },
+      { key: 'concavity', label: 'Dạng đồ thị', unit: '' },
+    ],
+    chartSpec: { xKey: 'b', xLabel: 'Hệ số b', yKey: 'delta', yLabel: 'Biệt thức Δ' },
+    missions: [
+      {
+        id: 'graph_quad1',
+        title: 'Đặt đỉnh Parabol nằm trong góc phần tư thứ I (x_I > 0, y_I > 0)',
+        hint: 'Chọn a > 0, b < 0 và điều chỉnh c sao cho tung độ đỉnh dương.',
+        check: (p, m) => Number(p.a) > 0 && Array.isArray(m.vertex) && m.vertex[0] > 0 && m.vertex[1] > 0,
+      },
+      {
+        id: 'graph_tangent',
+        title: 'Cấu hình Parabol tiếp xúc trục hoành Ox (Δ = 0)',
+        hint: 'Chỉnh a, b, c sao cho Δ = b² - 4ac = 0 (ví dụ a = 1, b = -4, c = 4).',
+        check: (p, m) => Math.abs(Number(p.a)) > 0.01 && Math.abs(m.delta) <= 0.01,
+      },
+    ],
+  },
+
+  TRIG_UNIT_CIRCLE: {
+    simType: 'TRIG_UNIT_CIRCLE',
+    subjectCode: 'MATH',
+    shortName: 'Vòng tròn Lượng giác & Sóng Sin',
+    tagline: 'Liên kết điểm quay trên đường tròn đơn vị với đồ thị sin(θ), cos(θ) và tan(θ).',
+    engine: trigCircleEngine,
+    animated: true,
+    defaultParams: { angle_deg: 45, amplitude: 1.0, omega: 1.0 },
+    controls: [
+      {
+        key: 'angle_deg',
+        label: 'Góc pha θ',
+        unit: '°',
+        type: 'range',
+        min: 0,
+        max: 360,
+        step: 1,
+        presets: [
+          { label: '30°', value: 30 },
+          { label: '45°', value: 45 },
+          { label: '90°', value: 90 },
+          { label: '180°', value: 180 },
+        ],
+      },
+      { key: 'amplitude', label: 'Biên độ sóng A', unit: '', type: 'range', min: 0.5, max: 3.0, step: 0.1 },
+      { key: 'omega', label: 'Tần số góc ω', unit: 'rad/s', type: 'range', min: 0.5, max: 4.0, step: 0.5 },
+    ],
+    telemetry: [
+      { key: 'angle_deg', label: 'Góc θ', unit: '°' },
+      { key: 'sin_val', label: 'sin(θ)', unit: '' },
+      { key: 'cos_val', label: 'cos(θ)', unit: '' },
+      { key: 'tan_val', label: 'tan(θ)', unit: '' },
+    ],
+    chartSpec: { xKey: 'angle_deg', xLabel: 'Góc θ (°)', yKey: 'sin_val', yLabel: 'Giá trị sin(θ)' },
+    missions: [
+      {
+        id: 'trig_sin_eq_cos',
+        title: 'Tìm góc phần tư I có sin(θ) ≈ cos(θ) (θ ≈ 45°)',
+        hint: 'Đặt góc θ = 45° (hoặc tạm dừng gần 45°) để thấy hai cạnh góc vuông bằng nhau.',
+        check: (_p, m) => Math.abs(m.sin_val - m.cos_val) <= 0.04 && m.sin_val > 0.5,
+      },
+      {
+        id: 'trig_asymptote',
+        title: 'Quan sát điểm gián đoạn tan(θ) tại góc vuông 90° hoặc 270°',
+        hint: 'Đặt góc θ = 90° (tạm dừng quay) để thấy cos(θ) = 0 khiến tan(θ) không xác định.',
+        check: (_p, m) => m.tan_val === 'Không xác định',
+      },
+    ],
+  },
+
+  VECTOR_2D: {
+    simType: 'VECTOR_2D',
+    subjectCode: 'MATH',
+    shortName: 'Vectơ 2D & Tích vô hướng',
+    tagline: 'Kéo thả đầu mũi tên u, v kiểm chứng quy tắc hình bình hành và góc kẹp θ.',
+    engine: vector2dEngine,
+    animated: false,
+    defaultParams: { ax: 4, ay: 2, bx: 1, by: 5, op_mode: 'ADD' },
+    controls: [
+      {
+        key: 'op_mode',
+        label: 'Phép toán vectơ',
+        type: 'enum',
+        options: [
+          { value: 'ADD', label: 'Tổng u + v' },
+          { value: 'SUB', label: 'Hiệu u - v' },
+        ],
+      },
+      { key: 'ax', label: 'Hoành độ u (ax)', unit: '', type: 'range', min: -8, max: 8, step: 0.5 },
+      { key: 'ay', label: 'Tung độ u (ay)', unit: '', type: 'range', min: -8, max: 8, step: 0.5 },
+      { key: 'bx', label: 'Hoành độ v (bx)', unit: '', type: 'range', min: -8, max: 8, step: 0.5 },
+      { key: 'by', label: 'Tung độ v (by)', unit: '', type: 'range', min: -8, max: 8, step: 0.5 },
+    ],
+    telemetry: [
+      { key: 'result_coords', label: 'Vectơ kết quả', unit: '' },
+      { key: 'mag_result', label: 'Độ lớn |kết quả|', unit: '' },
+      { key: 'dot_product', label: 'Tích vô hướng u·v', unit: '' },
+      { key: 'angle_label', label: 'Góc kẹp θ', unit: '' },
+    ],
+    chartSpec: { xKey: 'angle_deg', xLabel: 'Góc kẹp θ (°)', yKey: 'dot_product', yLabel: 'Tích vô hướng u·v' },
+    missions: [
+      {
+        id: 'vec_orthogonal',
+        title: 'Dựng hai vectơ vuông góc nhau (u · v = 0)',
+        hint: 'Kéo hoặc chỉnh u(3; 4) và v(-4; 3) để tích vô hướng bằng 0 và góc θ = 90°.',
+        check: (_p, m) => m.is_orthogonal,
+      },
+      {
+        id: 'vec_cancel_zero',
+        title: 'Tạo hai vectơ đối nhau triệt tiêu hoàn toàn (|u + v| = 0)',
+        hint: 'Chọn chế độ Tổng u + v và đặt v = -u (với u ≠ 0).',
+        check: (p, m) => p.op_mode === 'ADD' && m.mag_u > 0.5 && m.mag_result <= 0.01,
+      },
+    ],
+  },
+};
+
+export function getSimulationSpec(simType) {
+  return SIMULATION_REGISTRY[simType] || SIMULATION_REGISTRY.PROJECTILE_MOTION;
+}
+
+export function extractInitialParams(simObj) {
+  const spec = getSimulationSpec(simObj?.sim_type);
+  const base = { ...spec.defaultParams };
+  const fromDb = simObj?.default_params_obj || {};
+  Object.entries(fromDb).forEach(([k, v]) => {
+    if (v && typeof v === 'object' && 'default' in v) {
+      base[k] = v.default;
+    } else if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') {
+      base[k] = v;
+    }
+  });
+  return base;
+}
+
+export function getCanvasTheme(isDark) {
+  return isDark
+    ? {
+        isDark: true,
+        bg: '#0E1520',
+        surface: '#141E2E',
+        grid: '#1E2C3E',
+        axis: '#64748B',
+        border: '#253447',
+        text: '#F1F5F9',
+        muted: '#94A3B8',
+        primary: '#38BDF8',
+        accent: '#2DD4BF',
+        amber: '#FBBF24',
+        danger: '#FB7185',
+        success: '#4ADE80',
+      }
+    : {
+        isDark: false,
+        bg: '#FAFBFD',
+        surface: '#FFFFFF',
+        grid: '#E2E8F0',
+        axis: '#64748B',
+        border: '#DCE3EC',
+        text: '#0F172A',
+        muted: '#64748B',
+        primary: '#0369A1',
+        accent: '#0D7A6F',
+        amber: '#D97706',
+        danger: '#BE123C',
+        success: '#15803D',
+      };
+}

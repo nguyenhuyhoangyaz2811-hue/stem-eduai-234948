@@ -1,463 +1,969 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import {
+  AlertCircle,
+  ArrowLeft,
+  BookOpen,
+  CheckCircle2,
+  ClipboardPlus,
+  Download,
+  GitCompare,
+  Maximize2,
+  Minimize2,
+  Pause,
+  Play,
+  Printer,
+  RotateCcw,
+  Save,
+  SkipForward,
+  Trash2,
+} from 'lucide-react';
+import {
+  CartesianGrid,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
 import AppShell from '../components/Layout/AppShell';
+import {
+  extractInitialParams,
+  getCanvasTheme,
+  getSimulationSpec,
+} from '../components/Simulations/simulationRegistry';
+import { CardSkeleton } from '../components/UI/Skeleton';
+import { useToast } from '../components/UI/Toast';
+import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
+import {
+  SUBJECT_META,
+  formatDateTimeVN,
+  getChartPalette,
+} from '../constants/stemConstants';
 import api from '../services/api';
 
+const LOGICAL_W = 760;
+const LOGICAL_H = 420;
+
+const PANEL_TABS = [
+  { id: 'controls', label: 'Điều khiển' },
+  { id: 'missions', label: 'Nhiệm vụ Lab' },
+  { id: 'report', label: 'Số liệu & Phiếu' },
+];
+
+const PILLAR_ORDER = ['SCI', 'TECH', 'ENG', 'MATH'];
+
+function escapeCsvCell(val) {
+  let text = String(val ?? '');
+  if (/^[=+\-@\t\r]/.test(text)) {
+    text = `'${text}`;
+  }
+  if (/[",\n]/.test(text)) {
+    return `"${text.replace(/"/g, '""')}"`;
+  }
+  return text;
+}
+
 export default function SimulationLabPage() {
-  const { id } = useParams();
-  const canvasRef = useRef(null);
-  const startTimeRef = useRef(Date.now());
+  const { simId, id: lessonIdParam } = useParams();
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const { isDark } = useTheme();
+  const toast = useToast();
 
-  const [simulations, setSimulations] = useState([]);
-  const [activeSim, setActiveSim] = useState(null);
-  const [history, setHistory] = useState([]);
-  const [msg, setMsg] = useState('');
-  const [bvaError, setBvaError] = useState('');
-
-  // Tham số 4 loại mô phỏng
-  const [proj, setProj] = useState({ v0: 30, angle: 45, g: 9.8 });
+  const [allSims, setAllSims] = useState([]);
+  const [sim, setSim] = useState(null);
+  const [params, setParams] = useState({});
+  const [metrics, setMetrics] = useState({});
   const [isPlaying, setIsPlaying] = useState(true);
-  const [logic, setLogic] = useState({ A: 1, B: 0, gate: 'AND' });
-  const [graph, setGraph] = useState({ a: 1, b: -2, c: -3 });
-  const [chem, setChem] = useState({ temp_c: 25, conc_m: 1.0 });
+  const [focusMode, setFocusMode] = useState(false);
+  const [activeTab, setActiveTab] = useState('controls');
+  const [measurements, setMeasurements] = useState([]);
+  const [hypothesis, setHypothesis] = useState('');
+  const [conclusion, setConclusion] = useState('');
+  const [history, setHistory] = useState([]);
+  const [hasGhost, setHasGhost] = useState(false);
 
-  const loadSimulations = async () => {
-    const { data } = await api.get('/simulations');
-    setSimulations(data);
-    const matched = data.find((s) => String(s.lesson_id) === String(id)) || data[0];
-    if (matched) setActiveSim(matched);
-  };
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
 
-  const loadHistory = async (simId) => {
-    const { data } = await api.get('/simulations/interactions/me', { params: simId ? { sim_id: simId } : {} });
-    setHistory(data);
-  };
+  const canvasRef = useRef(null);
+  const engineStateRef = useRef(null);
+  const paramsRef = useRef(params);
+  const isPlayingRef = useRef(isPlaying);
+  const themeRef = useRef(getCanvasTheme(isDark));
+  const sessionStartRef = useRef(Date.now());
+  const lastUiSyncRef = useRef(0);
 
-  useEffect(() => { loadSimulations(); }, [id]);
+  paramsRef.current = params;
+  isPlayingRef.current = isPlaying;
+  themeRef.current = getCanvasTheme(isDark);
+
+  const spec = useMemo(() => getSimulationSpec(sim?.sim_type), [sim?.sim_type]);
+  const chartPalette = useMemo(() => getChartPalette(isDark), [isDark]);
+
+  // Nạp danh sách toàn bộ 12 phòng mô phỏng cho bộ chọn gom nhóm theo S–T–E–M
   useEffect(() => {
-    if (activeSim) {
-      startTimeRef.current = Date.now();
-      loadHistory(activeSim.sim_id);
-      setBvaError('');
-      setMsg('');
-    }
-  }, [activeSim?.sim_id]);
+    api
+      .get('/simulations')
+      .then((res) => setAllSims(Array.isArray(res.data) ? res.data : []))
+      .catch(() => {});
+  }, []);
 
-  // Tính toán chỉ số vật lý / logic / đồ thị / hóa học theo thời gian thực
-  const getCurrentMetrics = () => {
-    if (!activeSim) return { params: {}, metrics: {} };
-    if (activeSim.sim_type === 'PROJECTILE_MOTION') {
-      const rad = (proj.angle * Math.PI) / 180;
-      const g = Math.max(Number(proj.g) || 9.8, 0.1);
-      const v0 = Number(proj.v0) || 0;
-      const flightTime = (2 * v0 * Math.sin(rad)) / g;
-      const maxHeight = (v0 * v0 * Math.sin(rad) * Math.sin(rad)) / (2 * g);
-      const range = (v0 * v0 * Math.sin(2 * rad)) / g;
-      return {
-        params: { v0, angle: Number(proj.angle), g },
-        metrics: {
-          range_m: Number(range.toFixed(2)),
-          max_height_m: Number(maxHeight.toFixed(2)),
-          flight_time_s: Number(flightTime.toFixed(2)),
-        },
-      };
-    }
-    if (activeSim.sim_type === 'LOGIC_CIRCUIT') {
-      const { A, B, gate } = logic;
-      let out = 0;
-      if (gate === 'AND') out = A & B;
-      else if (gate === 'OR') out = A | B;
-      else if (gate === 'XOR') out = A ^ B;
-      else if (gate === 'NOT') out = A ? 0 : 1;
-      return { params: logic, metrics: { led_output: out } };
-    }
-    if (activeSim.sim_type === 'GRAPH_FUNCTION') {
-      const { a, b, c } = graph;
-      const vx = a !== 0 ? Number((-b / (2 * a)).toFixed(2)) : 0;
-      const vy = Number((a * vx * vx + b * vx + c).toFixed(2));
-      const delta = Number((b * b - 4 * a * c).toFixed(2));
-      return {
-        params: graph,
-        metrics: { vertex: [vx, vy], delta, direction: a >= 0 ? 'up' : 'down' },
-      };
-    }
-    const rate = Number(((chem.temp_c / 25) * chem.conc_m * 1.4).toFixed(2));
-    return { params: chem, metrics: { reaction_rate_index: rate, effective_collisions_pct: Math.min(98, Math.round(rate * 18)) } };
-  };
+  const groupedSims = useMemo(() => {
+    return PILLAR_ORDER.map((code) => ({
+      code,
+      label: SUBJECT_META[code]?.shortLabel || code,
+      items: allSims.filter((s) => s.subject_code === code),
+    })).filter((g) => g.items.length > 0);
+  }, [allSims]);
 
-  // Kiểm tra biên BVA trực tiếp ở Frontend
-  const validateBVA = (params) => {
-    const cfg = activeSim?.default_params_obj || {};
-    for (const [k, rule] of Object.entries(cfg)) {
-      if (rule && typeof rule === 'object' && 'min' in rule && 'max' in rule && k in params) {
-        const val = Number(params[k]);
-        if (Number.isNaN(val) || val < rule.min || val > rule.max) {
-          return `Vi phạm ngưỡng biên BVA: '${k}' phải nằm trong khoảng [${rule.min}, ${rule.max}].`;
-        }
-      }
-    }
-    return '';
-  };
+  const loadSimulation = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const endpoint = simId
+        ? `/simulations/${simId}`
+        : `/simulations/by-lesson/${lessonIdParam || 1}`;
+      const res = await api.get(endpoint);
+      const simObj = res.data;
+      setSim(simObj);
 
-  // Động cơ đồ họa HTML5 Canvas 60 FPS
+      const nextSpec = getSimulationSpec(simObj.sim_type);
+      const initParams = extractInitialParams(simObj);
+      setParams(initParams);
+      paramsRef.current = initParams;
+
+      const initState = nextSpec.engine.createInitialState(initParams);
+      engineStateRef.current = initState;
+      setMetrics(nextSpec.engine.computeMetrics(initParams, initState));
+      setIsPlaying(Boolean(nextSpec.animated));
+      setMeasurements([]);
+      setHasGhost(false);
+      setHypothesis('');
+      setConclusion('');
+      sessionStartRef.current = Date.now();
+
+      const histRes = await api
+        .get('/simulations/interactions/me', { params: { sim_id: simObj.sim_id } })
+        .catch(() => ({ data: [] }));
+      setHistory(Array.isArray(histRes.data) ? histRes.data : []);
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Không tìm thấy phòng mô phỏng yêu cầu.');
+    } finally {
+      setLoading(false);
+    }
+  }, [simId, lessonIdParam]);
+
   useEffect(() => {
+    loadSimulation();
+  }, [loadSimulation]);
+
+  // Vòng lặp vẽ HTML5 Canvas 60 FPS HiDPI sạch sẽ, dọn dẹp triệt để khi unmount hoặc đổi mô phỏng
+  useEffect(() => {
+    if (!sim || !canvasRef.current) return undefined;
     const canvas = canvasRef.current;
-    if (!canvas || !activeSim) return;
     const ctx = canvas.getContext('2d');
-    let animId;
-    let t = 0;
+    if (!ctx) return undefined;
 
-    // Khởi tạo hạt cho mô phỏng hóa học
-    const particles = Array.from({ length: Math.min(60, Math.round(chem.conc_m * 15) + 8) }, () => ({
-      x: Math.random() * (canvas.width - 20) + 10,
-      y: Math.random() * (canvas.height - 20) + 10,
-      vx: (Math.random() - 0.5) * (chem.temp_c / 15),
-      vy: (Math.random() - 0.5) * (chem.temp_c / 15),
-      type: Math.random() > 0.5 ? 'A' : 'B',
-    }));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = LOGICAL_W * dpr;
+    canvas.height = LOGICAL_H * dpr;
 
-    const render = () => {
-      const W = canvas.width;
-      const H = canvas.height;
-      ctx.clearRect(0, 0, W, H);
-      ctx.fillStyle = '#0F172A';
-      ctx.fillRect(0, 0, W, H);
+    if (!engineStateRef.current) {
+      engineStateRef.current = spec.engine.createInitialState(paramsRef.current);
+    }
 
-      // Lưới tọa độ nền
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
-      ctx.lineWidth = 1;
-      for (let gx = 40; gx < W; gx += 40) {
-        ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
-      }
-      for (let gy = 40; gy < H; gy += 40) {
-        ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
-      }
+    let rafId = 0;
+    let prevTime = performance.now();
 
-      if (activeSim.sim_type === 'PROJECTILE_MOTION') {
-        const { metrics } = getCurrentMetrics();
-        const rad = (proj.angle * Math.PI) / 180;
-        const padX = 50;
-        const baseY = H - 40;
-        const maxRange = Math.max(metrics.range_m, 100);
-        const maxH = Math.max(metrics.max_height_m, 40);
-        const scaleX = (W - 90) / (maxRange * 1.1);
-        const scaleY = (H - 80) / (maxH * 1.2);
-        const scale = Math.min(scaleX, scaleY);
+    const loop = (now) => {
+      const dt = Math.min(0.05, Math.max(0.001, (now - prevTime) / 1000));
+      prevTime = now;
 
-        // Trục đất
-        ctx.strokeStyle = '#38BDF8';
-        ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(padX, baseY); ctx.lineTo(W - 20, baseY); ctx.stroke();
+      const state = engineStateRef.current;
+      const curParams = paramsRef.current;
 
-        // Quỹ đạo Parabol
-        ctx.strokeStyle = '#14B8A6';
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        const steps = 80;
-        for (let i = 0; i <= steps; i++) {
-          const ti = (metrics.flight_time_s * i) / steps;
-          const x = proj.v0 * Math.cos(rad) * ti;
-          const y = proj.v0 * Math.sin(rad) * ti - 0.5 * proj.g * ti * ti;
-          const px = padX + x * scale;
-          const py = baseY - Math.max(0, y) * scale;
-          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      if (isPlayingRef.current && spec.animated) {
+        const res = spec.engine.step(state, curParams, dt);
+        if (res?.finished) {
+          isPlayingRef.current = false;
+          setIsPlaying(false);
         }
-        ctx.stroke();
-
-        // Quả bóng chuyển động 60 FPS
-        const curT = metrics.flight_time_s > 0 ? t % (metrics.flight_time_s + 0.6) : 0;
-        const clampedT = Math.min(curT, metrics.flight_time_s);
-        const bx = padX + proj.v0 * Math.cos(rad) * clampedT * scale;
-        const by = baseY - Math.max(0, proj.v0 * Math.sin(rad) * clampedT - 0.5 * proj.g * clampedT * clampedT) * scale;
-        ctx.fillStyle = '#F59E0B';
-        ctx.beginPath(); ctx.arc(bx, by, 8, 0, Math.PI * 2); ctx.fill();
-
-        ctx.fillStyle = '#E2E8F0';
-        ctx.font = '12px monospace';
-        ctx.fillText(`v0=${proj.v0} m/s | alpha=${proj.angle}° | g=${proj.g} m/s²`, 16, 24);
-        if (isPlaying) t += 0.035;
-      } else if (activeSim.sim_type === 'LOGIC_CIRCUIT') {
-        const { metrics } = getCurrentMetrics();
-        const out = metrics.led_output;
-        // Dây ngõ vào A & B
-        ctx.lineWidth = 4;
-        ctx.strokeStyle = logic.A ? '#22C55E' : '#475569';
-        ctx.beginPath(); ctx.moveTo(90, 110); ctx.lineTo(250, 110); ctx.stroke();
-        if (logic.gate !== 'NOT') {
-          ctx.strokeStyle = logic.B ? '#22C55E' : '#475569';
-          ctx.beginPath(); ctx.moveTo(90, 210); ctx.lineTo(250, 210); ctx.stroke();
-        }
-        // Dây ngõ ra
-        ctx.strokeStyle = out ? '#FACC15' : '#475569';
-        ctx.beginPath(); ctx.moveTo(390, 160); ctx.lineTo(540, 160); ctx.stroke();
-
-        // Khối cổng Logic
-        ctx.fillStyle = '#1E293B';
-        ctx.strokeStyle = '#38BDF8';
-        ctx.lineWidth = 3;
-        ctx.fillRect(250, 90, 140, 140);
-        ctx.strokeRect(250, 90, 140, 140);
-        ctx.fillStyle = '#FFFFFF';
-        ctx.font = 'bold 26px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(logic.gate, 320, 170);
-
-        // Nhãn ngõ vào
-        ctx.font = 'bold 16px monospace';
-        ctx.fillStyle = logic.A ? '#4ADE80' : '#94A3B8';
-        ctx.fillText(`A = ${logic.A}`, 55, 115);
-        if (logic.gate !== 'NOT') {
-          ctx.fillStyle = logic.B ? '#4ADE80' : '#94A3B8';
-          ctx.fillText(`B = ${logic.B}`, 55, 215);
-        }
-
-        // Đèn LED ngõ ra
-        ctx.beginPath();
-        ctx.arc(570, 160, 26, 0, Math.PI * 2);
-        ctx.fillStyle = out ? '#FACC15' : '#334155';
-        ctx.fill();
-        ctx.strokeStyle = '#FFFFFF';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        ctx.fillStyle = out ? '#0F172A' : '#CBD5E1';
-        ctx.fillText(`Y=${out}`, 570, 166);
-        ctx.textAlign = 'left';
-      } else if (activeSim.sim_type === 'GRAPH_FUNCTION') {
-        const cx = W / 2;
-        const cy = H / 2;
-        const unit = 24;
-        ctx.strokeStyle = '#94A3B8';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(W, cy); ctx.moveTo(cx, 0); ctx.lineTo(cx, H); ctx.stroke();
-
-        ctx.strokeStyle = '#A855F7';
-        ctx.lineWidth = 2.8;
-        ctx.beginPath();
-        for (let px = 0; px <= W; px += 2) {
-          const x = (px - cx) / unit;
-          const y = graph.a * x * x + graph.b * x + graph.c;
-          const py = cy - y * unit;
-          if (px === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-        }
-        ctx.stroke();
-        ctx.fillStyle = '#E2E8F0';
-        ctx.font = '13px monospace';
-        ctx.fillText(`y = (${graph.a})x² + (${graph.b})x + (${graph.c})`, 16, 26);
-      } else {
-        // CHEM_REACTION: Hạt phân tử chuyển động theo nhiệt độ
-        particles.forEach((p) => {
-          p.x += p.vx;
-          p.y += p.vy;
-          if (p.x < 10 || p.x > W - 10) p.vx *= -1;
-          if (p.y < 10 || p.y > H - 10) p.vy *= -1;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, 7, 0, Math.PI * 2);
-          ctx.fillStyle = p.type === 'A' ? '#38BDF8' : '#F43F5E';
-          ctx.fill();
-        });
-        ctx.fillStyle = '#E2E8F0';
-        ctx.font = '13px monospace';
-        ctx.fillText(`Nhiệt độ: ${chem.temp_c}°C | Nồng độ: ${chem.conc_m} M`, 16, 26);
       }
 
-      animId = requestAnimationFrame(render);
+      ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      spec.engine.draw(ctx, LOGICAL_W, LOGICAL_H, curParams, state, themeRef.current);
+      ctx.restore();
+
+      // Đồng bộ số đo Telemetry về React tối đa ~12 lần/giây để giữ 60 FPS mượt mà không tốn CPU
+      if (now - lastUiSyncRef.current > 85) {
+        lastUiSyncRef.current = now;
+        const nextM = spec.engine.computeMetrics(curParams, state);
+        setMetrics(nextM);
+      }
+
+      rafId = window.requestAnimationFrame(loop);
     };
 
-    animId = requestAnimationFrame(render);
-    return () => cancelAnimationFrame(animId);
-  }, [activeSim, proj, isPlaying, logic, graph, chem]);
+    rafId = window.requestAnimationFrame(loop);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+    };
+  }, [sim, spec]);
 
-  const handleSaveInteraction = async () => {
-    if (!activeSim) return;
-    const { params, metrics } = getCurrentMetrics();
-    const errText = validateBVA(params);
-    if (errText) {
-      setBvaError(errText);
-      return;
+  // Cập nhật ngay telemetry mỗi khi người dùng thay đổi thanh trượt/nút bấm
+  useEffect(() => {
+    if (!sim || !engineStateRef.current) return;
+    setMetrics(spec.engine.computeMetrics(params, engineStateRef.current));
+  }, [params, sim, spec]);
+
+  const getLogicalPointerPos = (e) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return { x: 0, y: 0 };
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: ((e.clientX - rect.left) / rect.width) * LOGICAL_W,
+      y: ((e.clientY - rect.top) / rect.height) * LOGICAL_H,
+    };
+  };
+
+  const handlePointerDown = (e) => {
+    if (!spec.engine.onPointerDown || !engineStateRef.current) return;
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    spec.engine.onPointerDown(getLogicalPointerPos(e), engineStateRef.current, paramsRef.current, setParams);
+    setMetrics(spec.engine.computeMetrics(paramsRef.current, engineStateRef.current));
+  };
+
+  const handlePointerMove = (e) => {
+    if (!spec.engine.onPointerMove || !engineStateRef.current) return;
+    spec.engine.onPointerMove(getLogicalPointerPos(e), engineStateRef.current, paramsRef.current, setParams);
+  };
+
+  const handlePointerUp = (e) => {
+    if (!spec.engine.onPointerUp || !engineStateRef.current) return;
+    spec.engine.onPointerUp(getLogicalPointerPos(e), engineStateRef.current, paramsRef.current, setParams);
+  };
+
+  const triggerEngineAction = (actionId) => {
+    if (!engineStateRef.current) return;
+    if (actionId === 'reset') {
+      const defaults = extractInitialParams(sim);
+      setParams(defaults);
+      paramsRef.current = defaults;
+      spec.engine.onAction?.('reset', engineStateRef.current, defaults, setParams);
+      setHasGhost(false);
+      setIsPlaying(Boolean(spec.animated));
+    } else if (actionId === 'snapshot_ghost') {
+      spec.engine.onAction?.('snapshot_ghost', engineStateRef.current, paramsRef.current, setParams);
+      setHasGhost(true);
+      toast.success('Đã chốt đường cong so sánh (nét đứt màu hổ phách).');
+    } else if (actionId === 'clear_ghost') {
+      spec.engine.onAction?.('clear_ghost', engineStateRef.current, paramsRef.current, setParams);
+      setHasGhost(false);
+    } else {
+      spec.engine.onAction?.(actionId, engineStateRef.current, paramsRef.current, setParams);
     }
-    setBvaError('');
-    const durationSec = Math.max(1, Math.round((Date.now() - startTimeRef.current) / 1000));
+    setMetrics(spec.engine.computeMetrics(paramsRef.current, engineStateRef.current));
+  };
+
+  const handleControlChange = (ctrl, rawVal) => {
+    if (ctrl.type === 'range') {
+      let num = Number(rawVal);
+      if (ctrl.skipZero && Math.abs(num) < 0.5) {
+        num = Number(params[ctrl.key] ?? 1) > 0 ? -1 : 1;
+      }
+      setParams((prev) => ({ ...prev, [ctrl.key]: num }));
+    } else if (ctrl.type === 'toggle') {
+      setParams((prev) => ({ ...prev, [ctrl.key]: prev[ctrl.key] ? 0 : 1 }));
+    } else {
+      setParams((prev) => ({ ...prev, [ctrl.key]: rawVal }));
+    }
+  };
+
+  const handleRecordPoint = () => {
+    const xKey = spec.chartSpec.xKey;
+    const yKey = spec.chartSpec.yKey;
+    const xVal = xKey in params ? params[xKey] : metrics[xKey];
+    const yVal = yKey in metrics ? metrics[yKey] : params[yKey];
+
+    setMeasurements((prev) => [
+      ...prev,
+      {
+        idx: prev.length + 1,
+        xVal,
+        yVal,
+        paramsSnapshot: { ...params },
+        metricsSnapshot: { ...metrics },
+      },
+    ]);
+    toast.success(`Đã ghi nhận điểm đo #${measurements.length + 1}.`);
+  };
+
+  const handleExportCsv = () => {
+    const xLabel = spec.chartSpec.xLabel;
+    const yLabel = spec.chartSpec.yLabel;
+    const rows =
+      measurements.length > 0
+        ? measurements.map((m) => [
+            m.idx,
+            m.xVal,
+            m.yVal,
+            JSON.stringify(m.paramsSnapshot),
+            JSON.stringify(m.metricsSnapshot),
+          ])
+        : [[1, params[spec.chartSpec.xKey] ?? '', metrics[spec.chartSpec.yKey] ?? '', JSON.stringify(params), JSON.stringify(metrics)]];
+
+    const header = ['STT', xLabel, yLabel, 'Tham so (JSON)', 'Ket qua do (JSON)'];
+    const csvLines = [header, ...rows].map((r) => r.map(escapeCsvCell).join(','));
+    const blob = new Blob(['\uFEFF' + csvLines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `lab_${sim?.sim_type?.toLowerCase() || 'data'}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleSaveSession = async () => {
+    if (!sim) return;
+    setSaving(true);
     try {
-      await api.post('/simulations/interactions', {
-        sim_id: activeSim.sim_id,
+      const durationSec = Math.max(1, Math.round((Date.now() - sessionStartRef.current) / 1000));
+      const res = await api.post('/simulations/interactions', {
+        sim_id: sim.sim_id,
         params,
         result_metrics: metrics,
         duration_sec: durationSec,
+        hypothesis: hypothesis.trim() || null,
+        conclusion: conclusion.trim() || null,
       });
-      setMsg(`Đã lưu kết quả thực hành (${durationSec}s) vào bảng sim_interactions!`);
-      startTimeRef.current = Date.now();
-      loadHistory(activeSim.sim_id);
+      setHistory((prev) => [res.data, ...prev].slice(0, 15));
+      sessionStartRef.current = Date.now();
+      toast.success('Đã lưu kết quả thí nghiệm & phiếu thực hành vào hồ sơ!');
     } catch (err) {
-      setBvaError(err.response?.data?.detail || 'Không thể lưu phiên thực hành.');
+      toast.error(err.response?.data?.detail || 'Không thể lưu phiên thực hành (kiểm tra biên BVA).');
+    } finally {
+      setSaving(false);
     }
   };
 
-  const { metrics } = getCurrentMetrics();
+  const missionResults = useMemo(() => {
+    return spec.missions.map((ms) => ({
+      ...ms,
+      passed: Boolean(ms.check(params, metrics)),
+    }));
+  }, [spec.missions, params, metrics]);
+
+  const passedMissionCount = missionResults.filter((m) => m.passed).length;
+
+  const chartPoints = useMemo(() => {
+    return measurements
+      .map((m) => ({
+        idx: m.idx,
+        x: Number(m.xVal),
+        y: Number(m.yVal),
+      }))
+      .filter((pt) => Number.isFinite(pt.x) && Number.isFinite(pt.y));
+  }, [measurements]);
+
+  const hasPointerHint =
+    sim?.sim_type === 'PATHFINDING_GRID' ||
+    sim?.sim_type === 'VECTOR_2D' ||
+    sim?.sim_type === 'LOGIC_CIRCUIT';
 
   return (
-    <AppShell title="UI-02: Phòng Thí nghiệm Mô phỏng HTML5 Canvas 60 FPS (FR-09)">
-      {/* Thanh chọn bộ mô phỏng */}
-      <div className="flex flex-wrap gap-2 mb-5">
-        {simulations.map((s) => (
-          <button
-            key={s.sim_id}
-            onClick={() => setActiveSim(s)}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition ${
-              activeSim?.sim_id === s.sim_id
-                ? 'bg-[#0F766E] text-white border-[#0F766E]'
-                : 'bg-white text-slate-700 border-slate-200 hover:border-slate-400'
-            }`}
-          >
-            [{s.subject_code}] {s.title}
-          </button>
-        ))}
-      </div>
-
-      {bvaError && <div className="mb-4 p-3 rounded-lg bg-red-50 border border-red-200 text-xs font-semibold text-red-700">{bvaError}</div>}
-      {msg && <div className="mb-4 p-3 rounded-lg bg-teal-50 border border-teal-200 text-xs font-semibold text-[#0F766E]">{msg}</div>}
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Khung Canvas 60 FPS */}
-        <div className="lg:col-span-2 bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
-          <div className="flex items-center justify-between mb-3">
-            <h3 className="text-sm font-bold text-[#1F4E79]">{activeSim?.title || 'Đang tải...'}</h3>
-            <span className="text-xs px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 font-mono">
-              {activeSim?.sim_type}
-            </span>
+    <AppShell
+      title={sim ? sim.title : 'Phòng Thí nghiệm Ảo'}
+      forceCollapsed={focusMode}
+    >
+      {/* Bản in Phiếu Báo cáo Thực hành A4 */}
+      {sim && (
+        <div className="hidden print-only mb-5 pb-3 border-b-2 border-primary space-y-2 text-[12px]">
+          <div className="flex justify-between">
+            <div>
+              <p className="font-bold text-primary">STEM-EduAI V3.1 — PHIẾU THỰC HÀNH PHÒNG THÍ NGHIỆM ẢO</p>
+              <p>
+                Thí nghiệm: <b>{sim.title}</b> ({sim.subject_code}) • Học sinh: {user?.full_name}
+              </p>
+            </div>
+            <p>Ngày: {new Date().toLocaleDateString('vi-VN')}</p>
           </div>
-          <canvas ref={canvasRef} width={660} height={330} className="w-full rounded-xl border border-slate-800 bg-slate-950" />
-          <p className="text-xs text-slate-600 mt-3 bg-slate-50 p-3 rounded-lg border border-slate-200">
-            <b>Hướng dẫn thí nghiệm:</b> {activeSim?.guide_text}
-          </p>
+          {hypothesis && <p><b>Giả thuyết ban đầu:</b> {hypothesis}</p>}
+          {conclusion && <p><b>Kết luận thực nghiệm:</b> {conclusion}</p>}
         </div>
+      )}
 
-        {/* Bảng điều khiển tham số + BVA + Lưu kết quả */}
-        <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between space-y-4">
-          <div className="space-y-4">
-            <h3 className="text-sm font-bold text-[#0F766E]">Bảng điều khiển Tham số (BVA)</h3>
+      {error && (
+        <div className="mb-4 p-4 rounded-lg bg-danger-soft border border-red-300 dark:border-red-800 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-[13px] font-medium text-danger">
+            <AlertCircle size={17} strokeWidth={1.75} />
+            <span>{error}</span>
+          </div>
+          <Link
+            to="/simulations"
+            className="px-3 py-1.5 rounded-lg bg-surface border border-borderline text-[12px] font-semibold text-ink hover:bg-subtle"
+          >
+            Về thư viện 12 Lab
+          </Link>
+        </div>
+      )}
 
-            {activeSim?.sim_type === 'PROJECTILE_MOTION' && (
-              <div className="space-y-3 text-xs">
-                <div>
-                  <label className="font-semibold flex justify-between">
-                    <span>Vận tốc đầu v0 (5–100 m/s)</span>
-                    <input type="number" value={proj.v0} onChange={(e) => setProj({ ...proj, v0: Number(e.target.value) })} className="w-16 border rounded px-1.5 text-right" />
-                  </label>
-                  <input type="range" min={5} max={100} value={proj.v0} onChange={(e) => setProj({ ...proj, v0: Number(e.target.value) })} className="w-full accent-[#0F766E]" />
-                </div>
-                <div>
-                  <label className="font-semibold flex justify-between">
-                    <span>Góc ném alpha (0–90°)</span>
-                    <input type="number" value={proj.angle} onChange={(e) => setProj({ ...proj, angle: Number(e.target.value) })} className="w-16 border rounded px-1.5 text-right" />
-                  </label>
-                  <input type="range" min={0} max={90} value={proj.angle} onChange={(e) => setProj({ ...proj, angle: Number(e.target.value) })} className="w-full accent-[#0F766E]" />
-                </div>
-                <div>
-                  <label className="font-semibold flex justify-between">
-                    <span>Trọng trường g (1.6–24.8 m/s²)</span>
-                    <input type="number" step="0.1" value={proj.g} onChange={(e) => setProj({ ...proj, g: Number(e.target.value) })} className="w-16 border rounded px-1.5 text-right" />
-                  </label>
-                  <input type="range" min={1.6} max={24.8} step={0.1} value={proj.g} onChange={(e) => setProj({ ...proj, g: Number(e.target.value) })} className="w-full accent-[#0F766E]" />
-                </div>
-                <button type="button" onClick={() => setIsPlaying(!isPlaying)} className="w-full border border-slate-300 py-1.5 rounded-lg font-semibold">
-                  {isPlaying ? 'Tạm dừng chuyển động' : 'Tiếp tục mô phỏng'}
-                </button>
-              </div>
-            )}
+      {loading ? (
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
+          <div className="xl:col-span-8">
+            <CardSkeleton lines={8} />
+          </div>
+          <div className="xl:col-span-4">
+            <CardSkeleton lines={6} />
+          </div>
+        </div>
+      ) : sim ? (
+        <div className="space-y-4">
+          {/* Thanh Studio 1 dòng mảnh trên cùng */}
+          <div className="no-print flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-borderline">
+            <div className="flex flex-wrap items-center gap-2 min-w-0">
+              <Link
+                to="/simulations"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-borderline bg-surface hover:bg-subtle text-[12.5px] font-medium text-ink-secondary hover:text-ink transition duration-150"
+              >
+                <ArrowLeft size={14} strokeWidth={1.75} />
+                <span>Thư viện</span>
+              </Link>
 
-            {activeSim?.sim_type === 'LOGIC_CIRCUIT' && (
-              <div className="space-y-3 text-xs">
-                <div className="grid grid-cols-2 gap-2">
-                  <button onClick={() => setLogic({ ...logic, A: logic.A ? 0 : 1 })} className={`py-2 rounded-lg font-bold border ${logic.A ? 'bg-emerald-600 text-white' : 'bg-slate-100'}`}>
-                    Ngõ vào A = {logic.A}
-                  </button>
-                  <button onClick={() => setLogic({ ...logic, B: logic.B ? 0 : 1 })} className={`py-2 rounded-lg font-bold border ${logic.B ? 'bg-emerald-600 text-white' : 'bg-slate-100'}`}>
-                    Ngõ vào B = {logic.B}
-                  </button>
-                </div>
-                <div className="grid grid-cols-4 gap-1.5">
-                  {['AND', 'OR', 'XOR', 'NOT'].map((g) => (
-                    <button key={g} onClick={() => setLogic({ ...logic, gate: g })} className={`py-1.5 rounded-lg font-bold border ${logic.gate === g ? 'bg-[#1F4E79] text-white' : 'bg-white'}`}>
-                      {g}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {activeSim?.sim_type === 'GRAPH_FUNCTION' && (
-              <div className="space-y-3 text-xs">
-                {['a', 'b', 'c'].map((k) => (
-                  <div key={k}>
-                    <label className="font-semibold flex justify-between"><span>Hệ số {k}</span><span>{graph[k]}</span></label>
-                    <input type="range" min={k === 'a' ? -5 : -10} max={k === 'a' ? 5 : 10} step={0.5} value={graph[k]} onChange={(e) => setGraph({ ...graph, [k]: Number(e.target.value) })} className="w-full accent-purple-600" />
-                  </div>
+              <select
+                aria-label="Chuyển nhanh giữa 12 phòng mô phỏng"
+                value={sim.sim_id}
+                onChange={(e) => navigate(`/simulations/${e.target.value}`)}
+                className="max-w-[300px] sm:max-w-[360px] px-3 py-1.5 rounded-lg border border-borderline bg-surface text-[13px] font-semibold text-ink"
+              >
+                {groupedSims.map((group) => (
+                  <optgroup key={group.code} label={group.label}>
+                    {group.items.map((item) => (
+                      <option key={item.sim_id} value={item.sim_id}>
+                        {item.title}
+                      </option>
+                    ))}
+                  </optgroup>
                 ))}
-              </div>
-            )}
+              </select>
+            </div>
 
-            {activeSim?.sim_type === 'CHEM_REACTION' && (
-              <div className="space-y-3 text-xs">
-                <div>
-                  <label className="font-semibold flex justify-between"><span>Nhiệt độ (10–100°C)</span><span>{chem.temp_c}°C</span></label>
-                  <input type="range" min={10} max={100} value={chem.temp_c} onChange={(e) => setChem({ ...chem, temp_c: Number(e.target.value) })} className="w-full accent-rose-600" />
-                </div>
-                <div>
-                  <label className="font-semibold flex justify-between"><span>Nồng độ (0.1–5.0 M)</span><span>{chem.conc_m} M</span></label>
-                  <input type="range" min={0.1} max={5.0} step={0.1} value={chem.conc_m} onChange={(e) => setChem({ ...chem, conc_m: Number(e.target.value) })} className="w-full accent-sky-600" />
-                </div>
-              </div>
-            )}
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                to={`/lessons/${sim.lesson_id}`}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-borderline bg-surface hover:bg-subtle text-[12px] font-medium text-ink-secondary hover:text-ink"
+              >
+                <BookOpen size={14} strokeWidth={1.75} />
+                <span className="hidden sm:inline">Bài học 5E</span>
+              </Link>
 
-            {/* Đại lượng đo được theo thời gian thực */}
-            <div className="bg-slate-50 rounded-xl p-3 border border-slate-200 space-y-1.5">
-              <p className="text-xs font-bold text-[#1F4E79]">Kết quả đo thời gian thực:</p>
-              {Object.entries(metrics).map(([k, v]) => (
-                <div key={k} className="flex justify-between text-xs font-mono">
-                  <span className="text-slate-600">{k}:</span>
-                  <span className="font-bold text-slate-900">{JSON.stringify(v)}</span>
-                </div>
-              ))}
+              <button
+                type="button"
+                onClick={() => setFocusMode((f) => !f)}
+                title={focusMode ? 'Thoát chế độ Tập trung' : 'Thu gọn Sidebar tập trung vào Lab'}
+                className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-borderline bg-surface hover:bg-subtle text-[12px] font-medium text-ink-secondary hover:text-ink"
+              >
+                {focusMode ? (
+                  <Minimize2 size={14} strokeWidth={1.75} />
+                ) : (
+                  <Maximize2 size={14} strokeWidth={1.75} />
+                )}
+                <span>{focusMode ? 'Thu nhỏ' : 'Tập trung'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-borderline bg-surface hover:bg-subtle text-[12px] font-medium text-ink-secondary hover:text-ink"
+              >
+                <Download size={14} strokeWidth={1.75} />
+                <span className="hidden sm:inline">CSV</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-borderline bg-surface hover:bg-subtle text-[12px] font-medium text-ink-secondary hover:text-ink"
+              >
+                <Printer size={14} strokeWidth={1.75} />
+                <span className="hidden sm:inline">In A4</span>
+              </button>
             </div>
           </div>
 
-          <button
-            onClick={handleSaveInteraction}
-            className="w-full bg-[#0F766E] hover:bg-teal-800 text-white font-semibold py-2.5 rounded-lg text-sm transition"
-          >
-            Lưu kết quả thực hành vào CSDL
-          </button>
-        </div>
-      </div>
+          {/* Bố cục Studio 2 cột vừa khít màn hình Desktop (8 Canvas / 4 Điều khiển 3 Tab) */}
+          <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+            {/* CỘT TRÁI (8/12): Canvas 60 FPS + Nút vận hành gọn + Dải số đo Telemetry */}
+            <div className="xl:col-span-8 space-y-3">
+              <div className="bg-surface border border-borderline rounded-lg overflow-hidden">
+                <div className="relative bg-subtle/40">
+                  <canvas
+                    ref={canvasRef}
+                    onPointerDown={handlePointerDown}
+                    onPointerMove={handlePointerMove}
+                    onPointerUp={handlePointerUp}
+                    onPointerCancel={handlePointerUp}
+                    style={{ aspectRatio: `${LOGICAL_W} / ${LOGICAL_H}`, touchAction: hasPointerHint ? 'none' : 'auto' }}
+                    className={`w-full block ${hasPointerHint ? 'cursor-crosshair' : ''}`}
+                  />
+                </div>
 
-      {/* Nhật ký thực hành của tôi */}
-      <div className="mt-6 bg-white rounded-xl border border-slate-200 p-4">
-        <h3 className="text-sm font-bold text-[#1F4E79] mb-3">Lịch sử tương tác phòng mô phỏng của tôi ({history.length})</h3>
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs text-left">
-            <thead className="bg-slate-50 uppercase text-slate-600">
-              <tr>
-                <th className="px-3 py-2">ID</th>
-                <th className="px-3 py-2">Tham số đã chỉnh</th>
-                <th className="px-3 py-2">Đại lượng đo được</th>
-                <th className="px-3 py-2">Thời lượng</th>
-                <th className="px-3 py-2">Thời điểm</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 font-mono">
-              {history.map((h) => (
-                <tr key={h.interaction_id}>
-                  <td className="px-3 py-2">#{h.interaction_id}</td>
-                  <td className="px-3 py-2">{h.params_json}</td>
-                  <td className="px-3 py-2 text-[#0F766E] font-semibold">{h.result_metrics}</td>
-                  <td className="px-3 py-2">{h.duration_sec}s</td>
-                  <td className="px-3 py-2 text-slate-500">{h.created_at}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                {/* Thanh vận hành thí nghiệm ngay mép dưới Canvas */}
+                <div className="no-print px-3.5 py-2.5 border-t border-borderline bg-surface flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {spec.animated && (
+                      <button
+                        type="button"
+                        onClick={() => setIsPlaying((p) => !p)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary-solid hover:bg-primary-solidhover text-white text-[12px] font-semibold transition duration-150"
+                      >
+                        {isPlaying ? (
+                          <Pause size={14} strokeWidth={1.75} />
+                        ) : (
+                          <Play size={14} strokeWidth={1.75} />
+                        )}
+                        <span>{isPlaying ? 'Tạm dừng' : 'Chạy mô phỏng'}</span>
+                      </button>
+                    )}
+
+                    {spec.supportsStep && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsPlaying(false);
+                          triggerEngineAction('step_once');
+                        }}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-borderline bg-subtle hover:bg-surface text-[12px] font-medium text-ink"
+                      >
+                        <SkipForward size={14} strokeWidth={1.75} />
+                        <span>Từng bước</span>
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => triggerEngineAction('reset')}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-borderline bg-subtle hover:bg-surface text-[12px] font-medium text-ink-secondary hover:text-ink"
+                    >
+                      <RotateCcw size={13.5} strokeWidth={1.75} />
+                      <span>Đặt lại</span>
+                    </button>
+
+                    {(spec.extraActions || []).map((act) => (
+                      <button
+                        key={act.id}
+                        type="button"
+                        onClick={() => triggerEngineAction(act.id)}
+                        className="px-2.5 py-1.5 rounded-lg border border-borderline bg-subtle hover:bg-surface text-[12px] font-medium text-ink-secondary hover:text-ink"
+                      >
+                        {act.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    {spec.supportsGhost && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          triggerEngineAction(hasGhost ? 'clear_ghost' : 'snapshot_ghost')
+                        }
+                        className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-[12px] font-medium transition duration-150 ${
+                          hasGhost
+                            ? 'border-amber-400 bg-ai-soft text-ai'
+                            : 'border-borderline bg-subtle hover:bg-surface text-ink-secondary hover:text-ink'
+                        }`}
+                      >
+                        <GitCompare size={13.5} strokeWidth={1.75} />
+                        <span>{hasGhost ? 'Bỏ so sánh' : 'Chốt so sánh'}</span>
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={handleRecordPoint}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-borderline bg-subtle hover:bg-surface text-[12px] font-semibold text-accent"
+                    >
+                      <ClipboardPlus size={14} strokeWidth={1.75} />
+                      <span>Ghi điểm đo ({measurements.length})</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Dải số đo Telemetry phẳng trực tiếp dưới Canvas */}
+              <div className="bg-surface border border-borderline rounded-lg grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-borderline tabular-nums">
+                {spec.telemetry.map((t) => {
+                  const val = metrics[t.key];
+                  return (
+                    <div key={t.key} className="px-4 py-3">
+                      <p className="text-[11px] text-ink-muted truncate">{t.label}</p>
+                      <p className="font-mono text-[15px] font-bold text-ink mt-0.5 truncate">
+                        {val !== undefined && val !== null ? String(val) : '—'}
+                        {t.unit && typeof val === 'number' ? ` ${t.unit}` : ''}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* CỘT PHẢI (4/12): Bảng điều khiển 3 Tab gọn gàng (Điều khiển | Nhiệm vụ Lab | Số liệu & Phiếu) */}
+            <aside className="xl:col-span-4 bg-surface border border-borderline rounded-lg overflow-hidden">
+              <div
+                role="tablist"
+                aria-label="Bảng điều khiển phòng thí nghiệm"
+                className="no-print grid grid-cols-3 border-b border-borderline bg-subtle/60"
+              >
+                {PANEL_TABS.map((tab) => {
+                  const active = activeTab === tab.id;
+                  const badge =
+                    tab.id === 'missions'
+                      ? `${passedMissionCount}/${missionResults.length}`
+                      : tab.id === 'report' && measurements.length > 0
+                      ? String(measurements.length)
+                      : null;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => setActiveTab(tab.id)}
+                      className={`py-2.5 px-2 text-[12px] font-semibold border-b-2 transition duration-150 flex items-center justify-center gap-1 ${
+                        active
+                          ? 'border-accent text-ink bg-surface'
+                          : 'border-transparent text-ink-secondary hover:text-ink'
+                      }`}
+                    >
+                      <span>{tab.label}</span>
+                      {badge && (
+                        <span className="text-[10.5px] font-mono px-1.5 py-0.2 rounded bg-subtle border border-borderline text-ink-muted">
+                          {badge}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="p-4 space-y-4">
+                {/* TAB 1: Điều khiển tham số BVA */}
+                {activeTab === 'controls' && (
+                  <>
+                    {sim.guide_text && (
+                      <p className="text-[12.5px] text-ink-secondary leading-relaxed">
+                        {sim.guide_text}
+                      </p>
+                    )}
+
+                    <div className="space-y-4">
+                      {spec.controls.map((ctrl) => {
+                        const val = params[ctrl.key];
+                        if (ctrl.type === 'enum') {
+                          return (
+                            <div key={ctrl.key} className="space-y-1.5">
+                              <label className="block text-[12px] font-semibold text-ink">
+                                {ctrl.label}
+                              </label>
+                              <div className="grid grid-cols-3 gap-1.5">
+                                {ctrl.options.map((opt) => {
+                                  const selected = String(val) === String(opt.value);
+                                  return (
+                                    <button
+                                      key={opt.value}
+                                      type="button"
+                                      onClick={() => handleControlChange(ctrl, opt.value)}
+                                      className={`px-2 py-1.5 rounded-lg border text-[12px] font-semibold transition duration-150 ${
+                                        selected
+                                          ? 'bg-primary-solid text-white border-transparent'
+                                          : 'bg-subtle text-ink-secondary border-borderline hover:text-ink'
+                                      }`}
+                                    >
+                                      {opt.label}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          );
+                        }
+
+                        if (ctrl.type === 'toggle') {
+                          const on = Boolean(Number(val));
+                          return (
+                            <div key={ctrl.key} className="flex items-center justify-between gap-2 py-1">
+                              <span className="text-[12.5px] font-medium text-ink">
+                                {on ? ctrl.onLabel : ctrl.offLabel}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => handleControlChange(ctrl, !on)}
+                                className={`px-3 py-1 rounded-lg border text-[12px] font-semibold transition duration-150 ${
+                                  on
+                                    ? 'bg-accent-solid text-white border-transparent'
+                                    : 'bg-subtle text-ink-secondary border-borderline'
+                                }`}
+                              >
+                                {on ? 'BẬT' : 'TẮT'}
+                              </button>
+                            </div>
+                          );
+                        }
+
+                        return (
+                          <div key={ctrl.key} className="space-y-1.5">
+                            <div className="flex items-center justify-between text-[12.5px]">
+                              <label htmlFor={`ctrl-${ctrl.key}`} className="font-medium text-ink">
+                                {ctrl.label}
+                              </label>
+                              <span className="font-mono font-bold text-accent tabular-nums">
+                                {val} {ctrl.unit}
+                              </span>
+                            </div>
+                            <input
+                              id={`ctrl-${ctrl.key}`}
+                              type="range"
+                              min={ctrl.min}
+                              max={ctrl.max}
+                              step={ctrl.step}
+                              value={val ?? ctrl.min}
+                              onChange={(e) => handleControlChange(ctrl, e.target.value)}
+                              className="w-full accent-[#0D7A6F] cursor-pointer"
+                            />
+                            <div className="flex items-center justify-between text-[10.5px] font-mono text-ink-muted">
+                              <span>{ctrl.min}</span>
+                              {ctrl.presets && (
+                                <div className="flex items-center gap-1">
+                                  {ctrl.presets.map((pr) => (
+                                    <button
+                                      key={pr.label}
+                                      type="button"
+                                      onClick={() => handleControlChange(ctrl, pr.value)}
+                                      className="px-1.5 py-0.5 rounded bg-subtle hover:bg-borderline/60 text-ink-secondary text-[10px]"
+                                    >
+                                      {pr.label}
+                                    </button>
+                                  ))}
+                                </div>
+                              )}
+                              <span>{ctrl.max}</span>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    <div className="pt-3 border-t border-bordersubtle">
+                      <button
+                        type="button"
+                        disabled={saving}
+                        onClick={handleSaveSession}
+                        className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-accent-solid hover:bg-accent-solidhover disabled:opacity-60 text-white text-[13px] font-semibold transition duration-150"
+                      >
+                        <Save size={15} strokeWidth={1.75} />
+                        <span>{saving ? 'Đang lưu kết quả...' : 'Lưu kết quả thực hành'}</span>
+                      </button>
+                    </div>
+                  </>
+                )}
+
+                {/* TAB 2: Nhiệm vụ Lab tự chấm thời gian thực */}
+                {activeTab === 'missions' && (
+                  <div className="space-y-3">
+                    <p className="text-[12px] text-ink-muted">
+                      Hoàn thành các thử thách thực nghiệm bằng cách điều chỉnh tham số trực tiếp trên phòng Lab:
+                    </p>
+                    <div className="space-y-2.5">
+                      {missionResults.map((ms) => (
+                        <div
+                          key={ms.id}
+                          className={`p-3.5 rounded-lg border space-y-1.5 ${
+                            ms.passed
+                              ? 'bg-success-soft border-emerald-300 dark:border-emerald-800'
+                              : 'bg-subtle/50 border-borderline'
+                          }`}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <p className="text-[13px] font-semibold text-ink leading-snug">
+                              {ms.title}
+                            </p>
+                            <span
+                              className={`shrink-0 inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full ${
+                                ms.passed
+                                  ? 'bg-surface text-success'
+                                  : 'bg-surface text-ink-muted border border-borderline'
+                              }`}
+                            >
+                              {ms.passed && <CheckCircle2 size={12} strokeWidth={1.75} />}
+                              <span>{ms.passed ? 'Đạt' : 'Chưa đạt'}</span>
+                            </span>
+                          </div>
+                          <p className="text-[12px] text-ink-secondary">{ms.hint}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* TAB 3: Bảng số liệu đo, Biểu đồ Recharts, Phiếu Giả thuyết–Kết luận & Lịch sử */}
+                {activeTab === 'report' && (
+                  <div className="space-y-4">
+                    {/* Bảng số liệu đã ghi nhận */}
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <p className="text-[12.5px] font-bold text-ink">
+                          Bảng số liệu đo ({measurements.length})
+                        </p>
+                        {measurements.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setMeasurements([])}
+                            className="text-[11.5px] text-danger hover:underline inline-flex items-center gap-1"
+                          >
+                            <Trash2 size={12} strokeWidth={1.75} /> Xóa bảng
+                          </button>
+                        )}
+                      </div>
+
+                      {measurements.length === 0 ? (
+                        <p className="text-[12px] text-ink-muted">
+                          Nhấn nút <b>Ghi điểm đo</b> ở thanh dưới Canvas sau mỗi lần đổi tham số để vẽ đồ thị kiểm chứng.
+                        </p>
+                      ) : (
+                        <div className="max-h-36 overflow-y-auto border border-borderline rounded-lg">
+                          <table className="w-full text-[11.5px] font-mono tabular-nums">
+                            <thead className="bg-subtle text-ink-muted">
+                              <tr>
+                                <th className="px-2 py-1.5 text-left">#</th>
+                                <th className="px-2 py-1.5 text-right">{spec.chartSpec.xLabel}</th>
+                                <th className="px-2 py-1.5 text-right">{spec.chartSpec.yLabel}</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-bordersubtle">
+                              {measurements.map((row) => (
+                                <tr key={row.idx}>
+                                  <td className="px-2 py-1.5 text-ink-muted">{row.idx}</td>
+                                  <td className="px-2 py-1.5 text-right text-ink">{String(row.xVal ?? '—')}</td>
+                                  <td className="px-2 py-1.5 text-right font-semibold text-accent">
+                                    {String(row.yVal ?? '—')}
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
+
+                      {chartPoints.length >= 2 && (
+                        <div className="h-36 w-full pt-1">
+                          <ResponsiveContainer width="100%" height="100%">
+                            <LineChart data={chartPoints}>
+                              <CartesianGrid strokeDasharray="3 3" stroke={chartPalette.grid} />
+                              <XAxis
+                                dataKey="x"
+                                tick={{ fontSize: 10, fill: chartPalette.axis }}
+                                stroke={chartPalette.border}
+                              />
+                              <YAxis
+                                tick={{ fontSize: 10, fill: chartPalette.axis }}
+                                stroke={chartPalette.border}
+                              />
+                              <Tooltip
+                                contentStyle={{
+                                  backgroundColor: chartPalette.tooltipBg,
+                                  borderColor: chartPalette.tooltipBorder,
+                                  color: chartPalette.tooltipText,
+                                  fontSize: '11.5px',
+                                }}
+                              />
+                              <Line
+                                type="monotone"
+                                dataKey="y"
+                                name={spec.chartSpec.yLabel}
+                                stroke={chartPalette.accent}
+                                strokeWidth={2}
+                                dot={{ r: 3.5 }}
+                              />
+                            </LineChart>
+                          </ResponsiveContainer>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Phiếu phương pháp khoa học: Giả thuyết & Kết luận */}
+                    <div className="pt-3 border-t border-bordersubtle space-y-2.5">
+                      <p className="text-[12.5px] font-bold text-ink">Phiếu thí nghiệm khoa học</p>
+                      <div>
+                        <label htmlFor="lab-hypo" className="block text-[11.5px] text-ink-secondary mb-1">
+                          Giả thuyết ban đầu
+                        </label>
+                        <textarea
+                          id="lab-hypo"
+                          rows={2}
+                          value={hypothesis}
+                          onChange={(e) => setHypothesis(e.target.value)}
+                          placeholder="Em dự đoán đại lượng kết quả sẽ thay đổi thế nào khi tăng tham số?"
+                          className="w-full px-2.5 py-1.5 rounded-lg border border-borderline text-[12.5px]"
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="lab-conc" className="block text-[11.5px] text-ink-secondary mb-1">
+                          Kết luận sau khi đo
+                        </label>
+                        <textarea
+                          id="lab-conc"
+                          rows={2}
+                          value={conclusion}
+                          onChange={(e) => setConclusion(e.target.value)}
+                          placeholder="Ghi nhận quy luật rút ra từ bảng số liệu..."
+                          className="w-full px-2.5 py-1.5 rounded-lg border border-borderline text-[12.5px]"
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        disabled={saving}
+                        onClick={handleSaveSession}
+                        className="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary-solid hover:bg-primary-solidhover disabled:opacity-60 text-white text-[12.5px] font-semibold transition duration-150"
+                      >
+                        <Save size={14} strokeWidth={1.75} />
+                        <span>{saving ? 'Đang lưu...' : 'Lưu phiếu & lịch sử đo'}</span>
+                      </button>
+                    </div>
+
+                    {/* Lịch sử phiên lưu gần đây */}
+                    {history.length > 0 && (
+                      <div className="pt-3 border-t border-bordersubtle space-y-1.5">
+                        <p className="text-[12px] font-bold text-ink">
+                          Lịch sử đã lưu ({history.length})
+                        </p>
+                        <div className="max-h-32 overflow-y-auto divide-y divide-bordersubtle text-[11.5px]">
+                          {history.slice(0, 6).map((item) => (
+                            <div key={item.interaction_id} className="py-1.5 space-y-0.5">
+                              <div className="flex items-center justify-between text-ink-muted tabular-nums">
+                                <span>Phiên #{item.interaction_id}</span>
+                                <span>{formatDateTimeVN(item.created_at)}</span>
+                              </div>
+                              {item.conclusion && (
+                                <p className="text-ink-secondary truncate">{item.conclusion}</p>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </aside>
+          </div>
         </div>
-      </div>
+      ) : null}
     </AppShell>
   );
 }

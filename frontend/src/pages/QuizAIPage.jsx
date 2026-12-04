@@ -1,83 +1,148 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useParams } from 'react-router-dom';
+import {
+  AlertTriangle,
+  ArrowLeft,
+  ArrowRight,
+  Brain,
+  CheckCircle2,
+  ClipboardCheck,
+  Clock,
+  Play,
+  Send,
+  Sparkles,
+  Star,
+  Tag,
+  XCircle,
+} from 'lucide-react';
 import AppShell from '../components/Layout/AppShell';
+import QuestionNavigator from '../components/Quiz/QuestionNavigator';
+import QuestionRenderer from '../components/Quiz/QuestionRenderer';
+import MathMarkdown from '../components/UI/MathMarkdown';
+import Modal from '../components/UI/Modal';
+import { CardSkeleton } from '../components/UI/Skeleton';
+import { useToast } from '../components/UI/Toast';
 import api from '../services/api';
-
-const LEVEL_STYLES = {
-  NEEDS_SUPPORT: { label: 'Cần hỗ trợ', cls: 'bg-red-100 text-red-700 border-red-200' },
-  AVERAGE: { label: 'Trung bình', cls: 'bg-amber-100 text-amber-800 border-amber-200' },
-  GOOD: { label: 'Khá tốt', cls: 'bg-sky-100 text-sky-800 border-sky-200' },
-  EXCELLENT: { label: 'Xuất sắc', cls: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
-};
+import {
+  BLOOM_META,
+  COMPETENCY_META,
+  ERROR_CATEGORY_META,
+  EXAM_TIME_WARNING_RATIO,
+  QUESTION_TYPES,
+  SUBJECT_META,
+} from '../constants/stemConstants';
 
 export default function QuizAIPage() {
+  const { id: routeQuizId } = useParams();
+  const { showToast } = useToast();
+  const submittingRef = useRef(false);
+
   const [quizzes, setQuizzes] = useState([]);
+  const [myRecs, setMyRecs] = useState([]);
+  const [loading, setLoading] = useState(true);
+
   const [selectedQuiz, setSelectedQuiz] = useState(null);
+  const [sessionMode, setSessionMode] = useState('EXAM'); // 'PRACTICE' | 'EXAM'
   const [questions, setQuestions] = useState([]);
+  const [activeIndex, setActiveIndex] = useState(0);
   const [answers, setAnswers] = useState({});
+  const [flaggedIds, setFlaggedIds] = useState(new Set());
+  const [practiceFeedbacks, setPracticeFeedbacks] = useState({});
+  const [checkingQId, setCheckingQId] = useState(null);
+
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [isTaking, setIsTaking] = useState(false);
-  const [result, setResult] = useState(null);
-  const [myRecs, setMyRecs] = useState([]);
+  const [confirmSubmitOpen, setConfirmSubmitOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [msg, setMsg] = useState('');
+  const [result, setResult] = useState(null);
 
-  const loadInitial = async () => {
-    const [qRes, rRes] = await Promise.all([
-      api.get('/quizzes', { params: { only_active: true } }),
-      api.get('/ai/recommendations/me'),
-    ]);
-    setQuizzes(qRes.data);
-    setMyRecs(rRes.data);
-  };
+  // Thẻ siêu nhận thức nguyên nhân sai theo từng câu sau khi nộp bài
+  const [reflections, setReflections] = useState({});
+  const [addedToSm2, setAddedToSm2] = useState(new Set());
 
-  useEffect(() => { loadInitial(); }, []);
+  const loadInitial = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [qRes, rRes] = await Promise.all([
+        api.get('/quizzes', { params: { only_active: true } }),
+        api.get('/ai/recommendations/me'),
+      ]);
+      setQuizzes(qRes.data);
+      setMyRecs(rRes.data);
+    } catch (err) {
+      showToast(err.response?.data?.detail || 'Không tải được danh sách đề kiểm tra.', 'error');
+    } finally {
+      setLoading(false);
+    }
+  }, [showToast]);
 
-  // Đồng hồ đếm ngược khi làm bài
   useEffect(() => {
-    if (!isTaking || secondsLeft <= 0) return;
-    const timer = setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(timer);
-          handleSubmitQuiz(true);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [isTaking, secondsLeft]);
+    loadInitial();
+  }, [loadInitial]);
 
-  const startQuiz = async (quiz) => {
+  const startSession = async (quiz, mode) => {
     setResult(null);
-    setMsg('');
-    const { data } = await api.get(`/quizzes/${quiz.quiz_id}/take`);
-    if (data.length === 0) {
-      setMsg('Đề kiểm tra này chưa có câu hỏi nào.');
-      return;
+    setReflections({});
+    setAddedToSm2(new Set());
+    setPracticeFeedbacks({});
+    setFlaggedIds(new Set());
+    setActiveIndex(0);
+    submittingRef.current = false;
+
+    try {
+      const { data } = await api.get(`/quizzes/${quiz.quiz_id}/take`);
+      if (!data || data.length === 0) {
+        showToast('Đề kiểm tra này hiện chưa có câu hỏi nào.', 'info');
+        return;
+      }
+      if (mode === 'EXAM') {
+        const savedDraft = localStorage.getItem(`quiz_draft_${quiz.quiz_id}`);
+        setAnswers(savedDraft ? JSON.parse(savedDraft) : {});
+        setSecondsLeft(quiz.time_limit_min * 60);
+      } else {
+        setAnswers({});
+        setSecondsLeft(0);
+      }
+      setSelectedQuiz(quiz);
+      setSessionMode(mode);
+      setQuestions(data);
+      setIsTaking(true);
+    } catch (err) {
+      showToast(err.response?.data?.detail || 'Không mở được đề kiểm tra.', 'error');
     }
-    const savedDraft = localStorage.getItem(`quiz_draft_${quiz.quiz_id}`);
-    setAnswers(savedDraft ? JSON.parse(savedDraft) : {});
-    setSelectedQuiz(quiz);
-    setQuestions(data);
-    setSecondsLeft(quiz.time_limit_min * 60);
-    setIsTaking(true);
   };
 
-  const pickAnswer = (qid, opt) => {
-    const next = { ...answers, [String(qid)]: opt };
-    setAnswers(next);
-    if (selectedQuiz) {
-      localStorage.setItem(`quiz_draft_${selectedQuiz.quiz_id}`, JSON.stringify(next));
-    }
-  };
+  const updateAnswer = useCallback(
+    (qid, val) => {
+      setAnswers((prev) => {
+        const next = { ...prev, [String(qid)]: val };
+        if (selectedQuiz && sessionMode === 'EXAM') {
+          localStorage.setItem(`quiz_draft_${selectedQuiz.quiz_id}`, JSON.stringify(next));
+        }
+        return next;
+      });
+    },
+    [selectedQuiz, sessionMode]
+  );
 
-  const handleSubmitQuiz = async (auto = false) => {
-    if (!selectedQuiz || submitting) return;
-    if (!auto && !window.confirm('Xác nhận nộp bài kiểm tra và nhận đánh giá AI?')) return;
+  const toggleFlag = useCallback((qid) => {
+    setFlaggedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(qid)) next.delete(qid);
+      else next.add(qid);
+      return next;
+    });
+  }, []);
+
+  const executeSubmitExam = useCallback(async () => {
+    if (!selectedQuiz || submittingRef.current) return;
+    submittingRef.current = true;
     setSubmitting(true);
+    setConfirmSubmitOpen(false);
+
     const totalSec = selectedQuiz.time_limit_min * 60;
     const spent = Math.max(1, totalSec - secondsLeft);
+
     try {
       const { data } = await api.post('/quizzes/submit', {
         quiz_id: selectedQuiz.quiz_id,
@@ -87,229 +152,697 @@ export default function QuizAIPage() {
       localStorage.removeItem(`quiz_draft_${selectedQuiz.quiz_id}`);
       setIsTaking(false);
       setResult(data);
+      setReflections({});
+      setAddedToSm2(new Set());
+      showToast(
+        `Đã chấm điểm: ${data.score}/10 (${data.correct_count}/${data.total_questions} câu đúng).`
+      );
       const rRes = await api.get('/ai/recommendations/me');
       setMyRecs(rRes.data);
     } catch (err) {
-      setMsg(err.response?.data?.detail || 'Lỗi khi nộp bài.');
+      submittingRef.current = false;
+      showToast(err.response?.data?.detail || 'Lỗi khi nộp bài kiểm tra.', 'error');
     } finally {
       setSubmitting(false);
+    }
+  }, [selectedQuiz, secondsLeft, answers, showToast]);
+
+  // Đồng hồ đếm ngược chế độ EXAM (chặn tuyệt đối double-submit khi về 0)
+  useEffect(() => {
+    if (!isTaking || sessionMode !== 'EXAM') return undefined;
+    if (secondsLeft <= 0) {
+      executeSubmitExam();
+      return undefined;
+    }
+    const timer = window.setInterval(() => {
+      setSecondsLeft((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [isTaking, sessionMode, secondsLeft, executeSubmitExam]);
+
+  // Phím tắt bàn phím khi làm bài (1-4 chọn A-D, ArrowLeft/Right chuyển câu, F cắm cờ)
+  useEffect(() => {
+    if (!isTaking || questions.length === 0) return undefined;
+    const handleKey = (e) => {
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (confirmSubmitOpen) return;
+
+      const currentQ = questions[activeIndex];
+      if (!currentQ) return;
+
+      if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        setActiveIndex((prev) => Math.min(questions.length - 1, prev + 1));
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        setActiveIndex((prev) => Math.max(0, prev - 1));
+      } else if (e.key.toLowerCase() === 'f') {
+        e.preventDefault();
+        toggleFlag(currentQ.question_id);
+      } else if (
+        (currentQ.question_type || 'MCQ') === 'MCQ' &&
+        ['1', '2', '3', '4'].includes(e.key)
+      ) {
+        const opt = ['A', 'B', 'C', 'D'][Number(e.key) - 1];
+        updateAnswer(currentQ.question_id, opt);
+      }
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [isTaking, questions, activeIndex, confirmSubmitOpen, toggleFlag, updateAnswer]);
+
+  const handlePracticeCheck = async (questionId) => {
+    if (!selectedQuiz) return;
+    setCheckingQId(questionId);
+    try {
+      const { data } = await api.post(`/quizzes/${selectedQuiz.quiz_id}/practice-check`, {
+        question_id: questionId,
+        answer: answers[String(questionId)],
+      });
+      setPracticeFeedbacks((prev) => ({ ...prev, [String(questionId)]: data }));
+    } catch (err) {
+      showToast(err.response?.data?.detail || 'Không kiểm tra được câu hỏi.', 'error');
+    } finally {
+      setCheckingQId(null);
+    }
+  };
+
+  const handleTagError = async (questionId, categoryCode) => {
+    if (!result?.submission_id) return;
+    try {
+      await api.post('/student/reflections', {
+        submission_id: result.submission_id,
+        question_id: questionId,
+        error_category: categoryCode,
+      });
+      setReflections((prev) => ({ ...prev, [questionId]: categoryCode }));
+      showToast(
+        `Đã gắn nhãn nguyên nhân: ${ERROR_CATEGORY_META[categoryCode]?.shortLabel || categoryCode}.`
+      );
+    } catch (err) {
+      showToast(err.response?.data?.detail || 'Không lưu được thẻ nguyên nhân lỗi.', 'error');
+    }
+  };
+
+  const handleSendToSm2 = async (questionId) => {
+    try {
+      await api.post('/student/review-cards', {
+        source_type: 'MISTAKE',
+        source_question_id: questionId,
+      });
+      setAddedToSm2((prev) => new Set(prev).add(questionId));
+      showToast('Đã đưa câu làm sai vào hàng đợi Ôn tập Ngắt quãng SM-2.');
+    } catch (err) {
+      showToast(err.response?.data?.detail || 'Không thể đưa câu sai vào SM-2.', 'error');
     }
   };
 
   const rateRec = async (recId, stars) => {
-    await api.patch(`/ai/recommendations/${recId}/rate`, { user_rating: stars });
-    if (result?.ai_recommendation?.rec_id === recId) {
-      setResult({
-        ...result,
-        ai_recommendation: { ...result.ai_recommendation, user_rating: stars },
-      });
+    try {
+      await api.patch(`/ai/recommendations/${recId}/rate`, { user_rating: stars });
+      if (result?.ai_recommendation?.rec_id === recId) {
+        setResult({
+          ...result,
+          ai_recommendation: { ...result.ai_recommendation, user_rating: stars },
+        });
+      }
+      const rRes = await api.get('/ai/recommendations/me');
+      setMyRecs(rRes.data);
+      showToast(`Đã ghi nhận đánh giá ${stars}/5 cho gợi ý AI.`);
+    } catch (err) {
+      showToast(err.response?.data?.detail || 'Không thể lưu đánh giá.', 'error');
     }
-    const rRes = await api.get('/ai/recommendations/me');
-    setMyRecs(rRes.data);
-    setMsg(`Đã ghi nhận đánh giá ${stars} sao cho gợi ý AI #${recId}.`);
   };
 
   const toggleCompleteRec = async (recId) => {
-    const { data } = await api.patch(`/ai/recommendations/${recId}/complete`);
-    if (result?.ai_recommendation?.rec_id === recId) {
-      setResult({
-        ...result,
-        ai_recommendation: { ...result.ai_recommendation, is_completed: data.is_completed },
-      });
+    try {
+      const { data } = await api.patch(`/ai/recommendations/${recId}/complete`);
+      if (result?.ai_recommendation?.rec_id === recId) {
+        setResult({
+          ...result,
+          ai_recommendation: { ...result.ai_recommendation, is_completed: data.is_completed },
+        });
+      }
+      const rRes = await api.get('/ai/recommendations/me');
+      setMyRecs(rRes.data);
+    } catch (err) {
+      showToast(err.response?.data?.detail || 'Không cập nhật được lộ trình.', 'error');
     }
-    const rRes = await api.get('/ai/recommendations/me');
-    setMyRecs(rRes.data);
   };
 
-  const fmtTime = (sec) => `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+  const fmtTime = (sec) =>
+    `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+
+  const totalExamSec = (selectedQuiz?.time_limit_min || 15) * 60;
+  const isTimeWarning =
+    sessionMode === 'EXAM' && secondsLeft > 0 && secondsLeft / totalExamSec <= EXAM_TIME_WARNING_RATIO;
+
+  const answeredCount = questions.filter((q) => {
+    const val = answers[String(q.question_id)];
+    return val !== undefined && val !== null && String(val).trim() !== '';
+  }).length;
+  const unansweredCount = questions.length - answeredCount;
+  const currentQuestion = questions[activeIndex];
 
   return (
-    <AppShell title="UI-03: Kiểm tra Tự động (ACID) & Lộ trình AI Gợi ý (FR-10, FR-11)">
-      {msg && <div className="mb-4 p-3 rounded-lg bg-teal-50 border border-teal-200 text-xs font-semibold text-[#0F766E]">{msg}</div>}
-
-      {/* Danh sách đề thi sẵn sàng */}
+    <AppShell
+      title="Luyện tập Socratic 3 Tầng & Kiểm tra Chuẩn Bloom"
+      subtitle="Hỗ trợ 4 định dạng bài tập, Gia sư Socratic mở từng bước và gắn thẻ nguyên nhân lỗi sai sau khi nộp bài"
+    >
+      {/* Danh sách các bộ đề khi chưa vào phòng làm bài */}
       {!isTaking && (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-          {quizzes.map((q) => (
-            <div key={q.quiz_id} className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between">
-              <div>
-                <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-sky-50 text-[#1F4E79]">{q.subject_code}</span>
-                <h3 className="text-sm font-bold text-slate-800 mt-2">{q.title}</h3>
-                <p className="text-xs text-slate-500 mt-1">
-                  {q.question_count} câu hỏi • {q.time_limit_min} phút • Điểm đạt: {q.pass_score}/10
-                </p>
-              </div>
-              <button
-                onClick={() => startQuiz(q)}
-                className="mt-4 w-full bg-[#1F4E79] hover:bg-sky-900 text-white text-xs font-semibold py-2 rounded-lg"
-              >
-                Bắt đầu làm bài
-              </button>
+        <section className="mb-6">
+          {loading ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+              <CardSkeleton lines={4} />
+              <CardSkeleton lines={4} />
+              <CardSkeleton lines={4} />
             </div>
-          ))}
-        </div>
-      )}
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+              {quizzes.map((q) => {
+                const subMeta = SUBJECT_META[q.subject_code] || SUBJECT_META.SCI;
+                const isHighlighted = routeQuizId && String(q.quiz_id) === String(routeQuizId);
+                return (
+                  <div
+                    key={q.quiz_id}
+                    className={`bg-surface rounded-lg border p-4 flex flex-col justify-between gap-4 transition duration-150 ${
+                      isHighlighted ? 'border-accent ring-1 ring-accent' : 'border-borderline'
+                    }`}
+                  >
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${subMeta.badgeClass}`}
+                        >
+                          {q.subject_code} • Khối {q.grade_level}
+                        </span>
+                        <span className="text-[11.5px] text-ink-muted tabular-nums">
+                          Đạt ≥ {q.pass_score}/10
+                        </span>
+                      </div>
 
-      {/* Giao diện làm bài có đồng hồ đếm ngược */}
-      {isTaking && selectedQuiz && (
-        <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm mb-6">
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200 mb-5">
-            <div>
-              <h3 className="text-base font-bold text-[#1F4E79]">{selectedQuiz.title}</h3>
-              <p className="text-xs text-slate-500">
-                Đã chọn {Object.keys(answers).length}/{questions.length} câu (tự động lưu nháp LocalStorage)
-              </p>
-            </div>
-            <div className="flex items-center gap-3">
-              <span className="px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-300 text-amber-800 font-mono font-bold text-sm">
-                ⏱ {fmtTime(secondsLeft)}
-              </span>
-              <button
-                disabled={submitting}
-                onClick={() => handleSubmitQuiz(false)}
-                className="bg-[#0F766E] text-white text-xs font-bold px-4 py-2 rounded-lg"
-              >
-                {submitting ? 'Đang chấm & gọi AI...' : 'NỘP BÀI CHẤM ĐIỂM'}
-              </button>
-            </div>
-          </div>
+                      <h2 className="font-heading text-[15px] font-bold text-ink leading-snug">
+                        {q.title}
+                      </h2>
 
-          <div className="space-y-5">
-            {questions.map((q, idx) => (
-              <div key={q.question_id} className="p-4 rounded-xl bg-slate-50 border border-slate-200">
-                <p className="text-sm font-semibold text-slate-800 mb-3">
-                  Câu {idx + 1} <span className="text-xs text-slate-500">[{q.difficulty} • Trọng số {q.weight}]</span>: {q.content}
-                </p>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                  {['A', 'B', 'C', 'D'].map((opt) => {
-                    const text = q[`option_${opt.toLowerCase()}`];
-                    const selected = answers[String(q.question_id)] === opt;
-                    return (
+                      <p className="text-[12px] text-ink-muted tabular-nums">
+                        {q.question_count} câu hỏi • Thời gian thi: {q.time_limit_min} phút
+                      </p>
+
+                      {q.question_types?.length > 0 && (
+                        <div className="flex flex-wrap gap-1 pt-0.5">
+                          {q.question_types.map((t) => (
+                            <span
+                              key={t}
+                              className="text-[10.5px] px-2 py-0.5 rounded bg-subtle border border-borderline text-ink-secondary font-medium"
+                            >
+                              {QUESTION_TYPES[t]?.shortLabel || t}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 pt-2 border-t border-bordersubtle">
                       <button
                         type="button"
-                        key={opt}
-                        onClick={() => pickAnswer(q.question_id, opt)}
-                        className={`text-left px-3 py-2 rounded-lg border text-xs transition ${
-                          selected
-                            ? 'bg-[#1F4E79] text-white border-[#1F4E79] font-semibold'
-                            : 'bg-white border-slate-300 hover:border-slate-500'
-                        }`}
+                        onClick={() => startSession(q, 'PRACTICE')}
+                        className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-borderline bg-subtle hover:bg-surface text-[12px] font-semibold text-primary transition duration-150"
                       >
-                        <b>{opt}.</b> {text}
+                        <Play size={14} strokeWidth={1.75} />
+                        <span>Luyện Socratic</span>
                       </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+                      <button
+                        type="button"
+                        onClick={() => startSession(q, 'EXAM')}
+                        className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-primary-solid hover:bg-primary-solidhover text-white text-[12px] font-semibold transition duration-150"
+                      >
+                        <ClipboardCheck size={14} strokeWidth={1.75} />
+                        <span>Thi tính giờ</span>
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
       )}
 
-      {/* Kết quả chấm điểm & Khung AI Recommendation */}
+      {/* Không gian làm bài: bố cục 9 / 3 */}
+      {isTaking && selectedQuiz && currentQuestion && (
+        <section className="mb-6 space-y-4">
+          <div className="bg-surface border border-borderline rounded-lg p-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-2">
+                <span
+                  className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${
+                    sessionMode === 'EXAM'
+                      ? 'bg-sky-50 text-sky-800 border-sky-200 dark:bg-sky-950/70 dark:text-sky-300 dark:border-sky-800'
+                      : 'bg-accent-soft text-accent border-teal-300 dark:border-teal-800'
+                  }`}
+                >
+                  {sessionMode === 'EXAM'
+                    ? 'Chế độ Thi tính giờ (ACID — Ẩn gợi ý)'
+                    : 'Chế độ Luyện tập có Gia sư Socratic 3 tầng'}
+                </span>
+                <span className="text-[12px] text-ink-muted tabular-nums">
+                  Câu {activeIndex + 1} / {questions.length}
+                </span>
+              </div>
+              <h2 className="font-heading text-[16px] font-bold text-primary mt-1">
+                {selectedQuiz.title}
+              </h2>
+            </div>
+
+            <div className="flex items-center gap-2.5">
+              {sessionMode === 'EXAM' && (
+                <div
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border font-mono font-bold text-[14px] tabular-nums ${
+                    isTimeWarning
+                      ? 'bg-danger-soft border-red-300 dark:border-red-800 text-danger'
+                      : 'bg-ai-soft border-amber-300 dark:border-amber-700/80 text-ai'
+                  }`}
+                >
+                  <Clock size={16} strokeWidth={1.75} />
+                  <span>{fmtTime(secondsLeft)}</span>
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (
+                    sessionMode === 'PRACTICE' ||
+                    window.confirm(
+                      'Thoát khỏi phòng thi? Bản nháp đáp án của bạn vẫn được giữ trên trình duyệt.'
+                    )
+                  ) {
+                    setIsTaking(false);
+                  }
+                }}
+                className="px-3 py-1.5 rounded-lg border border-borderline text-[12px] font-semibold text-ink-secondary hover:text-ink hover:bg-subtle"
+              >
+                Thoát phiên
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div className="lg:col-span-9 space-y-4">
+              <QuestionRenderer
+                question={currentQuestion}
+                index={activeIndex}
+                mode={sessionMode}
+                quizId={selectedQuiz.quiz_id}
+                value={answers[String(currentQuestion.question_id)]}
+                onChange={updateAnswer}
+                flagged={flaggedIds.has(currentQuestion.question_id)}
+                onToggleFlag={toggleFlag}
+                practiceFeedback={practiceFeedbacks[String(currentQuestion.question_id)]}
+                checkingPractice={checkingQId === currentQuestion.question_id}
+                onPracticeCheck={sessionMode === 'PRACTICE' ? handlePracticeCheck : undefined}
+              />
+
+              <div className="flex items-center justify-between gap-3">
+                <button
+                  type="button"
+                  disabled={activeIndex === 0}
+                  onClick={() => setActiveIndex((prev) => Math.max(0, prev - 1))}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-borderline bg-surface hover:bg-subtle disabled:opacity-40 text-[13px] font-semibold text-ink"
+                >
+                  <ArrowLeft size={15} strokeWidth={1.75} />
+                  <span>Câu trước</span>
+                </button>
+
+                {activeIndex < questions.length - 1 ? (
+                  <button
+                    type="button"
+                    onClick={() => setActiveIndex((prev) => Math.min(questions.length - 1, prev + 1))}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary-solid hover:bg-primary-solidhover text-white text-[13px] font-semibold transition duration-150"
+                  >
+                    <span>Câu tiếp theo</span>
+                    <ArrowRight size={15} strokeWidth={1.75} />
+                  </button>
+                ) : (
+                  sessionMode === 'EXAM' && (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmSubmitOpen(true)}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-accent-solid hover:bg-accent-solidhover text-white text-[13px] font-semibold transition duration-150"
+                    >
+                      <Send size={15} strokeWidth={1.75} />
+                      <span>Kiểm tra lại & Nộp bài</span>
+                    </button>
+                  )
+                )}
+              </div>
+            </div>
+
+            <div className="lg:col-span-3">
+              <QuestionNavigator
+                questions={questions}
+                answers={answers}
+                flaggedIds={flaggedIds}
+                activeIndex={activeIndex}
+                onSelectIndex={setActiveIndex}
+                mode={sessionMode}
+                submitting={submitting}
+                onRequestSubmit={() => setConfirmSubmitOpen(true)}
+              />
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Modal xác nhận nộp bài */}
+      <Modal
+        open={confirmSubmitOpen}
+        title="Xác nhận nộp bài kiểm tra"
+        onClose={() => setConfirmSubmitOpen(false)}
+      >
+        <div className="space-y-4 text-[13.5px]">
+          <p className="text-ink-secondary">
+            Hệ thống sẽ khóa bài làm, chấm điểm trọng số và sinh nhận xét lộ trình ôn tập từ AI.
+          </p>
+
+          <div className="p-3.5 rounded-lg bg-subtle border border-borderline space-y-1.5 tabular-nums">
+            <p>
+              • Số câu đã trả lời: <b className="text-success">{answeredCount}</b> / {questions.length}
+            </p>
+            {unansweredCount > 0 && (
+              <p className="flex items-center gap-1.5 text-danger font-medium">
+                <AlertTriangle size={15} strokeWidth={1.75} />
+                <span>Còn {unansweredCount} câu chưa trả lời (sẽ tính 0 điểm).</span>
+              </p>
+            )}
+            {flaggedIds.size > 0 && (
+              <p className="text-ai font-medium">
+                • Có {flaggedIds.size} câu bạn đang cắm cờ cần xem lại.
+              </p>
+            )}
+          </div>
+
+          <div className="flex items-center justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setConfirmSubmitOpen(false)}
+              className="px-3.5 py-2 rounded-lg border border-borderline text-[13px] font-semibold text-ink-secondary hover:text-ink hover:bg-subtle"
+            >
+              Quay lại kiểm tra
+            </button>
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={executeSubmitExam}
+              className="px-4 py-2 rounded-lg bg-primary-solid hover:bg-primary-solidhover text-white text-[13px] font-semibold"
+            >
+              {submitting ? 'Đang chấm...' : 'Xác nhận nộp bài'}
+            </button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Kết quả chấm điểm chi tiết + Chẩn đoán Siêu nhận thức lỗi sai + AI Recommendation */}
       {result && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
-          <div className="lg:col-span-2 bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-200 mb-4">
+        <section className="grid grid-cols-1 xl:grid-cols-12 gap-5 mb-6 items-start">
+          <div className="xl:col-span-8 bg-surface rounded-lg border border-borderline p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-borderline">
               <div>
-                <h3 className="text-base font-bold text-[#1F4E79]">Kết quả: {result.quiz_title}</h3>
-                <p className="text-xs text-slate-500">
-                  Đúng {result.correct_count}/{result.total_questions} câu • Thời gian: {result.time_spent_sec}s
+                <h2 className="font-heading text-[16px] font-bold text-primary">
+                  Kết quả bài thi: {result.quiz_title}
+                </h2>
+                <p className="text-[12.5px] text-ink-muted tabular-nums">
+                  Trả lời đúng {result.correct_count}/{result.total_questions} câu • Thời gian làm:{' '}
+                  {result.time_spent_sec}s
                 </p>
               </div>
-              <div className="text-right">
-                <p className="text-2xl font-extrabold text-[#0F766E]">{result.score} / 10</p>
-                <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${result.passed ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
-                  {result.passed ? 'ĐẠT YÊU CẦU' : 'CẦN ÔN TẬP'}
+              <div className="text-right tabular-nums">
+                <p className="font-heading text-[24px] font-bold text-accent">
+                  {result.score} / 10
+                </p>
+                <span
+                  className={`inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${
+                    result.passed
+                      ? 'bg-success-soft text-success border-emerald-300 dark:border-emerald-800'
+                      : 'bg-danger-soft text-danger border-red-300 dark:border-red-800'
+                  }`}
+                >
+                  {result.passed ? 'ĐẠT YÊU CẦU' : 'CẦN ÔN TẬP THÊM'}
                 </span>
               </div>
             </div>
+
             <div className="space-y-3">
-              {result.breakdown.map((b, i) => (
-                <div key={b.question_id} className={`p-3 rounded-lg border text-xs ${b.is_correct ? 'bg-emerald-50/60 border-emerald-200' : 'bg-red-50/60 border-red-200'}`}>
-                  <p className="font-semibold text-slate-800">Câu {i + 1}: {b.content}</p>
-                  <p className="mt-1">
-                    Bạn chọn: <b>{b.chosen_option || 'Bỏ trống'}</b> • Đáp án đúng: <b className="text-emerald-700">{b.correct_option}</b>
-                  </p>
-                  <p className="mt-1 text-slate-600"><b>Giải thích:</b> {b.explanation}</p>
-                </div>
-              ))}
+              {result.breakdown.map((b, i) => {
+                const bloomMeta = BLOOM_META[b.bloom_level] || BLOOM_META.UNDERSTAND;
+                const tagged = reflections[b.question_id];
+                const inSm2 = addedToSm2.has(b.question_id);
+                return (
+                  <div
+                    key={b.question_id}
+                    className={`p-3.5 rounded-lg border text-[13px] space-y-2 ${
+                      b.is_correct
+                        ? 'bg-success-soft border-emerald-300 dark:border-emerald-800'
+                        : 'bg-danger-soft border-red-300 dark:border-red-800'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="font-semibold text-ink flex items-start gap-1.5">
+                        {b.is_correct ? (
+                          <CheckCircle2
+                            size={16}
+                            strokeWidth={1.75}
+                            className="text-success shrink-0 mt-0.5"
+                          />
+                        ) : (
+                          <XCircle
+                            size={16}
+                            strokeWidth={1.75}
+                            className="text-danger shrink-0 mt-0.5"
+                          />
+                        )}
+                        <div>
+                          <span>Câu {i + 1}: </span>
+                          <MathMarkdown content={b.content} inline />
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span
+                          className={`text-[10.5px] font-semibold px-2 py-0.5 rounded-full border ${bloomMeta.badgeClass}`}
+                        >
+                          {bloomMeta.label}
+                        </span>
+                        <span className="text-[11px] text-ink-muted">
+                          {QUESTION_TYPES[b.question_type]?.shortLabel || b.question_type}
+                        </span>
+                      </div>
+                    </div>
+
+                    <p className="text-[12.5px] text-ink-secondary">
+                      Bài làm của bạn: <b>{b.chosen_display || b.chosen_option || 'Bỏ trống'}</b> •
+                      Đáp án đúng:{' '}
+                      <b className="text-success">{b.correct_display || b.correct_option}</b>
+                    </p>
+
+                    <div className="text-[12.5px] text-ink-secondary pt-1 border-t border-borderline">
+                      <b className="text-ink">Giải thích: </b>
+                      <MathMarkdown content={b.explanation} inline />
+                    </div>
+
+                    {/* Chẩn đoán siêu nhận thức nguyên nhân sai + Đưa vào SM-2 */}
+                    {!b.is_correct && (
+                      <div className="pt-2 border-t border-borderline space-y-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-primary">
+                            <Tag size={13} strokeWidth={1.75} />
+                            <span>Gắn thẻ nguyên nhân sai (Siêu nhận thức):</span>
+                          </span>
+                          <button
+                            type="button"
+                            disabled={inSm2}
+                            onClick={() => handleSendToSm2(b.question_id)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-accent-solid hover:bg-accent-solidhover disabled:opacity-60 text-white text-[11px] font-semibold"
+                          >
+                            <Brain size={12} strokeWidth={1.75} />
+                            <span>{inSm2 ? 'Đã thêm vào SM-2' : 'Đưa vào Ôn tập SM-2'}</span>
+                          </button>
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {Object.values(ERROR_CATEGORY_META).map((ec) => {
+                            const selected = tagged === ec.code;
+                            return (
+                              <button
+                                type="button"
+                                key={ec.code}
+                                onClick={() => handleTagError(b.question_id, ec.code)}
+                                className={`px-2.5 py-1 rounded-lg text-[11.5px] font-semibold border transition duration-150 ${
+                                  selected
+                                    ? 'bg-primary-solid text-white border-primary-solid'
+                                    : 'bg-surface text-ink-secondary border-borderline hover:bg-subtle hover:text-ink'
+                                }`}
+                              >
+                                {ec.shortLabel}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </div>
 
-          {/* Thẻ AI Phân loại năng lực & Đánh giá 1-5 sao */}
-          <div className="bg-amber-50/70 rounded-xl border border-amber-300 p-5 shadow-sm space-y-4">
+          {/* Thẻ AI Phân loại năng lực & Chấm sao */}
+          <aside className="xl:col-span-4 xl:sticky xl:top-20 bg-surface rounded-lg border border-borderline p-5 space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-[#B45309]">AI Đánh giá & Lộ trình học</h3>
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-white border border-amber-300">
+              <div className="flex items-center gap-2 text-ai">
+                <Sparkles size={17} strokeWidth={1.75} />
+                <h3 className="font-heading text-[15px] font-bold text-primary">
+                  Phân tích & Lộ trình AI
+                </h3>
+              </div>
+              <span className="text-[10.5px] font-mono px-2 py-0.5 rounded bg-subtle border border-borderline text-ink-secondary">
                 {result.ai_recommendation.ai_source}
               </span>
             </div>
+
             <div>
-              <span className={`inline-block text-xs font-bold px-2.5 py-1 rounded-full border ${(LEVEL_STYLES[result.ai_recommendation.competency_level] || LEVEL_STYLES.AVERAGE).cls}`}>
-                Mức năng lực: {(LEVEL_STYLES[result.ai_recommendation.competency_level] || LEVEL_STYLES.AVERAGE).label}
+              <span
+                className={`inline-block text-[12px] font-semibold px-2.5 py-1 rounded-full border ${
+                  (COMPETENCY_META[result.ai_recommendation.competency_level] || COMPETENCY_META.AVERAGE)
+                    .badgeClass
+                }`}
+              >
+                Mức năng lực:{' '}
+                {
+                  (COMPETENCY_META[result.ai_recommendation.competency_level] || COMPETENCY_META.AVERAGE)
+                    .label
+                }
               </span>
             </div>
-            <p className="text-xs text-slate-700 leading-relaxed bg-white p-3 rounded-lg border border-amber-200">
+
+            <p className="text-[13px] text-ink bg-ai-soft p-3.5 rounded-lg border border-amber-300 dark:border-amber-700/80 leading-relaxed">
               {result.ai_recommendation.ai_feedback}
             </p>
+
             <div>
-              <p className="text-xs font-bold text-slate-700 mb-2">Gợi ý hành động tiếp theo:</p>
-              <ul className="space-y-1.5 text-xs text-slate-700 list-disc pl-4">
+              <p className="text-[12.5px] font-semibold text-primary mb-1.5">
+                Đề xuất ôn tập tiếp theo:
+              </p>
+              <ul className="space-y-1.5 text-[12.5px] text-ink-secondary">
                 {result.ai_recommendation.recommended_items.map((item, idx) => (
-                  <li key={idx}>{item}</li>
+                  <li key={idx} className="flex items-start gap-2">
+                    <CheckCircle2 size={14} strokeWidth={1.75} className="text-accent shrink-0 mt-0.5" />
+                    <span>{item}</span>
+                  </li>
                 ))}
               </ul>
             </div>
-            <div className="pt-3 border-t border-amber-200 space-y-2">
-              <p className="text-xs font-semibold text-slate-700">Đánh giá mức hữu ích của AI (1–5 sao):</p>
-              <div className="flex gap-1.5">
-                {[1, 2, 3, 4, 5].map((star) => (
-                  <button
-                    key={star}
-                    onClick={() => rateRec(result.ai_recommendation.rec_id, star)}
-                    className={`px-2.5 py-1 rounded text-xs font-bold border ${
-                      (result.ai_recommendation.user_rating || 0) >= star
-                        ? 'bg-amber-400 text-white border-amber-500'
-                        : 'bg-white text-slate-500 border-slate-300'
-                    }`}
-                  >
-                    {star}★
-                  </button>
-                ))}
+
+            <div className="pt-3 border-t border-borderline space-y-2.5">
+              <p className="text-[12px] font-medium text-ink-secondary">
+                Đánh giá độ hữu ích của gợi ý (1–5 mức):
+              </p>
+              <div className="flex items-center gap-1.5">
+                {[1, 2, 3, 4, 5].map((star) => {
+                  const active = (result.ai_recommendation.user_rating || 0) >= star;
+                  return (
+                    <button
+                      type="button"
+                      key={star}
+                      onClick={() => rateRec(result.ai_recommendation.rec_id, star)}
+                      aria-label={`Đánh giá ${star} sao`}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[12px] font-semibold border transition duration-150 ${
+                        active
+                          ? 'bg-ai-soft text-ai border-amber-300 dark:border-amber-700/80'
+                          : 'bg-surface text-ink-muted border-borderline hover:bg-subtle'
+                      }`}
+                    >
+                      <Star
+                        size={13}
+                        strokeWidth={1.75}
+                        fill={active ? 'currentColor' : 'none'}
+                      />
+                      <span>{star}</span>
+                    </button>
+                  );
+                })}
               </div>
+
               <button
+                type="button"
                 onClick={() => toggleCompleteRec(result.ai_recommendation.rec_id)}
-                className="w-full mt-2 py-2 rounded-lg text-xs font-bold bg-[#1F4E79] text-white"
+                className="w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-[12.5px] font-semibold bg-primary-solid hover:bg-primary-solidhover text-white transition duration-150"
               >
-                {result.ai_recommendation.is_completed ? '✓ Đã hoàn thành lộ trình gợi ý' : 'Đánh dấu đã hoàn thành lộ trình'}
+                <CheckCircle2 size={15} strokeWidth={1.75} />
+                <span>
+                  {result.ai_recommendation.is_completed
+                    ? 'Đã hoàn thành lộ trình gợi ý'
+                    : 'Đánh dấu đã hoàn thành lộ trình'}
+                </span>
               </button>
             </div>
-          </div>
-        </div>
+          </aside>
+        </section>
       )}
 
       {/* Lịch sử lộ trình AI đã lưu */}
-      <div className="bg-white rounded-xl border border-slate-200 p-4">
-        <h3 className="text-sm font-bold text-[#1F4E79] mb-3">Lịch sử đánh giá & gợi ý AI của tôi ({myRecs.length})</h3>
-        <div className="space-y-2.5">
-          {myRecs.map((r) => (
-            <div key={r.rec_id} className="p-3 rounded-lg border border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <div className="max-w-3xl">
-                <span className="font-bold text-[#1F4E79]">[{r.topic_title}]</span>{' '}
-                <span className="font-mono text-[11px] text-amber-700">({r.competency_level} • {r.ai_source})</span>
-                <p className="text-slate-600 mt-1">{r.ai_feedback}</p>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="text-amber-600 font-bold">{r.user_rating ? `${r.user_rating}★` : 'Chưa chấm sao'}</span>
-                <button onClick={() => toggleCompleteRec(r.rec_id)} className="px-2.5 py-1 rounded border bg-white text-[11px] font-semibold">
-                  {r.is_completed ? 'Đã xong' : 'Đánh dấu xong'}
-                </button>
-              </div>
+      {!isTaking && (
+        <section className="bg-surface rounded-lg border border-borderline p-5">
+          <h3 className="font-heading text-[15px] font-bold text-primary mb-3">
+            Lịch sử đánh giá & gợi ý AI của tôi ({myRecs.length})
+          </h3>
+          {myRecs.length === 0 ? (
+            <p className="text-[13px] text-ink-muted">
+              Chưa có bản ghi đánh giá AI nào. Hãy chọn một đề ở chế độ <b>Thi tính giờ</b> để lưu kết quả đầu tiên.
+            </p>
+          ) : (
+            <div className="space-y-2.5">
+              {myRecs.map((r) => {
+                const cMeta = COMPETENCY_META[r.competency_level] || COMPETENCY_META.AVERAGE;
+                return (
+                  <div
+                    key={r.rec_id}
+                    className="p-3.5 rounded-lg border border-borderline bg-subtle/50 flex flex-wrap items-center justify-between gap-3 text-[12.5px]"
+                  >
+                    <div className="max-w-3xl space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-semibold text-primary">[{r.topic_title}]</span>
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border ${cMeta.badgeClass}`}
+                        >
+                          {cMeta.label}
+                        </span>
+                        <span className="font-mono text-[11px] text-ink-muted">{r.ai_source}</span>
+                      </div>
+                      <p className="text-ink-secondary">{r.ai_feedback}</p>
+                    </div>
+
+                    <div className="flex items-center gap-2.5 shrink-0">
+                      <span className="inline-flex items-center gap-1 text-ai font-semibold tabular-nums">
+                        <Star size={14} strokeWidth={1.75} />
+                        {r.user_rating ? `${r.user_rating}/5` : 'Chưa đánh giá'}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => toggleCompleteRec(r.rec_id)}
+                        className="px-2.5 py-1 rounded-lg border border-borderline bg-surface hover:bg-subtle text-[11.5px] font-semibold text-ink"
+                      >
+                        {r.is_completed ? 'Đã hoàn thành' : 'Đánh dấu xong'}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
-          ))}
-        </div>
-      </div>
+          )}
+        </section>
+      )}
     </AppShell>
   );
 }

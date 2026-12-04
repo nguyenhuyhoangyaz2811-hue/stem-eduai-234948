@@ -1,4 +1,4 @@
-from typing import Literal, Optional
+from typing import Any, Dict, Literal, Optional
 from pydantic import BaseModel, Field
 
 
@@ -33,6 +33,8 @@ class LessonCreate(BaseModel):
     content_md: str = Field(..., min_length=5)
     duration_min: int = Field(20, gt=0, le=180)
     status: Literal["DRAFT", "PUBLISHED", "ARCHIVED"] = "PUBLISHED"
+    engage_prompt: Optional[str] = Field(None, max_length=2000)
+    concept_check: Optional[Dict[str, Any]] = None
 
 
 class LessonUpdate(LessonCreate):
