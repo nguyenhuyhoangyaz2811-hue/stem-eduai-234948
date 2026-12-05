@@ -36,6 +36,13 @@ class LessonCreate(BaseModel):
     status: Literal["DRAFT", "PUBLISHED", "ARCHIVED"] = "PUBLISHED"
     engage_prompt: Optional[str] = Field(None, max_length=2000)
     concept_check: Optional[Dict[str, Any]] = None
+    semester: int = Field(1, ge=1, le=2)
+    curriculum_track: Literal["CORE", "ELECTIVE_TOPIC", "STEM_CLUB"] = "CORE"
+    yccd_code: Optional[str] = Field(None, max_length=60)
+    yccd_text: Optional[str] = Field(None, max_length=1200)
+    textbook_map: Optional[Dict[str, str]] = None
+    periods_count: int = Field(2, ge=1, le=10)
+    linked_sim_id: Optional[int] = Field(None, gt=0)
 
 
 class LessonUpdate(LessonCreate):

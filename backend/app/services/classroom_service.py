@@ -391,8 +391,11 @@ class ClassroomService:
 
         res = BaseRepository.execute(
             """
-            INSERT INTO class_assignments (class_id, title, instructions, lesson_id, sim_id, quiz_id, due_at, created_by)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO class_assignments (
+                class_id, title, instructions, lesson_id, sim_id, quiz_id,
+                due_at, created_by, semester, assessment_type
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 class_id,
@@ -403,6 +406,8 @@ class ClassroomService:
                 payload.quiz_id,
                 due_dt.strftime("%Y-%m-%d %H:%M:%S"),
                 actor["user_id"],
+                payload.semester,
+                payload.assessment_type,
             ),
         )
         BaseRepository.log_audit(

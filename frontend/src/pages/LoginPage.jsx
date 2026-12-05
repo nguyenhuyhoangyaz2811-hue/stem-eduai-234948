@@ -107,7 +107,7 @@ export default function LoginPage() {
             </div>
             <div>
               <p className="font-heading text-[16px] font-extrabold text-ink leading-tight">
-                STEM-EduAI V5.0
+                STEM-EduAI V5.2
               </p>
               <p className="text-[11.5px] text-ink-secondary">
                 Đề tài 125 • Khoa CNTT — Trường ĐH Nam Cần Thơ
@@ -137,7 +137,7 @@ export default function LoginPage() {
             {DISCIPLINE_LIST.map((d) => (
               <div
                 key={d.code}
-                className="bg-surface border border-borderline rounded-[10px] px-3 py-2.5 flex items-center gap-2.5"
+                className="card-paper px-3 py-2.5 flex items-center gap-2.5"
               >
                 <DisciplineArt code={d.code} color={d.color} size={26} />
                 <div className="min-w-0">

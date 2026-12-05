@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowRight,
+  BookMarked,
   BookOpen,
   CheckCircle2,
   ClipboardCheck,
@@ -22,12 +23,17 @@ import MathMarkdown from '../components/UI/MathMarkdown';
 import { LessonWorkspaceSkeleton } from '../components/UI/Skeleton';
 import StudyCompanionDrawer from '../components/UI/StudyCompanionDrawer';
 import { useToast } from '../components/UI/Toast';
+import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 import {
+  CURRICULUM_TRACK_META,
   DIFFICULTY_META,
   FIVE_E_STAGES,
   SUBJECT_META,
+  TEXTBOOKS,
   formatDateTimeVN,
+  getStoredTextbook,
+  setStoredTextbook,
 } from '../constants/stemConstants';
 
 function extractHeadings(markdown) {
@@ -44,6 +50,7 @@ function extractHeadings(markdown) {
 
 export default function LessonDetailPage() {
   const { id } = useParams();
+  const { user } = useAuth();
   const { showToast } = useToast();
 
   const [workspace, setWorkspace] = useState(null);
@@ -66,6 +73,16 @@ export default function LessonDetailPage() {
   const [togglingComplete, setTogglingComplete] = useState(false);
   const [readingScale, setReadingScale] = useState(0); // -1, 0, +1 cỡ chữ đọc thoải mái
   const [presenterMode, setPresenterMode] = useState(false);
+  const [selectedTextbook, setSelectedTextbook] = useState(
+    () => user?.preferred_textbook || getStoredTextbook()
+  );
+
+  // Đồng bộ ánh xạ bộ SGK ngay khi học sinh đổi bộ sách từ Modal
+  useEffect(() => {
+    if (user?.preferred_textbook) {
+      setSelectedTextbook(user.preferred_textbook);
+    }
+  }, [user?.preferred_textbook]);
 
   const loadWorkspace = useCallback(async () => {
     setLoading(true);
@@ -226,7 +243,80 @@ export default function LessonDetailPage() {
         </div>
       )}
 
-      {/* Thanh tiến trình Học tập Chủ động 5E */}
+      {/* Hộp Thông tin Chuẩn Chương trình GDPT 2018 & Công văn 3089 */}
+      <section className="card-paper p-4 mb-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center gap-2 text-[12px]">
+            <span className="px-2.5 py-0.5 rounded-full font-semibold bg-primary-soft text-primary border border-blue-200 dark:border-blue-800">
+              {lesson.education_level || (lesson.grade_level <= 9 ? 'THCS' : 'THPT')} • Khối {lesson.grade_level} • Học kỳ{' '}
+              {lesson.semester === 2 ? 'II' : 'I'}
+            </span>
+            <span
+              className={`px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold border ${
+                (CURRICULUM_TRACK_META[lesson.curriculum_track] || CURRICULUM_TRACK_META.CORE).badgeClass
+              }`}
+            >
+              {(CURRICULUM_TRACK_META[lesson.curriculum_track] || CURRICULUM_TRACK_META.CORE).label}
+            </span>
+            {lesson.khtn_strand && (
+              <span className="px-2.5 py-0.5 rounded-full bg-subtle border border-borderline text-ink-secondary font-medium">
+                KHTN · {lesson.khtn_strand}
+              </span>
+            )}
+            <span className="px-2.5 py-0.5 rounded-full bg-subtle border border-borderline text-ink-secondary tabular-nums">
+              Dự kiến {lesson.periods_count || 2} tiết
+            </span>
+          </div>
+
+          <div className="inline-flex items-center gap-1.5">
+            <BookMarked size={14} strokeWidth={1.75} className="text-primary" />
+            <div className="inline-flex p-0.5 rounded-lg bg-subtle border border-borderline">
+              {TEXTBOOKS.map((tb) => {
+                const active = selectedTextbook === tb.code;
+                return (
+                  <button
+                    key={tb.code}
+                    type="button"
+                    onClick={() => {
+                      setSelectedTextbook(tb.code);
+                      setStoredTextbook(tb.code);
+                    }}
+                    className={`px-2 py-0.5 rounded text-[11px] font-semibold transition duration-150 ${
+                      active ? 'bg-surface text-primary shadow-sm' : 'text-ink-secondary hover:text-ink'
+                    }`}
+                  >
+                    {tb.shortLabel}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 text-[12.5px]">
+          <div className="lg:col-span-5 p-3 rounded-[10px] bg-subtle/70 border border-bordersubtle">
+            <p className="text-[11px] font-bold uppercase text-ink-muted mb-0.5">
+              Ánh xạ SGK ({TEXTBOOKS.find((t) => t.code === selectedTextbook)?.name})
+            </p>
+            <p className="font-semibold text-ink">
+              {lesson.textbook_map?.[selectedTextbook] ||
+                (lesson.curriculum_track === 'STEM_CLUB'
+                  ? 'Tài liệu Chủ đề STEM (CV 3089)'
+                  : 'Đang cập nhật ánh xạ SGK')}
+            </p>
+          </div>
+          <div className="lg:col-span-7 p-3 rounded-[10px] bg-subtle/70 border border-bordersubtle">
+            <p className="text-[11px] font-bold uppercase text-ink-muted mb-0.5">
+              Yêu cầu cần đạt (YCCĐ · <span className="font-mono text-primary">{lesson.yccd_code || 'GDPT-2018'}</span>)
+            </p>
+            <p className="text-ink-secondary leading-snug">
+              {lesson.yccd_text || lesson.learning_goal || 'Nắm vững khái niệm nền tảng và vận dụng giải bài tập thực nghiệm STEM.'}
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Thanh tiến trình Học tập Chủ động 5E / 5 hoạt động Công văn 3089 */}
       <nav
         aria-label="Lộ trình học tập 5E"
         className="bg-surface border border-borderline rounded-lg p-2.5 mb-5 grid grid-cols-2 sm:grid-cols-5 gap-2"
@@ -293,7 +383,7 @@ export default function LessonDetailPage() {
             <div className="flex items-center gap-2 text-accent">
               <Compass size={17} strokeWidth={1.75} />
               <h2 className="font-heading text-[15.5px] font-bold text-primary">
-                Bước 1 — Khơi gợi (Engage): Tình huống thực tế
+                Hoạt động 1 — Xác định vấn đề (Engage): Tình huống thực tế
               </h2>
             </div>
 
@@ -347,7 +437,7 @@ export default function LessonDetailPage() {
             <div className="flex items-center gap-2 text-accent">
               <FlaskConical size={17} strokeWidth={1.75} />
               <h2 className="font-heading text-[15.5px] font-bold text-primary">
-                Bước 2 — Khám phá (Explore): Thực nghiệm kiểm chứng
+                Hoạt động 2 — Khám phá thực nghiệm (Explore): Phòng thí nghiệm ảo
               </h2>
             </div>
 
@@ -365,7 +455,7 @@ export default function LessonDetailPage() {
                   </p>
                 </div>
                 <Link
-                  to={`/lessons/${lesson.lesson_id}/simulation`}
+                  to={`/simulations/${workspace.simulation.sim_id}`}
                   className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-accent-solid hover:bg-accent-solidhover text-white text-[13px] font-semibold shrink-0 transition duration-150"
                 >
                   <FlaskConical size={15} strokeWidth={1.75} />
@@ -397,7 +487,7 @@ export default function LessonDetailPage() {
               <div className="flex items-center gap-2">
                 <BookOpen size={17} strokeWidth={1.75} />
                 <h2 className="font-heading text-[16px] font-bold">
-                  Bước 3 — Kiến tạo Lý thuyết (Explain) & Công thức KaTeX
+                  Hoạt động 3 — Nghiên cứu kiến thức nền (Explain) &amp; Công thức KaTeX
                 </h2>
               </div>
               <div className="no-print inline-flex items-center gap-1 rounded-lg border border-borderline bg-subtle p-0.5 text-[11.5px] font-mono">
@@ -539,7 +629,7 @@ export default function LessonDetailPage() {
               <div className="flex items-center gap-2 text-primary">
                 <FileText size={17} strokeWidth={1.75} />
                 <h2 className="font-heading text-[15.5px] font-bold">
-                  Bước 4 — Ghi chép Cornell thông minh (Elaborate)
+                  Hoạt động 4 — Vận dụng &amp; Ghi chú Cornell (Elaborate)
                 </h2>
               </div>
               <button
@@ -624,7 +714,7 @@ export default function LessonDetailPage() {
             <div className="flex items-center gap-2 text-primary">
               <ClipboardCheck size={17} strokeWidth={1.75} />
               <h2 className="font-heading text-[15.5px] font-bold">
-                Bước 5 — Đánh giá (Evaluate): Luyện tập Socratic & Kiểm tra
+                Hoạt động 5 — Kiểm tra đánh giá (Evaluate): Luyện Socratic &amp; Đề 2025
               </h2>
             </div>
 

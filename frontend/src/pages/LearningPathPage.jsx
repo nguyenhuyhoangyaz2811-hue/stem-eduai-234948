@@ -15,10 +15,12 @@ import {
 import AppShell from '../components/Layout/AppShell';
 import DisciplineArt from '../components/UI/DisciplineArt';
 import { CardSkeleton } from '../components/UI/Skeleton';
-import { DIFFICULTY_META } from '../constants/stemConstants';
+import { useAuth } from '../context/AuthContext';
+import { DIFFICULTY_META, getEducationLevel } from '../constants/stemConstants';
 import api from '../services/api';
 
 export default function LearningPathPage() {
+  const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedDisc = searchParams.get('discipline') || '';
 
@@ -46,7 +48,8 @@ export default function LearningPathPage() {
 
   useEffect(() => {
     loadPath();
-  }, [loadPath]);
+    // Tự làm mới thứ tự trạm kỹ năng ngay khi học sinh đổi khối lớp
+  }, [loadPath, user?.grade_level]);
 
   const handleSelectDiscipline = (code) => {
     if (!code) {
@@ -70,7 +73,10 @@ export default function LearningPathPage() {
                 Chọn môn học để xem tuyến trạm kỹ năng
               </h2>
               <p className="text-[12.5px] text-ink-secondary">
-                Mỗi trạm kết nối liền mạch: Lý thuyết 5E → Phòng Thí nghiệm Canvas → Bài Kiểm tra
+                Mỗi trạm kết nối: Lý thuyết 5E → Phòng Thí nghiệm Canvas → Bài Kiểm tra
+                {user?.grade_level
+                  ? ` • Đang ưu tiên Lớp ${user.grade_level} (${getEducationLevel(user.grade_level)})`
+                  : ''}
               </p>
             </div>
             {data && (
@@ -228,7 +234,12 @@ export default function LearningPathPage() {
                             <span className="font-semibold text-ink-secondary">
                               {node.discipline_name}
                             </span>
-                            <span className="text-ink-muted">• Khối {node.grade_level}</span>
+                            <span className="text-ink-muted tabular-nums">• Khối {node.grade_level}</span>
+                            {node.is_current_grade && (
+                              <span className="px-1.5 py-0.5 rounded bg-primary-soft text-primary text-[10.5px] font-semibold">
+                                Đúng lớp
+                              </span>
+                            )}
                           </div>
 
                           {isRec && (

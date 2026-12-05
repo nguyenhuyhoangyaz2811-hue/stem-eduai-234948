@@ -16,11 +16,20 @@ import ActivityHeatmap from '../components/UI/ActivityHeatmap';
 import CertificateModal from '../components/UI/CertificateModal';
 import DisciplineArt from '../components/UI/DisciplineArt';
 import { CardSkeleton } from '../components/UI/Skeleton';
-import { formatDateTimeVN } from '../constants/stemConstants';
+import { useAuth } from '../context/AuthContext';
+import {
+  TT22_RANK_META,
+  formatDateTimeVN,
+  getEducationLevel,
+  getTextbookName,
+} from '../constants/stemConstants';
 import api from '../services/api';
 
 export default function PortfolioPage() {
+  const { user } = useAuth();
   const [portfolio, setPortfolio] = useState(null);
+  const [transcript, setTranscript] = useState(null);
+  const [transcriptSem, setTranscriptSem] = useState('all');
   const [selectedCert, setSelectedCert] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -29,18 +38,23 @@ export default function PortfolioPage() {
     setLoading(true);
     setError('');
     try {
-      const res = await api.get('/student/portfolio');
-      setPortfolio(res.data);
+      const [pfRes, trRes] = await Promise.all([
+        api.get('/student/portfolio'),
+        api.get('/student/tt22-transcript', { params: { semester: transcriptSem } }),
+      ]);
+      setPortfolio(pfRes.data);
+      setTranscript(trRes.data);
     } catch (err) {
       setError(err.response?.data?.detail || 'Không tải được Học bạ năng lực STEM.');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [transcriptSem]);
 
   useEffect(() => {
     loadPortfolio();
-  }, [loadPortfolio]);
+    // Đồng bộ lại Học bạ TT22 (KHTN THCS vs Lý-Hóa-Sinh THPT) ngay khi học sinh đổi khối lớp
+  }, [loadPortfolio, user?.grade_level, user?.preferred_textbook]);
 
   const student = portfolio?.student;
   const gamification = portfolio?.gamification;
@@ -61,7 +75,7 @@ export default function PortfolioPage() {
 
   return (
     <AppShell
-      title="Học bạ Năng lực STEM & Chứng nhận A4"
+      title="Học bạ Điện tử Thông tư 22 & Chứng nhận STEM A4"
       actions={
         <button
           type="button"
@@ -69,7 +83,7 @@ export default function PortfolioPage() {
           className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-[10px] border border-borderline bg-surface hover:bg-subtle text-[12.5px] font-semibold text-ink"
         >
           <Printer size={14.5} strokeWidth={1.75} />
-          <span>In Học bạ A4</span>
+          <span>In Phiếu Học bạ A4</span>
         </button>
       }
     >
@@ -101,13 +115,17 @@ export default function PortfolioPage() {
             <div className="blueprint-header px-6 py-5 border-b border-borderline flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <div className="space-y-1">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-primary">
-                  Học bạ Năng lực Số STEM-EduAI V5.0
+                  Học bạ Điện tử Thông tư 22/2021/TT-BGDĐT • STEM-EduAI V5.2
                 </p>
                 <h2 className="font-heading text-[22px] font-extrabold text-ink">
                   {student.full_name}
                 </h2>
-                <p className="text-[13px] text-ink-secondary">
-                  @{student.username} • {student.grade_level ? `Khối lớp ${student.grade_level}` : student.role}
+                <p className="text-[13px] text-ink-secondary tabular-nums">
+                  @{student.username} •{' '}
+                  {student.grade_level
+                    ? `Lớp ${student.grade_level} (${getEducationLevel(student.grade_level)})`
+                    : student.role}
+                  {user?.preferred_textbook ? ` • SGK ${getTextbookName(user.preferred_textbook)}` : ''}
                   {level ? ` • Cấp ${level.level_num}: ${level.level_title}` : ''}
                 </p>
               </div>
@@ -145,6 +163,113 @@ export default function PortfolioPage() {
               />
             </div>
           </section>
+
+          {/* HÀNG 1B: BẢNG TỔNG KẾT ĐIỂM MÔN HỌC CHUẨN THÔNG TƯ 22/2021/TT-BGDĐT */}
+          {transcript && (
+            <section className="card-paper overflow-hidden print-break-inside-avoid">
+              <div className="px-5 py-4 border-b border-borderline flex flex-wrap items-center justify-between gap-3">
+                <div className="space-y-0.5">
+                  <h2 className="font-heading text-[16px] font-bold text-ink">
+                    Bảng Tổng kết Điểm Môn học — Chuẩn Thông tư 22 ({transcript.student?.education_level})
+                  </h2>
+                  <p className="text-[12px] text-ink-secondary">
+                    {transcript.semester_label} • Hệ số TX (×1) – GK (×2) – CK (×3) •{' '}
+                    {transcript.overall_dtb !== null ? (
+                      <span className="font-semibold text-primary tabular-nums">
+                        ĐTB chung: {transcript.overall_dtb.toFixed(1)} ({transcript.overall_rank_label})
+                      </span>
+                    ) : (
+                      <span>Chưa có điểm tổng kết trong giai đoạn này</span>
+                    )}
+                  </p>
+                </div>
+
+                <div className="no-print inline-flex p-0.5 rounded-[10px] bg-subtle border border-borderline">
+                  {[
+                    { code: '1', label: 'Học kỳ I' },
+                    { code: '2', label: 'Học kỳ II' },
+                    { code: 'all', label: 'Cả năm' },
+                  ].map((tab) => (
+                    <button
+                      key={tab.code}
+                      type="button"
+                      onClick={() => setTranscriptSem(tab.code)}
+                      className={`px-3 py-1 rounded-lg text-[12px] font-semibold transition duration-150 ease-out ${
+                        transcriptSem === tab.code
+                          ? 'bg-surface text-primary shadow-sm'
+                          : 'text-ink-secondary hover:text-ink'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-[13px] text-left tabular-nums">
+                  <thead className="bg-subtle border-b border-borderline text-[11px] uppercase text-ink-secondary">
+                    <tr>
+                      <th className="px-4 py-3 min-w-[165px]">Môn học (GDPT 2018)</th>
+                      <th className="px-3 py-3 min-w-[120px]">ĐĐGtx (×1)</th>
+                      <th className="px-3 py-3 text-center">ĐĐGgk (×2)</th>
+                      <th className="px-3 py-3 text-center">ĐĐGck (×3)</th>
+                      <th className="px-3 py-3 text-center">ĐTBmhk</th>
+                      <th className="px-3 py-3 text-center">Xếp loại</th>
+                      <th className="px-4 py-3 min-w-[210px]">Nhận xét năng lực</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-borderline">
+                    {(transcript.subjects || []).map((sub) => {
+                      const rMeta = TT22_RANK_META[sub.rank_code] || TT22_RANK_META.CHUA_CO;
+                      return (
+                        <tr key={sub.subject_key} className="hover:bg-subtle/40">
+                          <td className="px-4 py-2.5 font-sans font-semibold text-ink">
+                            <span className="inline-flex items-center gap-2">
+                              <span
+                                className="w-2.5 h-2.5 rounded-full shrink-0"
+                                style={{ backgroundColor: sub.accent_color }}
+                              />
+                              <span>{sub.subject_name}</span>
+                            </span>
+                          </td>
+                          <td className="px-3 py-2.5 font-mono text-[12px] text-ink-secondary">
+                            {sub.tx_scores.length > 0 ? sub.tx_scores.join(' ; ') : '—'}
+                          </td>
+                          <td className="px-3 py-2.5 text-center font-mono font-semibold text-primary">
+                            {sub.gk_scores.length > 0 ? sub.gk_scores.join(' ; ') : '—'}
+                          </td>
+                          <td className="px-3 py-2.5 text-center font-mono font-semibold text-accent">
+                            {sub.ck_scores.length > 0 ? sub.ck_scores.join(' ; ') : '—'}
+                          </td>
+                          <td className="px-3 py-2.5 text-center">
+                            <span className="font-mono text-[14px] font-extrabold text-ink">
+                              {sub.dtb_mhk !== null ? sub.dtb_mhk.toFixed(1) : '—'}
+                            </span>
+                            {sub.is_provisional && sub.dtb_mhk !== null && (
+                              <span className="block text-[10px] font-sans text-ai font-semibold">
+                                Tạm tính
+                              </span>
+                            )}
+                          </td>
+                          <td className="px-3 py-2.5 text-center font-sans">
+                            <span
+                              className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${rMeta.badgeClass}`}
+                            >
+                              {sub.rank_label}
+                            </span>
+                          </td>
+                          <td className="px-4 py-2.5 font-sans text-[12px] text-ink-secondary">
+                            {sub.comment}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          )}
 
           {/* HÀNG 2: BẢNG ĐIỂM & CHỨNG NHẬN HOÀN THÀNH 8 MÔN HỌC CHUYÊN SÂU */}
           <section className="space-y-3">

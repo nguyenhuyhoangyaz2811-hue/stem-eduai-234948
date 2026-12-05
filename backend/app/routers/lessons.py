@@ -18,6 +18,10 @@ def list_lessons(
     status: Optional[str] = None,
     q: Optional[str] = None,
     grade_level: Optional[int] = None,
+    education_level: Optional[str] = None,
+    semester: Optional[int] = None,
+    curriculum_track: Optional[str] = None,
+    textbook: Optional[str] = None,
     difficulty: Optional[str] = None,
     maybe_user: Optional[dict] = Depends(get_optional_user),
 ):
@@ -28,6 +32,10 @@ def list_lessons(
         status_filter=status,
         q=q,
         grade_level=grade_level,
+        education_level=education_level,
+        semester=semester,
+        curriculum_track=curriculum_track,
+        textbook=textbook,
         difficulty=difficulty,
         user_id=maybe_user["user_id"] if maybe_user else None,
     )
@@ -89,4 +97,12 @@ def delete_lesson(lesson_id: int, actor: dict = Depends(require_roles("TEACHER",
 
 @router.get("/{lesson_id}/simulation")
 def get_lesson_simulation(lesson_id: int):
-    return BaseRepository.fetch_one("SELECT * FROM simulations WHERE lesson_id = ?", (lesson_id,))
+    sim = BaseRepository.fetch_one("SELECT * FROM simulations WHERE lesson_id = ?", (lesson_id,))
+    if not sim:
+        linked = BaseRepository.fetch_one(
+            "SELECT linked_sim_id FROM lessons WHERE lesson_id = ? AND linked_sim_id IS NOT NULL",
+            (lesson_id,),
+        )
+        if linked:
+            sim = BaseRepository.fetch_one("SELECT * FROM simulations WHERE sim_id = ?", (linked["linked_sim_id"],))
+    return sim

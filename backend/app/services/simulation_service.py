@@ -32,6 +32,7 @@ class SimulationService:
     def list_simulations(
         subject_code: Optional[str] = None,
         discipline_code: Optional[str] = None,
+        education_level: Optional[str] = None,
         q: Optional[str] = None,
     ) -> list[dict]:
         sql = """
@@ -56,6 +57,12 @@ class SimulationService:
         if discipline_code and discipline_code.strip():
             sql += " AND d.code = ?"
             params.append(discipline_code.strip().upper())
+        if education_level and education_level.strip():
+            edu = education_level.strip().upper()
+            if edu == "THCS":
+                sql += " AND t.grade_level BETWEEN 6 AND 9"
+            elif edu == "THPT":
+                sql += " AND t.grade_level BETWEEN 10 AND 12"
         if q and q.strip():
             like_val = f"%{q.strip().lower()}%"
             sql += (
@@ -110,6 +117,12 @@ class SimulationService:
             (lesson_id,),
         )
         if not row:
+            linked = BaseRepository.fetch_one(
+                "SELECT linked_sim_id FROM lessons WHERE lesson_id = ? AND linked_sim_id IS NOT NULL",
+                (lesson_id,),
+            )
+            if linked:
+                return SimulationService.get_by_id(int(linked["linked_sim_id"]))
             raise HTTPException(status_code=404, detail="Bài học này chưa được cấu hình phòng mô phỏng.")
         return _attach_default_params(row)
 

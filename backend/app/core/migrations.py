@@ -2410,6 +2410,193 @@ def _migration_v5_0_0_ecosystem(conn: sqlite3.Connection) -> None:
     _ensure_v5_ecosystem_seeded(conn)
 
 
+# =========================================================================
+# MIGRATION V5.1.0: CHUẨN HÓA GDPT 2018, CẤU TRÚC ĐỀ THI 2025 & THÔNG TƯ 22
+# =========================================================================
+LESSON_V5_1_COLUMNS = [
+    ("semester", "INTEGER NOT NULL DEFAULT 1 CHECK (semester IN (1, 2))"),
+    (
+        "curriculum_track",
+        "TEXT NOT NULL DEFAULT 'CORE' CHECK (curriculum_track IN ('CORE', 'ELECTIVE_TOPIC', 'STEM_CLUB'))",
+    ),
+    ("yccd_code", "TEXT"),
+    ("yccd_text", "TEXT"),
+    ("textbook_map_json", "TEXT"),
+    ("periods_count", "INTEGER NOT NULL DEFAULT 2 CHECK (periods_count BETWEEN 1 AND 10)"),
+    ("linked_sim_id", "INTEGER REFERENCES simulations(sim_id) ON DELETE SET NULL"),
+]
+
+QUIZ_V5_1_COLUMNS = [
+    ("grade_level", "INTEGER NOT NULL DEFAULT 10 CHECK (grade_level BETWEEN 6 AND 12)"),
+    ("semester", "INTEGER NOT NULL DEFAULT 1 CHECK (semester IN (1, 2))"),
+    (
+        "assessment_type",
+        "TEXT NOT NULL DEFAULT 'TX' CHECK (assessment_type IN ('TX', 'GK', 'CK', 'PRACTICE'))",
+    ),
+    (
+        "exam_format",
+        "TEXT NOT NULL DEFAULT 'STANDARD_2025' CHECK (exam_format IN ('STANDARD_2025', 'CLASSIC'))",
+    ),
+]
+
+CLASS_ASSIGNMENT_V5_1_COLUMNS = [
+    ("semester", "INTEGER NOT NULL DEFAULT 1 CHECK (semester IN (1, 2))"),
+    (
+        "assessment_type",
+        "TEXT NOT NULL DEFAULT 'TX' CHECK (assessment_type IN ('TX', 'GK', 'CK', 'PRACTICE'))",
+    ),
+]
+
+V5_1_TABLES_DDL = """
+CREATE TABLE IF NOT EXISTS classroom_manual_grades (
+    grade_id        INTEGER PRIMARY KEY AUTOINCREMENT,
+    class_id        INTEGER NOT NULL REFERENCES classrooms(class_id) ON DELETE CASCADE,
+    user_id         INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    semester        INTEGER NOT NULL DEFAULT 1 CHECK (semester IN (1, 2)),
+    assessment_type TEXT NOT NULL DEFAULT 'TX' CHECK (assessment_type IN ('TX', 'GK', 'CK')),
+    score           REAL NOT NULL CHECK (score BETWEEN 0.0 AND 10.0),
+    title           TEXT NOT NULL,
+    note            TEXT,
+    graded_by       INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    created_at      DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_manual_grades_class_sem ON classroom_manual_grades(class_id, semester, user_id);
+CREATE INDEX IF NOT EXISTS idx_lessons_sem_track ON lessons(semester, curriculum_track);
+CREATE INDEX IF NOT EXISTS idx_quizzes_grade_sem ON quizzes(grade_level, semester, assessment_type);
+"""
+
+
+def _recreate_questions_table_v5_1(conn: sqlite3.Connection) -> None:
+    """Mở rộng bảng questions hỗ trợ TRUE_FALSE_GROUP, exam_part và sub_items_json bằng Table Recreation an toàn."""
+    if not _table_exists(conn, "questions"):
+        return
+    row = conn.execute(
+        "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'questions'"
+    ).fetchone()
+    if row and row["sql"] and "TRUE_FALSE_GROUP" in row["sql"]:
+        _ensure_columns(
+            conn,
+            "questions",
+            [
+                ("exam_part", "INTEGER NOT NULL DEFAULT 1 CHECK (exam_part IN (1, 2, 3))"),
+                ("sub_items_json", "TEXT"),
+            ],
+        )
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_questions_quiz_id ON questions(quiz_id);")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_questions_quiz_diff ON questions(quiz_id, difficulty);")
+        return
+
+    # Đảm bảo các cột v2/v3 tồn tại trước khi sao chép sang questions_new
+    _ensure_columns(conn, "questions", QUESTION_V2_COLUMNS)
+    _ensure_columns(conn, "questions", QUESTION_V3_COLUMNS)
+
+    # PRAGMA foreign_keys chỉ có hiệu lực khi chạy ngoài giao dịch đang mở
+    conn.commit()
+    conn.execute("PRAGMA foreign_keys = OFF;")
+    try:
+        conn.execute("BEGIN IMMEDIATE;")
+        conn.execute(
+            """
+            CREATE TABLE questions_new (
+                question_id         INTEGER PRIMARY KEY AUTOINCREMENT,
+                quiz_id             INTEGER      NOT NULL REFERENCES quizzes(quiz_id) ON DELETE CASCADE,
+                content             TEXT         NOT NULL,
+                option_a            VARCHAR(255) NOT NULL,
+                option_b            VARCHAR(255) NOT NULL,
+                option_c            VARCHAR(255) NOT NULL,
+                option_d            VARCHAR(255) NOT NULL,
+                correct_option      CHAR(1)      NOT NULL CHECK (correct_option IN ('A', 'B', 'C', 'D')),
+                difficulty          VARCHAR(20)  NOT NULL DEFAULT 'MEDIUM'
+                                    CHECK (difficulty IN ('EASY', 'MEDIUM', 'HARD')),
+                weight              REAL         NOT NULL DEFAULT 1.0 CHECK (weight > 0),
+                explanation         TEXT         NOT NULL,
+                question_type       TEXT         NOT NULL DEFAULT 'MCQ'
+                                    CHECK (question_type IN ('MCQ', 'NUMERIC', 'FILL_BLANK', 'TRUE_FALSE', 'TRUE_FALSE_GROUP')),
+                expected_answer     TEXT,
+                tolerance           REAL         DEFAULT 0.01 CHECK (tolerance IS NULL OR tolerance >= 0),
+                unit                TEXT,
+                hint                TEXT,
+                bloom_level         TEXT         NOT NULL DEFAULT 'UNDERSTAND'
+                                    CHECK (bloom_level IN ('REMEMBER', 'UNDERSTAND', 'APPLY', 'ANALYZE')),
+                socratic_hints_json TEXT,
+                exam_part           INTEGER      NOT NULL DEFAULT 1 CHECK (exam_part IN (1, 2, 3)),
+                sub_items_json      TEXT
+            )
+            """
+        )
+        conn.execute(
+            """
+            INSERT INTO questions_new (
+                question_id, quiz_id, content, option_a, option_b, option_c, option_d,
+                correct_option, difficulty, weight, explanation,
+                question_type, expected_answer, tolerance, unit, hint,
+                bloom_level, socratic_hints_json, exam_part, sub_items_json
+            )
+            SELECT
+                question_id, quiz_id, content, option_a, option_b, option_c, option_d,
+                correct_option, difficulty, weight, explanation,
+                COALESCE(question_type, 'MCQ'), expected_answer, tolerance, unit, hint,
+                COALESCE(bloom_level, 'UNDERSTAND'), socratic_hints_json,
+                CASE
+                    WHEN COALESCE(question_type, 'MCQ') = 'MCQ' THEN 1
+                    WHEN question_type IN ('TRUE_FALSE', 'TRUE_FALSE_GROUP') THEN 2
+                    ELSE 3
+                END,
+                NULL
+            FROM questions
+            """
+        )
+        conn.execute("DROP TABLE questions;")
+        conn.execute("ALTER TABLE questions_new RENAME TO questions;")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_questions_quiz_diff ON questions(quiz_id, difficulty);")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_questions_quiz_id ON questions(quiz_id);")
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.execute("PRAGMA foreign_keys = ON;")
+
+    fk_issues = conn.execute("PRAGMA foreign_key_check;").fetchall()
+    if fk_issues:
+        raise RuntimeError(f"Vi phạm khóa ngoại sau migration v5.1.0: {[dict(r) for r in fk_issues]}")
+
+
+def _ensure_v5_1_gdpt2018_seeded(conn: sqlite3.Connection) -> None:
+    if not (_table_exists(conn, "classroom_manual_grades") and _table_exists(conn, "questions")):
+        return
+    from app.core.seed_v5_1_gdpt2018 import seed_v5_1_gdpt2018_content
+
+    seed_v5_1_gdpt2018_content(conn)
+
+
+def _migration_v5_1_0_gdpt2018_tt22_exam2025(conn: sqlite3.Connection) -> None:
+    _ensure_columns(conn, "lessons", LESSON_V5_1_COLUMNS)
+    _ensure_columns(conn, "quizzes", QUIZ_V5_1_COLUMNS)
+    _ensure_columns(conn, "class_assignments", CLASS_ASSIGNMENT_V5_1_COLUMNS)
+    _recreate_questions_table_v5_1(conn)
+    conn.executescript(V5_1_TABLES_DDL)
+    _ensure_v5_1_gdpt2018_seeded(conn)
+
+
+def _migration_v5_2_0_student_grade_profile(conn: sqlite3.Connection) -> None:
+    """Thêm users.preferred_textbook (idempotent) để học sinh tự lưu bộ SGK đang dùng."""
+    _ensure_columns(
+        conn,
+        "users",
+        [
+            (
+                "preferred_textbook",
+                "TEXT NOT NULL DEFAULT 'KNTT' CHECK(preferred_textbook IN ('KNTT', 'CTST', 'CD'))",
+            )
+        ],
+    )
+    fk_issues = conn.execute("PRAGMA foreign_key_check;").fetchall()
+    if fk_issues:
+        raise RuntimeError(f"Vi phạm khóa ngoại sau migration v5.2.0: {[dict(r) for r in fk_issues]}")
+
+
 MIGRATIONS: List[Tuple[str, str, Callable[[sqlite3.Connection], None]]] = [
     (
         "v2.0.0_multi_format_and_learning",
@@ -2440,6 +2627,16 @@ MIGRATIONS: List[Tuple[str, str, Callable[[sqlite3.Connection], None]]] = [
         "v5.0.0_classrooms_sandbox_portfolio_20sims",
         "Bổ sung Lớp học STEM, Nhiệm vụ, Diễn đàn KaTeX, Học bạ STEM và mở rộng đủ 20 Phòng Mô phỏng",
         _migration_v5_0_0_ecosystem,
+    ),
+    (
+        "v5.1.0_gdpt2018_tt22_exam2025",
+        "Chuẩn hóa Chương trình GDPT 2018 (2 cấp, 3 bộ SGK, YCCĐ), Cấu trúc Đề thi 2025 (TRUE_FALSE_GROUP) và Sổ điểm Thông tư 22",
+        _migration_v5_1_0_gdpt2018_tt22_exam2025,
+    ),
+    (
+        "v5.2.0_student_grade_profile",
+        "Học sinh tự chọn Khối lớp 6–12 và Bộ SGK (users.preferred_textbook)",
+        _migration_v5_2_0_student_grade_profile,
     ),
 ]
 
@@ -2473,11 +2670,12 @@ def run_migrations(conn: sqlite3.Connection) -> List[str]:
         conn.commit()
         newly_applied.append(version)
 
-    # Luôn đảm bảo các bài học/mô phỏng/lớp học mẫu được nạp đầy đủ sau seed_v2
+    # Luôn đảm bảo các bài học/mô phỏng/lớp học/học liệu GDPT 2018 được nạp đầy đủ sau seed_v2
     _migration_v3_0_1_seed_pedagogy(conn)
     _ensure_twelve_simulations_seeded(conn)
     _ensure_v4_platform_seeded(conn)
     _ensure_v5_ecosystem_seeded(conn)
+    _ensure_v5_1_gdpt2018_seeded(conn)
     conn.commit()
     return newly_applied
 

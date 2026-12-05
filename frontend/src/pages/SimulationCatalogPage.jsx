@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   FlaskConical,
   FunctionSquare,
+  GraduationCap,
   RefreshCw,
   Search,
   Target,
@@ -15,7 +16,8 @@ import SimulationThumbnail from '../components/Simulations/SimulationThumbnail';
 import { getSimulationSpec } from '../components/Simulations/simulationRegistry';
 import DisciplineArt from '../components/UI/DisciplineArt';
 import { CardSkeleton } from '../components/UI/Skeleton';
-import { DISCIPLINE_META } from '../constants/stemConstants';
+import { useAuth } from '../context/AuthContext';
+import { DISCIPLINE_META, THCS_MAX_GRADE, getEducationLevel } from '../constants/stemConstants';
 import api from '../services/api';
 
 const PILLAR_PILLS = [
@@ -27,14 +29,28 @@ const PILLAR_PILLS = [
 ];
 
 export default function SimulationCatalogPage() {
+  const { user } = useAuth();
+  const studentGrade = user?.role === 'STUDENT' && user?.grade_level ? Number(user.grade_level) : null;
+  const studentEduLevel = studentGrade ? getEducationLevel(studentGrade) : null;
+
   const [simulations, setSimulations] = useState([]);
   const [disciplines, setDisciplines] = useState([]);
   const [practiceCounts, setPracticeCounts] = useState({});
   const [activePillar, setActivePillar] = useState('ALL');
   const [activeDisc, setActiveDisc] = useState('');
+  const [activeEduLevel, setActiveEduLevel] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const prevGradeRef = React.useRef(studentGrade);
+
+  // Tự động kích hoạt lọc theo cấp học mới ngay khi học sinh đổi khối lớp qua Modal
+  useEffect(() => {
+    if (studentGrade && prevGradeRef.current && prevGradeRef.current !== studentGrade) {
+      setActiveEduLevel('MY_GRADE');
+    }
+    prevGradeRef.current = studentGrade;
+  }, [studentGrade]);
 
   const loadCatalog = useCallback(async () => {
     setLoading(true);
@@ -73,15 +89,29 @@ export default function SimulationCatalogPage() {
 
   const filtered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return simulations.filter((sim) => {
+    const list = simulations.filter((sim) => {
       if (activePillar !== 'ALL' && sim.subject_code !== activePillar) return false;
       if (activeDisc && sim.discipline_code !== activeDisc) return false;
+      const g = Number(sim.grade_level || 10);
+      if (activeEduLevel === 'THCS' && g > THCS_MAX_GRADE) return false;
+      if (activeEduLevel === 'THPT' && g <= THCS_MAX_GRADE) return false;
+      if (activeEduLevel === 'MY_GRADE' && studentEduLevel) {
+        if (studentEduLevel === 'THCS' && g > THCS_MAX_GRADE) return false;
+        if (studentEduLevel === 'THPT' && g <= THCS_MAX_GRADE) return false;
+      }
       if (!q) return true;
       const spec = getSimulationSpec(sim.sim_type);
       const hay = `${sim.title} ${sim.topic_title} ${sim.discipline_name || ''} ${spec.tagline}`.toLowerCase();
       return hay.includes(q);
     });
-  }, [simulations, activePillar, activeDisc, searchQuery]);
+    if (!studentGrade) return list;
+    // Ưu tiên phòng Lab sát khối lớp học sinh đang chọn lên trước
+    return [...list].sort(
+      (a, b) =>
+        Math.abs(Number(a.grade_level || 10) - studentGrade) -
+        Math.abs(Number(b.grade_level || 10) - studentGrade)
+    );
+  }, [simulations, activePillar, activeDisc, activeEduLevel, searchQuery, studentGrade, studentEduLevel]);
 
   const totalPracticedLabs = Object.keys(practiceCounts).length;
 
@@ -150,7 +180,58 @@ export default function SimulationCatalogPage() {
             </div>
           </div>
 
-          {/* Dải lọc 8 môn học chuyên sâu có minh họa SVG riêng */}
+          {/* Dải lọc nhanh Phù hợp Lớp X & Cấp học THCS (6–9) / THPT (10–12) */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {studentGrade && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setActiveEduLevel((prev) => (prev === 'MY_GRADE' ? 'ALL' : 'MY_GRADE'))
+                  }
+                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-[10px] border text-[12px] font-semibold transition duration-150 tabular-nums ${
+                    activeEduLevel === 'MY_GRADE'
+                      ? 'bg-primary-solid text-white border-primary-solid'
+                      : 'bg-surface text-primary border-primary/40 hover:bg-primary-soft'
+                  }`}
+                >
+                  <GraduationCap size={14} strokeWidth={1.75} />
+                  <span>
+                    {activeEduLevel === 'MY_GRADE'
+                      ? `Phù hợp Lớp ${studentGrade} (${studentEduLevel})`
+                      : `Phù hợp Lớp ${studentGrade}`}
+                  </span>
+                </button>
+              )}
+              <div className="inline-flex p-0.5 rounded-[10px] bg-subtle border border-borderline">
+                {[
+                  { code: 'ALL', label: `Tất cả 6–12 (${simulations.length})` },
+                  {
+                    code: 'THCS',
+                    label: `THCS 6–9 (${simulations.filter((s) => Number(s.grade_level || 10) <= THCS_MAX_GRADE).length})`,
+                  },
+                  {
+                    code: 'THPT',
+                    label: `THPT 10–12 (${simulations.filter((s) => Number(s.grade_level || 10) > THCS_MAX_GRADE).length})`,
+                  },
+                ].map((lvl) => (
+                  <button
+                    key={lvl.code}
+                    type="button"
+                    onClick={() => setActiveEduLevel(lvl.code)}
+                    className={`px-2.5 py-1 rounded-lg text-[11.5px] font-semibold transition duration-150 tabular-nums ${
+                      activeEduLevel === lvl.code
+                        ? 'bg-surface text-primary shadow-sm'
+                        : 'text-ink-secondary hover:text-ink'
+                    }`}
+                  >
+                    {lvl.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
           {disciplines.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5">
               {disciplines.map((disc) => {
@@ -221,7 +302,8 @@ export default function SimulationCatalogPage() {
               return (
                 <article
                   key={sim.sim_id}
-                  className="card-paper hover:-translate-y-0.5 hover:border-primary/60 overflow-hidden flex flex-col transition duration-150"
+                  style={{ '--card-accent': sim.discipline_color || discMeta.color }}
+                  className="card-paper card-interactive overflow-hidden flex flex-col"
                 >
                   <Link to={`/simulations/${sim.sim_id}`} className="block">
                     <SimulationThumbnail simType={sim.sim_type} />

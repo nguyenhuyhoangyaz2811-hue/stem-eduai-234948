@@ -44,6 +44,12 @@ def list_questions_detail(quiz_id: int, actor: dict = Depends(require_roles("TEA
     return QuizAIService.list_questions(quiz_id, hide_answers=False)
 
 
+@router.get("/{quiz_id}/matrix")
+def get_quiz_matrix_spec(quiz_id: int, actor: dict = Depends(require_roles("TEACHER", "ADMIN"))):
+    """Trả Ma trận & Bản đặc tả Đề kiểm tra chuẩn 3 Phần 2025 kèm đáp án để xem trước & in A4."""
+    return QuizAIService.get_quiz_matrix(quiz_id)
+
+
 @router.get("/{quiz_id}/take")
 def get_quiz_for_student(quiz_id: int, _: dict = Depends(get_current_user)):
     """Trả danh sách câu hỏi cho Học sinh làm bài (ẩn đáp án đúng & lời giải)."""

@@ -16,30 +16,39 @@ import {
   XCircle,
 } from 'lucide-react';
 import AppShell from '../components/Layout/AppShell';
-import QuestionNavigator from '../components/Quiz/QuestionNavigator';
+import QuestionNavigator, { isQuestionAnswered } from '../components/Quiz/QuestionNavigator';
 import QuestionRenderer from '../components/Quiz/QuestionRenderer';
 import MathMarkdown from '../components/UI/MathMarkdown';
 import Modal from '../components/UI/Modal';
 import { CardSkeleton } from '../components/UI/Skeleton';
 import { useToast } from '../components/UI/Toast';
+import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 import {
+  ASSESSMENT_TYPE_META,
   BLOOM_META,
   COMPETENCY_META,
   ERROR_CATEGORY_META,
+  EXAM_PART_META,
   EXAM_TIME_WARNING_RATIO,
   QUESTION_TYPES,
   SUBJECT_META,
+  THCS_MAX_GRADE,
+  getEducationLevel,
 } from '../constants/stemConstants';
 
 export default function QuizAIPage() {
   const { id: routeQuizId } = useParams();
+  const { user } = useAuth();
   const { showToast } = useToast();
+  const studentGrade = user?.role === 'STUDENT' && user?.grade_level ? Number(user.grade_level) : null;
+  const studentEduLevel = studentGrade ? getEducationLevel(studentGrade) : null;
   const submittingRef = useRef(false);
 
   const [quizzes, setQuizzes] = useState([]);
   const [myRecs, setMyRecs] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [examFilter, setExamFilter] = useState('ALL');
 
   const [selectedQuiz, setSelectedQuiz] = useState(null);
   const [sessionMode, setSessionMode] = useState('EXAM'); // 'PRACTICE' | 'EXAM'
@@ -298,21 +307,74 @@ export default function QuizAIPage() {
   const isTimeWarning =
     sessionMode === 'EXAM' && secondsLeft > 0 && secondsLeft / totalExamSec <= EXAM_TIME_WARNING_RATIO;
 
-  const answeredCount = questions.filter((q) => {
-    const val = answers[String(q.question_id)];
-    return val !== undefined && val !== null && String(val).trim() !== '';
-  }).length;
+  const answeredCount = questions.filter((q) =>
+    isQuestionAnswered(q, answers[String(q.question_id)])
+  ).length;
   const unansweredCount = questions.length - answeredCount;
   const currentQuestion = questions[activeIndex];
 
+  const visibleQuizzes = quizzes
+    .filter((q) => {
+      if (examFilter === 'MY_GRADE' && studentEduLevel) {
+        const g = Number(q.grade_level || 10);
+        return studentEduLevel === 'THCS' ? g <= THCS_MAX_GRADE : g > THCS_MAX_GRADE;
+      }
+      if (examFilter === 'STD2025') {
+        return (q.question_types || []).includes('TRUE_FALSE_GROUP');
+      }
+      if (examFilter === 'GK' || examFilter === 'CK' || examFilter === 'TX') {
+        return (q.assessment_type || 'TX') === examFilter;
+      }
+      return true;
+    })
+    .sort((a, b) => {
+      if (!studentGrade) return 0;
+      return (
+        Math.abs(Number(a.grade_level || 10) - studentGrade) -
+        Math.abs(Number(b.grade_level || 10) - studentGrade)
+      );
+    });
+
   return (
     <AppShell
-      title="Luyện tập Socratic 3 Tầng & Kiểm tra Chuẩn Bloom"
-      subtitle="Hỗ trợ 4 định dạng bài tập, Gia sư Socratic mở từng bước và gắn thẻ nguyên nhân lỗi sai sau khi nộp bài"
+      title="Kiểm tra Chuẩn Cấu trúc 3 Phần 2025 & Luyện tập Socratic"
+      subtitle="Hỗ trợ đầy đủ 3 Phần (Trắc nghiệm A/B/C/D · Đúng/Sai chùm 4 ý lũy tiến 0,1–0,25–0,5–1,0 · Trả lời ngắn) và 4 mức Biết – Hiểu – Vận dụng – Vận dụng cao"
     >
       {/* Danh sách các bộ đề khi chưa vào phòng làm bài */}
       {!isTaking && (
-        <section className="mb-6">
+        <section className="mb-6 space-y-4">
+          <div className="flex flex-wrap items-center gap-2">
+            {[
+              { code: 'ALL', label: `Tất cả đề (${quizzes.length})` },
+              ...(studentGrade
+                ? [{ code: 'MY_GRADE', label: `Phù hợp Lớp ${studentGrade} (${studentEduLevel})` }]
+                : []),
+              {
+                code: 'STD2025',
+                label: `Chuẩn 3 Phần 2025 (${quizzes.filter((q) => (q.question_types || []).includes('TRUE_FALSE_GROUP')).length})`,
+              },
+              { code: 'GK', label: 'Giữa kỳ (×2)' },
+              { code: 'CK', label: 'Cuối kỳ (×3)' },
+              { code: 'TX', label: 'Thường xuyên (×1)' },
+            ].map((pill) => {
+              const active = examFilter === pill.code;
+              return (
+                <button
+                  key={pill.code}
+                  type="button"
+                  onClick={() => setExamFilter(pill.code)}
+                  className={`px-3 py-1.5 rounded-[10px] border text-[12px] font-semibold transition duration-150 ${
+                    active
+                      ? 'bg-primary-solid text-white border-primary-solid'
+                      : 'bg-surface text-ink-secondary border-borderline hover:bg-subtle hover:text-ink'
+                  }`}
+                >
+                  {pill.label}
+                </button>
+              );
+            })}
+          </div>
+
           {loading ? (
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
               <CardSkeleton lines={4} />
@@ -321,27 +383,42 @@ export default function QuizAIPage() {
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-              {quizzes.map((q) => {
+              {visibleQuizzes.map((q) => {
                 const subMeta = SUBJECT_META[q.subject_code] || SUBJECT_META.SCI;
+                const assessMeta = ASSESSMENT_TYPE_META[q.assessment_type] || ASSESSMENT_TYPE_META.TX;
+                const has2025TfGroup = (q.question_types || []).includes('TRUE_FALSE_GROUP');
                 const isHighlighted = routeQuizId && String(q.quiz_id) === String(routeQuizId);
                 return (
                   <div
                     key={q.quiz_id}
-                    className={`bg-surface rounded-lg border p-4 flex flex-col justify-between gap-4 transition duration-150 ${
-                      isHighlighted ? 'border-accent ring-1 ring-accent' : 'border-borderline'
+                    className={`card-paper card-interactive p-4 flex flex-col justify-between gap-4 ${
+                      isHighlighted ? 'border-accent ring-1 ring-accent' : ''
                     }`}
                   >
                     <div className="space-y-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <span
-                          className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${subMeta.badgeClass}`}
-                        >
-                          {q.subject_code} • Khối {q.grade_level}
-                        </span>
+                      <div className="flex flex-wrap items-center justify-between gap-1.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span
+                            className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${subMeta.badgeClass}`}
+                          >
+                            Khối {q.grade_level} · HK {q.semester === 2 ? 'II' : 'I'}
+                          </span>
+                          <span
+                            className={`text-[10.5px] font-semibold px-2 py-0.5 rounded-full border ${assessMeta.badgeClass}`}
+                          >
+                            {assessMeta.shortLabel}
+                          </span>
+                        </div>
                         <span className="text-[11.5px] text-ink-muted tabular-nums">
                           Đạt ≥ {q.pass_score}/10
                         </span>
                       </div>
+
+                      {has2025TfGroup && (
+                        <span className="inline-block text-[10.5px] font-bold px-2 py-0.5 rounded bg-primary-soft text-primary border border-blue-200 dark:border-blue-800">
+                          Cấu trúc 3 Phần 2025 (có Đúng/Sai 4 ý)
+                        </span>
+                      )}
 
                       <h2 className="font-heading text-[15px] font-bold text-ink leading-snug">
                         {q.title}
@@ -369,7 +446,7 @@ export default function QuizAIPage() {
                       <button
                         type="button"
                         onClick={() => startSession(q, 'PRACTICE')}
-                        className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-borderline bg-subtle hover:bg-surface text-[12px] font-semibold text-primary transition duration-150"
+                        className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-[10px] border border-borderline bg-subtle hover:bg-surface text-[12px] font-semibold text-primary transition duration-150"
                       >
                         <Play size={14} strokeWidth={1.75} />
                         <span>Luyện Socratic</span>
@@ -377,7 +454,7 @@ export default function QuizAIPage() {
                       <button
                         type="button"
                         onClick={() => startSession(q, 'EXAM')}
-                        className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-primary-solid hover:bg-primary-solidhover text-white text-[12px] font-semibold transition duration-150"
+                        className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-[10px] bg-primary-solid hover:bg-primary-solidhover text-white text-[12px] font-semibold transition duration-150"
                       >
                         <ClipboardCheck size={14} strokeWidth={1.75} />
                         <span>Thi tính giờ</span>
@@ -603,10 +680,12 @@ export default function QuizAIPage() {
                 return (
                   <div
                     key={b.question_id}
-                    className={`p-3.5 rounded-lg border text-[13px] space-y-2 ${
+                    className={`p-3.5 rounded-[10px] border text-[13px] space-y-2 ${
                       b.is_correct
                         ? 'bg-success-soft border-emerald-300 dark:border-emerald-800'
-                        : 'bg-danger-soft border-red-300 dark:border-red-800'
+                        : b.score_ratio > 0
+                          ? 'bg-ai-soft border-amber-300 dark:border-amber-700/80'
+                          : 'bg-danger-soft border-red-300 dark:border-red-800'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
@@ -625,27 +704,68 @@ export default function QuizAIPage() {
                           />
                         )}
                         <div>
-                          <span>Câu {i + 1}: </span>
+                          <span>
+                            {(EXAM_PART_META[b.exam_part]?.shortTitle || 'Phần I').split(' · ')[0]} · Câu {i + 1}:{' '}
+                          </span>
                           <MathMarkdown content={b.content} inline />
                         </div>
                       </div>
-                      <div className="flex items-center gap-1.5 shrink-0">
+                      <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                         <span
                           className={`text-[10.5px] font-semibold px-2 py-0.5 rounded-full border ${bloomMeta.badgeClass}`}
                         >
                           {bloomMeta.label}
                         </span>
-                        <span className="text-[11px] text-ink-muted">
+                        <span className="text-[11px] text-ink-muted tabular-nums">
                           {QUESTION_TYPES[b.question_type]?.shortLabel || b.question_type}
                         </span>
                       </div>
                     </div>
 
-                    <p className="text-[12.5px] text-ink-secondary">
-                      Bài làm của bạn: <b>{b.chosen_display || b.chosen_option || 'Bỏ trống'}</b> •
-                      Đáp án đúng:{' '}
-                      <b className="text-success">{b.correct_display || b.correct_option}</b>
-                    </p>
+                    {b.question_type === 'TRUE_FALSE_GROUP' && Array.isArray(b.sub_results) ? (
+                      <div className="space-y-2">
+                        <div className="flex flex-wrap items-center gap-2 text-[12px] font-semibold text-ink tabular-nums">
+                          <span>Đúng {b.correct_sub_count ?? 0}/4 ý</span>
+                          <span>•</span>
+                          <span>Hệ số lũy tiến: {b.score_ratio}</span>
+                          <span>•</span>
+                          <span className="text-primary">
+                            Trọng số đạt: {b.earned_weight ?? 0}/{b.weight}
+                          </span>
+                        </div>
+                        <div className="divide-y divide-borderline rounded-lg border border-borderline bg-surface/95 overflow-hidden text-[12px]">
+                          {b.sub_results.map((sr) => (
+                            <div key={sr.key} className="px-3 py-2 space-y-0.5">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="font-semibold text-ink">
+                                  Ý {sr.key}) <MathMarkdown content={sr.text} inline />
+                                </span>
+                                <span
+                                  className={`px-2 py-0.5 rounded-full font-bold text-[11px] ${
+                                    sr.is_correct
+                                      ? 'bg-success-soft text-success'
+                                      : 'bg-danger-soft text-danger'
+                                  }`}
+                                >
+                                  Em chọn: {sr.chosen_label} · Chuẩn: {sr.expected_label}
+                                </span>
+                              </div>
+                              {sr.explanation && (
+                                <p className="text-ink-secondary">
+                                  <MathMarkdown content={sr.explanation} inline />
+                                </p>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ) : (
+                      <p className="text-[12.5px] text-ink-secondary">
+                        Bài làm của bạn: <b>{b.chosen_display || b.chosen_option || 'Bỏ trống'}</b> •
+                        Đáp án đúng:{' '}
+                        <b className="text-success">{b.correct_display || b.correct_option}</b>
+                      </p>
+                    )}
 
                     <div className="text-[12.5px] text-ink-secondary pt-1 border-t border-borderline">
                       <b className="text-ink">Giải thích: </b>

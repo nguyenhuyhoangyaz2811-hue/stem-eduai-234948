@@ -30,6 +30,7 @@ _QTYPE_STRATEGY = {
     "NUMERIC": "Chuyển toàn bộ dữ kiện về cùng hệ đơn vị rồi thay số từng bước; kiểm tra lại chữ số thập phân.",
     "FILL_BLANK": "Xác định từ khóa chuyên môn hoặc ký hiệu chuẩn ngắn gọn gắn liền với định luật đang học.",
     "TRUE_FALSE": "Kiểm tra xem mệnh đề có ngoại lệ hay ngược chiều với công thức gốc hay không.",
+    "TRUE_FALSE_GROUP": "Đọc kỹ dữ kiện thực nghiệm và kiểm chứng độc lập từng mệnh đề a, b, c, d bằng công thức hoặc định luật tương ứng.",
 }
 
 

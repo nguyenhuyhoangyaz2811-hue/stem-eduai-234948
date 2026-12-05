@@ -29,6 +29,7 @@ import api from '../services/api';
 import {
   COMPETENCY_META,
   GRADE_LEVELS,
+  TT22_RANK_META,
   formatDateTimeVN,
   getChartPalette,
 } from '../constants/stemConstants';
@@ -107,16 +108,20 @@ export default function DashboardPage() {
 
   const tooltipStyle = {
     backgroundColor: chartPalette.tooltipBg,
-    borderColor: chartPalette.tooltipBorder,
+    border: `1px solid ${chartPalette.tooltipBorder}`,
     color: chartPalette.tooltipText,
-    borderRadius: '8px',
+    borderRadius: '10px',
     fontSize: '12.5px',
+    padding: '8px 12px',
+    boxShadow: isDark ? '0 8px 20px -4px rgba(0,0,0,0.5)' : '0 8px 20px -4px rgba(20,21,26,0.14)',
   };
+  const tooltipCursor = { fill: chartPalette.grid, fillOpacity: 0.45 };
+  const barChartMargin = { top: 12, right: 12, left: -14, bottom: 16 };
 
   return (
     <AppShell
-      title="Dashboard Sư phạm Lớp học — Ma trận Bloom & Phân tích Lỗ hổng Tư duy"
-      subtitle="Theo dõi điểm số, phân bố 4 mức tư duy Bloom, nguyên nhân lỗi phổ biến và danh sách cảnh báo học sinh cần hỗ trợ"
+      title="Dashboard Sư phạm Lớp học — Ma trận 4 Mức & Xếp loại Thông tư 22"
+      subtitle="Theo dõi điểm số, phân bố 4 mức Biết – Hiểu – Vận dụng – Vận dụng cao, xếp loại Tốt – Khá – Đạt – Chưa đạt (TT22) và cảnh báo học sinh cần hỗ trợ"
     >
       {/* Tiêu đề dành riêng cho bản in khổ A4 */}
       <div className="hidden print-only mb-5 pb-3 border-b-2 border-primary">
@@ -126,7 +131,7 @@ export default function DashboardPage() {
               TRƯỜNG ĐẠI HỌC NAM CẦN THƠ — KHOA CÔNG NGHỆ THÔNG TIN
             </p>
             <p className="text-ink-secondary">
-              Hệ thống Hỗ trợ Học tập STEM (STEM-EduAI V3.0 • Đề tài 125)
+              Hệ thống Hỗ trợ Học tập STEM Chuẩn GDPT 2018 &amp; Thông tư 22 (STEM-EduAI V5.2 • Đề tài 125)
             </p>
           </div>
           <p className="text-ink-secondary">
@@ -255,50 +260,60 @@ export default function DashboardPage() {
 
           {/* GÓC NHÌN SƯ PHẠM V3.0: Ma trận Bloom của lớp & Nhóm lỗi phổ biến */}
           <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 mb-5 print-break-inside-avoid">
-            <section className="xl:col-span-6 bg-surface rounded-lg border border-borderline p-5">
+            <section className="xl:col-span-6 card-paper p-5">
               <div className="flex items-center gap-2 mb-3">
                 <Layers size={17} strokeWidth={1.75} className="text-accent" />
                 <div>
                   <h2 className="font-heading text-[14.5px] font-bold text-primary">
-                    Ma trận Năng lực theo Thang Bloom của lớp (%)
+                    Ma trận 4 Mức Nhận thức Bộ GD&amp;ĐT (Biết – Hiểu – Vận dụng – VD cao)
                   </h2>
                   <p className="text-[11.5px] text-ink-muted">
                     Xác định chính xác tầng tư duy lớp đang hụt để điều chỉnh bài giảng
                   </p>
                 </div>
               </div>
-              <div className="h-60">
+              <div className="h-[244px]">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={insights?.bloom_class_stats || []}>
-                    <CartesianGrid strokeDasharray="3 3" stroke={chartPalette.grid} />
+                  <BarChart data={insights?.bloom_class_stats || []} margin={barChartMargin}>
+                    <CartesianGrid
+                      strokeDasharray="3 3"
+                      vertical={false}
+                      stroke={chartPalette.grid}
+                      strokeOpacity={0.75}
+                    />
                     <XAxis
                       dataKey="label"
-                      tick={{ fontSize: 12, fill: chartPalette.axis }}
-                      stroke={chartPalette.grid}
+                      interval={0}
+                      tick={{ fontSize: 11.5, fill: chartPalette.axis }}
+                      tickLine={false}
+                      axisLine={{ stroke: chartPalette.border }}
+                      dy={6}
                     />
                     <YAxis
                       domain={[0, 100]}
                       unit="%"
                       tick={{ fontSize: 11.5, fill: chartPalette.axis }}
-                      stroke={chartPalette.grid}
+                      tickLine={false}
+                      axisLine={false}
                     />
                     <Tooltip
                       contentStyle={tooltipStyle}
+                      cursor={tooltipCursor}
                       formatter={(val) => [`${val}%`, 'Tỷ lệ đúng trung bình']}
                     />
                     <Bar
                       dataKey="accuracy_pct"
                       name="Độ chính xác (%)"
                       fill={chartPalette.primary}
-                      radius={[4, 4, 0, 0]}
-                      maxBarSize={42}
+                      barSize={28}
+                      radius={[6, 6, 0, 0]}
                     />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
             </section>
 
-            <section className="xl:col-span-6 bg-surface rounded-lg border border-borderline p-5">
+            <section className="xl:col-span-6 card-paper p-5">
               <div className="flex items-center gap-2 mb-3">
                 <Tag size={17} strokeWidth={1.75} className="text-danger" />
                 <div>
@@ -310,33 +325,45 @@ export default function DashboardPage() {
                   </p>
                 </div>
               </div>
-              <div className="h-60">
+              <div className="h-[244px]">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={insights?.common_error_categories || []} layout="vertical">
-                    <CartesianGrid strokeDasharray="3 3" stroke={chartPalette.grid} />
+                  <BarChart
+                    data={insights?.common_error_categories || []}
+                    layout="vertical"
+                    margin={{ top: 8, right: 16, left: 4, bottom: 12 }}
+                  >
+                    <CartesianGrid
+                      strokeDasharray="3 3"
+                      horizontal={false}
+                      stroke={chartPalette.grid}
+                      strokeOpacity={0.75}
+                    />
                     <XAxis
                       type="number"
                       allowDecimals={false}
                       tick={{ fontSize: 11.5, fill: chartPalette.axis }}
-                      stroke={chartPalette.grid}
+                      tickLine={false}
+                      axisLine={{ stroke: chartPalette.border }}
                     />
                     <YAxis
                       type="category"
                       dataKey="label"
                       width={165}
                       tick={{ fontSize: 11.5, fill: chartPalette.axis }}
-                      stroke={chartPalette.grid}
+                      tickLine={false}
+                      axisLine={false}
                     />
                     <Tooltip
                       contentStyle={tooltipStyle}
+                      cursor={tooltipCursor}
                       formatter={(val) => [`${val} lượt gắn thẻ`, 'Tần suất']}
                     />
                     <Bar
                       dataKey="count"
                       name="Số lượt lỗi"
                       fill={chartPalette.amber}
-                      radius={[0, 4, 4, 0]}
-                      maxBarSize={26}
+                      barSize={22}
+                      radius={[0, 6, 6, 0]}
                     />
                   </BarChart>
                 </ResponsiveContainer>
@@ -404,51 +431,68 @@ export default function DashboardPage() {
 
           {/* 2 Biểu đồ tổng quan cũ (Điểm TB 4 môn + Phân bố năng lực AI) */}
           <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 mb-5 print-break-inside-avoid">
-            <div className="xl:col-span-7 bg-surface rounded-lg border border-borderline p-5">
-              <h2 className="font-heading text-[14.5px] font-bold text-primary mb-4">
-                Điểm trung bình (/10) & Phiên thực hành Canvas theo 4 Phân môn STEM
+            <div className="xl:col-span-7 card-paper p-5">
+              <h2 className="font-heading text-[14.5px] font-bold text-primary mb-3">
+                Điểm trung bình (/10) &amp; Phiên thực hành Canvas theo 4 Phân môn STEM
               </h2>
-              <div className="h-64">
+              <div className="h-[256px]">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={data?.by_subject || []}>
-                    <CartesianGrid strokeDasharray="3 3" stroke={chartPalette.grid} />
+                  <BarChart data={data?.by_subject || []} margin={barChartMargin} barGap={6}>
+                    <CartesianGrid
+                      strokeDasharray="3 3"
+                      vertical={false}
+                      stroke={chartPalette.grid}
+                      strokeOpacity={0.75}
+                    />
                     <XAxis
                       dataKey="code"
                       tick={{ fontSize: 12, fill: chartPalette.axis }}
-                      stroke={chartPalette.grid}
+                      tickLine={false}
+                      axisLine={{ stroke: chartPalette.border }}
+                      dy={6}
                     />
                     <YAxis
-                      tick={{ fontSize: 12, fill: chartPalette.axis }}
-                      stroke={chartPalette.grid}
+                      tick={{ fontSize: 11.5, fill: chartPalette.axis }}
+                      tickLine={false}
+                      axisLine={false}
                     />
-                    <Tooltip contentStyle={tooltipStyle} />
-                    <Legend wrapperStyle={{ fontSize: 12, color: chartPalette.axis }} />
+                    <Tooltip contentStyle={tooltipStyle} cursor={tooltipCursor} />
+                    <Legend
+                      verticalAlign="top"
+                      align="right"
+                      height={28}
+                      iconType="circle"
+                      iconSize={8}
+                      wrapperStyle={{ fontSize: 12, color: chartPalette.axis }}
+                    />
                     <Bar
                       dataKey="avg_score"
                       name="Điểm TB (/10)"
                       fill={chartPalette.primary}
-                      radius={[4, 4, 0, 0]}
+                      barSize={26}
+                      radius={[6, 6, 0, 0]}
                     />
                     <Bar
                       dataKey="sim_count"
                       name="Phiên mô phỏng"
                       fill={chartPalette.accent}
-                      radius={[4, 4, 0, 0]}
+                      barSize={26}
+                      radius={[6, 6, 0, 0]}
                     />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
             </div>
 
-            <div className="xl:col-span-5 bg-surface rounded-lg border border-borderline p-5">
+            <div className="xl:col-span-5 card-paper p-5">
               <h2 className="font-heading text-[14.5px] font-bold text-primary mb-4">
-                Phân bố 4 mức Năng lực học tập (AI Engine)
+                Phân bố Xếp loại Học tập Chuẩn Thông tư 22 (4 mức)
               </h2>
               <div className="h-64">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie
-                      data={data?.competency_distribution || []}
+                      data={data?.tt22_rank_distribution || data?.competency_distribution || []}
                       dataKey="value"
                       nameKey="label"
                       cx="50%"
@@ -457,10 +501,14 @@ export default function DashboardPage() {
                       outerRadius={84}
                       paddingAngle={3}
                     >
-                      {(data?.competency_distribution || []).map((entry) => (
+                      {(data?.tt22_rank_distribution || data?.competency_distribution || []).map((entry) => (
                         <Cell
-                          key={entry.level}
-                          fill={COMPETENCY_META[entry.level]?.chartColor || entry.color}
+                          key={entry.rank || entry.level}
+                          fill={
+                            TT22_RANK_META[entry.rank]?.chartColor ||
+                            COMPETENCY_META[entry.level]?.chartColor ||
+                            entry.color
+                          }
                         />
                       ))}
                     </Pie>

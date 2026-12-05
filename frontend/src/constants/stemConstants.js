@@ -7,7 +7,49 @@ export function cn(...inputs) {
 
 export const EXAM_TIME_WARNING_RATIO = 0.2;
 export const TOAST_DURATION_MS = 3000;
-export const GRADE_LEVELS = [6, 7, 8, 9, 10, 11, 12];
+export const MIN_GRADE = 6;
+export const MAX_GRADE = 12;
+export const THCS_MAX_GRADE = 9;
+export const GRADE_LEVELS = Array.from({ length: MAX_GRADE - MIN_GRADE + 1 }, (_, i) => MIN_GRADE + i);
+
+/** Hai cấp học theo Chương trình GDPT 2018 dùng cho Modal chọn khối lớp */
+export const GRADE_GROUPS = [
+  {
+    id: 'THCS',
+    label: 'Cấp THCS',
+    range: 'Khối 6 – 9',
+    grades: [6, 7, 8, 9],
+    description: 'Học môn tích hợp KHTN (Lý – Hóa – Sinh), Toán, Tin học, Công nghệ',
+  },
+  {
+    id: 'THPT',
+    label: 'Cấp THPT',
+    range: 'Khối 10 – 12',
+    grades: [10, 11, 12],
+    description: 'Tách chuyên sâu Vật lý, Hóa học, Sinh học, Toán, Tin học, Công nghệ & Đề chuẩn 2025',
+  },
+];
+
+export function getEducationLevel(grade) {
+  const g = Number(grade);
+  if (!g) return '';
+  return g <= THCS_MAX_GRADE ? 'THCS' : 'THPT';
+}
+
+/** Mô tả chuyên ngành ngắn cho 8 môn học trên Góc học tập */
+export const DISCIPLINE_BLURBS = {
+  PHYSICS: 'Cơ học, Quang học, Sóng',
+  CHEMISTRY: 'Phản ứng, Cân bằng, Điện hóa',
+  BIOLOGY: 'Tế bào, Di truyền, Sinh thái',
+  ASTRONOMY: 'Hệ Mặt Trời, Quỹ đạo, Kepler',
+  COMPUTER_SCIENCE: 'Thuật toán, Đồ thị, Dữ liệu',
+  ELECTRICAL_ENG: 'Mạch điện, Điện tử, Tín hiệu',
+  MECHANICS_ROBOTICS: 'Cơ cấu, Robot, Điều khiển PID',
+  APPLIED_MATH: 'Hàm số, Xác suất, Vectơ',
+};
+
+/** Các môn thuộc môn tích hợp KHTN ở cấp THCS (6–9) */
+export const KHTN_DISCIPLINES = ['PHYSICS', 'CHEMISTRY', 'BIOLOGY', 'ASTRONOMY'];
 
 export const SUBJECT_META = {
   SCI: {
@@ -47,22 +89,27 @@ export const SUBJECT_META = {
 export const QUESTION_TYPES = {
   MCQ: {
     code: 'MCQ',
-    label: 'Trắc nghiệm 4 lựa chọn',
+    label: 'Trắc nghiệm 4 lựa chọn (Phần I)',
     shortLabel: 'Trắc nghiệm',
+  },
+  TRUE_FALSE_GROUP: {
+    code: 'TRUE_FALSE_GROUP',
+    label: 'Đúng/Sai chùm 4 ý a–d (Phần II · 2025)',
+    shortLabel: 'Đúng/Sai 4 ý',
   },
   NUMERIC: {
     code: 'NUMERIC',
-    label: 'Tính toán nhập đáp số',
+    label: 'Trả lời ngắn nhập số (Phần III)',
     shortLabel: 'Nhập số',
   },
   FILL_BLANK: {
     code: 'FILL_BLANK',
-    label: 'Điền khuyết khái niệm',
+    label: 'Trả lời ngắn điền khuyết (Phần III)',
     shortLabel: 'Điền khuyết',
   },
   TRUE_FALSE: {
     code: 'TRUE_FALSE',
-    label: 'Nhận định Đúng / Sai',
+    label: 'Nhận định Đúng / Sai đơn',
     shortLabel: 'Đúng / Sai',
   },
 };
@@ -70,8 +117,8 @@ export const QUESTION_TYPES = {
 export const BLOOM_META = {
   REMEMBER: {
     code: 'REMEMBER',
-    label: 'Nhận biết',
-    shortLabel: 'Nhận biết',
+    label: 'Biết',
+    shortLabel: 'Biết',
     badgeClass:
       'bg-slate-100 text-slate-700 border-slate-300 dark:bg-slate-800/80 dark:text-slate-200 dark:border-slate-600',
     lightColor: '#475569',
@@ -79,8 +126,8 @@ export const BLOOM_META = {
   },
   UNDERSTAND: {
     code: 'UNDERSTAND',
-    label: 'Thông hiểu',
-    shortLabel: 'Thông hiểu',
+    label: 'Hiểu',
+    shortLabel: 'Hiểu',
     badgeClass:
       'bg-[#E0F2FE] text-[#0369A1] border-[#7DD3FC] dark:bg-[#38BDF8]/15 dark:text-[#38BDF8] dark:border-[#38BDF8]/35',
     lightColor: '#0369A1',
@@ -97,8 +144,8 @@ export const BLOOM_META = {
   },
   ANALYZE: {
     code: 'ANALYZE',
-    label: 'Phân tích',
-    shortLabel: 'Phân tích',
+    label: 'Vận dụng cao',
+    shortLabel: 'VD cao',
     badgeClass:
       'bg-[#FEF3C7] text-[#B45309] border-[#FCD34D] dark:bg-[#F59E0B]/15 dark:text-[#FBBF24] dark:border-[#FBBF24]/35',
     lightColor: '#B45309',
@@ -107,6 +154,150 @@ export const BLOOM_META = {
 };
 
 export const BLOOM_ORDER = ['REMEMBER', 'UNDERSTAND', 'APPLY', 'ANALYZE'];
+
+export const TEXTBOOKS = [
+  { code: 'KNTT', shortLabel: 'KNTT', name: 'Kết nối tri thức với cuộc sống' },
+  { code: 'CTST', shortLabel: 'CTST', name: 'Chân trời sáng tạo' },
+  { code: 'CD', shortLabel: 'Cánh diều', name: 'Cánh diều' },
+];
+
+export const TEXTBOOK_CODES = TEXTBOOKS.map((tb) => tb.code);
+
+export function getTextbookName(code) {
+  return TEXTBOOKS.find((tb) => tb.code === code)?.name || TEXTBOOKS[0].name;
+}
+
+export const TEXTBOOK_STORAGE_KEY = 'stem_preferred_textbook';
+
+export function getStoredTextbook() {
+  if (typeof window === 'undefined') return 'KNTT';
+  const saved = window.localStorage.getItem(TEXTBOOK_STORAGE_KEY);
+  return TEXTBOOK_CODES.includes(saved) ? saved : 'KNTT';
+}
+
+export function setStoredTextbook(code) {
+  if (typeof window === 'undefined') return;
+  if (TEXTBOOK_CODES.includes(code)) {
+    window.localStorage.setItem(TEXTBOOK_STORAGE_KEY, code);
+  }
+}
+
+export const CURRICULUM_TRACK_META = {
+  CORE: {
+    code: 'CORE',
+    label: 'Chính khóa',
+    badgeClass:
+      'bg-primary-soft text-primary border-blue-200 dark:border-blue-800',
+  },
+  ELECTIVE_TOPIC: {
+    code: 'ELECTIVE_TOPIC',
+    label: 'Chuyên đề học tập',
+    badgeClass:
+      'bg-ai-soft text-ai border-amber-300 dark:border-amber-700/80',
+  },
+  STEM_CLUB: {
+    code: 'STEM_CLUB',
+    label: 'CLB STEM (CV 3089)',
+    badgeClass:
+      'bg-accent-soft text-accent border-orange-300 dark:border-orange-800',
+  },
+};
+
+export const ASSESSMENT_TYPE_META = {
+  TX: {
+    code: 'TX',
+    label: 'Thường xuyên (×1)',
+    shortLabel: 'ĐĐGtx ×1',
+    coeff: 1,
+    badgeClass: 'bg-subtle text-ink-secondary border-borderline',
+  },
+  GK: {
+    code: 'GK',
+    label: 'Giữa kỳ (×2)',
+    shortLabel: 'ĐĐGgk ×2',
+    coeff: 2,
+    badgeClass: 'bg-primary-soft text-primary border-blue-200 dark:border-blue-800',
+  },
+  CK: {
+    code: 'CK',
+    label: 'Cuối kỳ (×3)',
+    shortLabel: 'ĐĐGck ×3',
+    coeff: 3,
+    badgeClass: 'bg-accent-soft text-accent border-orange-300 dark:border-orange-800',
+  },
+  PRACTICE: {
+    code: 'PRACTICE',
+    label: 'Luyện tập tự do',
+    shortLabel: 'Luyện tập',
+    coeff: 0,
+    badgeClass: 'bg-subtle text-ink-muted border-borderline',
+  },
+};
+
+export const TT22_RANK_META = {
+  TOT: {
+    code: 'TOT',
+    label: 'Tốt',
+    range: '≥ 8.0',
+    colorVar: 'var(--tt22-tot)',
+    chartColor: '#059669',
+    badgeClass:
+      'bg-emerald-50 text-[#059669] border-emerald-300 dark:bg-emerald-500/15 dark:text-[#34D399] dark:border-emerald-700',
+  },
+  KHA: {
+    code: 'KHA',
+    label: 'Khá',
+    range: '6.5 – 7.9',
+    colorVar: 'var(--tt22-kha)',
+    chartColor: '#1D4ED8',
+    badgeClass:
+      'bg-blue-50 text-[#1D4ED8] border-blue-300 dark:bg-blue-500/15 dark:text-[#60A5FA] dark:border-blue-700',
+  },
+  DAT: {
+    code: 'DAT',
+    label: 'Đạt',
+    range: '5.0 – 6.4',
+    colorVar: 'var(--tt22-dat)',
+    chartColor: '#D97706',
+    badgeClass:
+      'bg-amber-50 text-[#D97706] border-amber-300 dark:bg-amber-500/15 dark:text-[#FBBF24] dark:border-amber-700',
+  },
+  CHUA_DAT: {
+    code: 'CHUA_DAT',
+    label: 'Chưa đạt',
+    range: '< 5.0',
+    colorVar: 'var(--tt22-chuadat)',
+    chartColor: '#DC2626',
+    badgeClass:
+      'bg-red-50 text-[#DC2626] border-red-300 dark:bg-red-500/15 dark:text-[#F87171] dark:border-red-700',
+  },
+  CHUA_CO: {
+    code: 'CHUA_CO',
+    label: 'Chưa xếp loại',
+    range: '—',
+    colorVar: 'var(--text-muted)',
+    chartColor: '#71717A',
+    badgeClass: 'bg-subtle text-ink-muted border-borderline',
+  },
+};
+
+export const EXAM_PART_META = {
+  1: {
+    part: 1,
+    shortTitle: 'Phần I · Trắc nghiệm A/B/C/D',
+    title: 'Phần I — Trắc nghiệm nhiều phương án lựa chọn',
+  },
+  2: {
+    part: 2,
+    shortTitle: 'Phần II · Đúng/Sai chùm 4 ý',
+    title: 'Phần II — Trắc nghiệm Đúng/Sai chùm 4 ý (a, b, c, d)',
+  },
+  3: {
+    part: 3,
+    shortTitle: 'Phần III · Trả lời ngắn',
+    title: 'Phần III — Trắc nghiệm Trả lời ngắn',
+  },
+};
 
 export const ERROR_CATEGORY_META = {
   CONCEPT_GAP: {
@@ -140,11 +331,11 @@ export const ERROR_CATEGORY_META = {
 };
 
 export const FIVE_E_STAGES = [
-  { id: 'engage', step: 1, key: 'Engage', label: '1. Khơi gợi' },
-  { id: 'explore', step: 2, key: 'Explore', label: '2. Khám phá Lab' },
-  { id: 'explain', step: 3, key: 'Explain', label: '3. Kiến tạo Lý thuyết' },
-  { id: 'elaborate', step: 4, key: 'Elaborate', label: '4. Ghi chép Cornell' },
-  { id: 'evaluate', step: 5, key: 'Evaluate', label: '5. Đánh giá' },
+  { id: 'engage', step: 1, key: 'CV 3089 • Engage', label: '1. Xác định vấn đề' },
+  { id: 'explore', step: 2, key: 'CV 3089 • Explore', label: '2. Khám phá thực nghiệm' },
+  { id: 'explain', step: 3, key: 'CV 3089 • Explain', label: '3. Nghiên cứu kiến thức nền' },
+  { id: 'elaborate', step: 4, key: 'CV 3089 • Elaborate', label: '4. Vận dụng & Cornell' },
+  { id: 'evaluate', step: 5, key: 'CV 3089 • Evaluate', label: '5. Kiểm tra đánh giá' },
 ];
 
 export const SM2_GRADE_META = [
@@ -236,13 +427,13 @@ export const COMPETENCY_META = {
 
 export function getChartPalette(isDark) {
   return {
-    grid: isDark ? '#252A36' : '#ECEAE3',
-    border: isDark ? '#2B303D' : '#E4E1D8',
-    axis: isDark ? '#A1A1AA' : '#52525B',
-    axisText: isDark ? '#A1A1AA' : '#52525B',
-    tooltipBg: isDark ? '#181B22' : '#FFFFFF',
-    tooltipBorder: isDark ? '#2B303D' : '#E4E1D8',
-    tooltipText: isDark ? '#F4F4F5' : '#18181B',
+    grid: isDark ? '#252E3F' : '#E9E6DD',
+    border: isDark ? '#252E3F' : '#E2DED4',
+    axis: isDark ? '#9CA3AF' : '#525560',
+    axisText: isDark ? '#9CA3AF' : '#525560',
+    tooltipBg: isDark ? '#1B2230' : '#FFFFFF',
+    tooltipBorder: isDark ? '#252E3F' : '#E2DED4',
+    tooltipText: isDark ? '#F3F4F6' : '#14151A',
     primary: isDark ? '#60A5FA' : '#1D4ED8',
     primaryBar: isDark ? '#60A5FA' : '#1D4ED8',
     accent: isDark ? '#34D399' : '#059669',

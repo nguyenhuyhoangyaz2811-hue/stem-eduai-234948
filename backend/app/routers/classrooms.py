@@ -9,8 +9,10 @@ from app.schemas.classroom import (
     ClassroomJoinRequest,
     DiscussionCreate,
     DiscussionReplyCreate,
+    ManualGradeCreate,
 )
 from app.services.classroom_service import ClassroomService
+from app.services.tt22_grading_service import TT22GradingService
 
 router = APIRouter(prefix="/api/classrooms", tags=["9. Lớp học STEM, Nhiệm vụ & Diễn đàn KaTeX (V5.0)"])
 
@@ -100,3 +102,41 @@ def create_discussion(
     current_user: dict = Depends(get_current_user),
 ):
     return ClassroomService.create_discussion(class_id, payload, current_user)
+
+
+@router.get("/{class_id}/gradebook")
+def get_classroom_gradebook(
+    class_id: int,
+    semester: int = 1,
+    current_user: dict = Depends(get_current_user),
+):
+    """Sổ điểm lớp chuẩn Thông tư 22 (Giáo viên/Admin xem cả lớp; Học sinh chỉ xem dòng của chính mình)."""
+    return TT22GradingService.get_classroom_gradebook(class_id, semester, current_user)
+
+
+@router.post("/{class_id}/gradebook/manual", status_code=201)
+def add_classroom_manual_grade(
+    class_id: int,
+    payload: ManualGradeCreate,
+    actor: dict = Depends(require_roles("TEACHER", "ADMIN")),
+):
+    """Giáo viên/Admin nhập cột điểm thực hành / sản phẩm STEM (TX/GK/CK) cho học sinh trong lớp."""
+    return TT22GradingService.add_manual_grade(class_id, payload, actor)
+
+
+@router.get("/{class_id}/gradebook/export-csv")
+def export_classroom_gradebook_csv(
+    class_id: int,
+    semester: int = 1,
+    actor: dict = Depends(require_roles("TEACHER", "ADMIN")),
+):
+    """Xuất Sổ điểm Thông tư 22 dạng CSV UTF-8 BOM chống CSV Formula Injection."""
+    csv_bytes = TT22GradingService.build_gradebook_csv(class_id, semester, actor)
+    stamp = datetime.now().strftime("%Y%m%d_%H%M")
+    return Response(
+        content=csv_bytes,
+        media_type="text/csv; charset=utf-8",
+        headers={
+            "Content-Disposition": f'attachment; filename="so_diem_tt22_lop_{class_id}_hk{semester}_{stamp}.csv"'
+        },
+    )

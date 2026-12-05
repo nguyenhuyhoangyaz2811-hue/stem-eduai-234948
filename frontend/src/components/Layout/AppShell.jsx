@@ -14,6 +14,7 @@ import {
   Flame,
   FlaskConical,
   FunctionSquare,
+  GraduationCap,
   Keyboard,
   LogOut,
   Map as MapIcon,
@@ -29,9 +30,11 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
 import CommandSearchModal from '../UI/CommandSearchModal';
+import GradeProfileModal from '../UI/GradeProfileModal';
 import ShortcutHelpModal from '../UI/ShortcutHelpModal';
 import StemToolkitModal from '../UI/StemToolkitModal';
 import ThemeToggle from '../UI/ThemeToggle';
+import { getEducationLevel, getTextbookName } from '../../constants/stemConstants';
 
 const NAV_GROUPS = [
   {
@@ -166,7 +169,7 @@ export default function AppShell({
 }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const { user, logout } = useAuth();
+  const { user, logout, gradeModalOpen, openGradeModal, closeGradeModal } = useAuth();
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(
@@ -254,6 +257,10 @@ export default function AppShell({
   };
 
   const userInitial = (user?.full_name || user?.username || 'S').trim().charAt(0).toUpperCase();
+  const isStudent = user?.role === 'STUDENT';
+  const gradeLabel = user?.grade_level
+    ? `Lớp ${user.grade_level} • ${user.education_level || getEducationLevel(user.grade_level)}`
+    : 'Chọn lớp';
 
   return (
     <div className="min-h-screen flex bg-canvas text-ink">
@@ -293,7 +300,7 @@ export default function AppShell({
           </button>
         </div>
 
-        <nav className="flex-1 space-y-4 overflow-y-auto pr-0.5">
+        <nav className="flex-1 space-y-5 overflow-y-auto pr-0.5">
           {visibleGroups.map((group) => (
             <div key={group.id} className="space-y-1">
               {!effectiveCollapsed && (
@@ -337,24 +344,44 @@ export default function AppShell({
 
         {user && (
           <div
-            className={`pt-3 mt-3 border-t border-bordersubtle flex items-center gap-2.5 ${
-              effectiveCollapsed ? 'md:justify-center' : 'px-1'
-            }`}
+            className={`pt-3 mt-3 border-t border-bordersubtle ${effectiveCollapsed ? 'md:flex md:justify-center' : ''}`}
           >
-            <div
-              title={`${user.full_name} (@${user.username})`}
-              className="w-8 h-8 rounded-[10px] bg-primary-soft border border-primary/20 flex items-center justify-center font-heading text-[13px] font-bold text-primary shrink-0"
+            <button
+              type="button"
+              disabled={!isStudent}
+              onClick={isStudent ? openGradeModal : undefined}
+              aria-label={isStudent ? 'Đổi khối lớp và bộ SGK' : undefined}
+              title={
+                isStudent
+                  ? `${user.full_name} — ${gradeLabel}. Bấm để đổi khối lớp & Bộ SGK`
+                  : `${user.full_name} (@${user.username})`
+              }
+              className={`w-full flex items-center gap-2.5 p-1.5 rounded-[10px] text-left transition duration-150 ease-out ${
+                effectiveCollapsed ? 'md:justify-center md:w-auto' : ''
+              } ${isStudent ? 'hover:bg-subtle cursor-pointer' : 'cursor-default'}`}
             >
-              {userInitial}
-            </div>
-            <div className={effectiveCollapsed ? 'md:hidden min-w-0 flex-1' : 'min-w-0 flex-1'}>
-              <p className="text-[12.5px] font-semibold text-ink truncate">{user.full_name}</p>
-              <p className="text-[11px] text-ink-muted truncate tabular-nums">
-                {xpBadge
-                  ? `${xpBadge.levelTitle} • ${xpBadge.xp} XP`
-                  : `${user.role}${user.grade_level ? ` • Khối ${user.grade_level}` : ''}`}
-              </p>
-            </div>
+              <span className="w-8 h-8 rounded-[10px] bg-primary-soft border border-primary/20 flex items-center justify-center font-heading text-[13px] font-bold text-primary shrink-0">
+                {userInitial}
+              </span>
+              <span className={effectiveCollapsed ? 'md:hidden min-w-0 flex-1' : 'min-w-0 flex-1'}>
+                <span className="block text-[12.5px] font-semibold text-ink truncate">{user.full_name}</span>
+                <span className="block text-[11px] text-ink-muted truncate tabular-nums">
+                  {isStudent
+                    ? `${gradeLabel} • ${user.preferred_textbook || 'KNTT'}`
+                    : xpBadge
+                      ? `${xpBadge.levelTitle} • ${xpBadge.xp} XP`
+                      : user.role}
+                </span>
+              </span>
+              {isStudent && (
+                <GraduationCap
+                  size={15}
+                  strokeWidth={1.75}
+                  className={`text-ink-muted shrink-0 ${effectiveCollapsed ? 'md:hidden' : ''}`}
+                  aria-hidden="true"
+                />
+              )}
+            </button>
           </div>
         )}
       </aside>
@@ -403,6 +430,22 @@ export default function AppShell({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            {/* 0. Pill Khối lớp (chỉ học sinh): bấm để đổi lớp 6–12 & Bộ SGK */}
+            {isStudent && (
+              <button
+                type="button"
+                onClick={openGradeModal}
+                aria-label={`Đang học ${gradeLabel}. Bấm để đổi khối lớp và bộ SGK`}
+                title="Đổi khối lớp & Bộ SGK"
+                className="inline-flex items-center gap-1.5 pl-2 pr-1.5 py-1.5 rounded-full border border-primary/30 bg-primary-soft hover:border-primary text-[12px] font-semibold text-primary tabular-nums transition duration-150 ease-out"
+              >
+                <GraduationCap size={15} strokeWidth={1.75} aria-hidden="true" />
+                <span className="sm:hidden">{user?.grade_level ? `Lớp ${user.grade_level}` : 'Chọn lớp'}</span>
+                <span className="hidden sm:inline">{gradeLabel}</span>
+                <ChevronDown size={13} strokeWidth={1.75} aria-hidden="true" />
+              </button>
+            )}
+
             {/* 1. Ô tìm kiếm Ctrl K */}
             <button
               type="button"
@@ -461,14 +504,33 @@ export default function AppShell({
                       </p>
                       <p className="text-[11px] text-ink-muted truncate">
                         @{user.username} • {user.role}
-                        {user.grade_level ? ` (Khối ${user.grade_level})` : ''}
                       </p>
+                      {isStudent && (
+                        <p className="text-[11.5px] font-medium text-ink-secondary truncate tabular-nums">
+                          {gradeLabel} • {getTextbookName(user.preferred_textbook)}
+                        </p>
+                      )}
                       {xpBadge && (
                         <p className="text-[11.5px] font-semibold text-accent pt-0.5 tabular-nums">
                           {xpBadge.levelTitle} — {xpBadge.xp} XP
                         </p>
                       )}
                     </div>
+                  )}
+
+                  {isStudent && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        openGradeModal();
+                      }}
+                      className="w-full px-3.5 py-2 text-left text-[12.5px] font-semibold text-primary hover:bg-subtle flex items-center gap-2"
+                    >
+                      <GraduationCap size={14} strokeWidth={1.75} />
+                      <span>Đổi khối lớp &amp; Bộ SGK</span>
+                    </button>
                   )}
 
                   <button
@@ -554,6 +616,7 @@ export default function AppShell({
       <CommandSearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
       <StemToolkitModal open={toolkitOpen} onClose={() => setToolkitOpen(false)} />
       <ShortcutHelpModal open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
+      {isStudent && <GradeProfileModal open={gradeModalOpen} onClose={closeGradeModal} />}
     </div>
   );
 }

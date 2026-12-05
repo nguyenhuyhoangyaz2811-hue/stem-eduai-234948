@@ -6,14 +6,17 @@
   /* Chế độ Nền Sáng Mặc định (Editorial Daylight Paper — sáng bừng, ấm áp, sang trọng) */
   --bg-canvas: #F7F6F2;
   --bg-surface: #FFFFFF;
-  --bg-subtle: #F1EFEA;
+  --bg-subtle: #EFECE5;
+  --bg-elevated: #EFECE5;
   --bg-sidebar: #FFFFFF;
   --bg-login-showcase: #EEF3FA;
-  --border-default: #E4E1D8;
+  --border-default: #E2DED4;
   --border-subtle: #EEECE6;
-  --text-primary: #18181B;
-  --text-secondary: #52525B;
-  --text-muted: #71717A;
+  --text-primary: #14151A;
+  --text-secondary: #525560;
+  --text-muted: #767A86;
+  --shadow-card: 0 1px 2px rgba(20, 21, 26, 0.04), 0 1px 1px rgba(20, 21, 26, 0.02);
+  --shadow-card-hover: 0 6px 16px -4px rgba(20, 21, 26, 0.08);
 
   /* Cặp màu thương hiệu Cobalt Học thuật & Cam San hô năng lượng */
   --color-primary: #1D4ED8;
@@ -64,28 +67,37 @@
   --heat-3: #2E67D6;
   --heat-4: #163A5F;
   --color-cert-gold: #B45309;
+
+  /* 4 màu xếp loại chuẩn Thông tư 22/2021/TT-BGDĐT (V5.1) */
+  --tt22-tot: #059669;
+  --tt22-kha: #1D4ED8;
+  --tt22-dat: #D97706;
+  --tt22-chuadat: #DC2626;
   --radius-base: 10px;
 }
 
 .dark {
-  /* Chế độ Nền Tối Tùy chọn (Warm Graphite — than ấm tinh tế, dịu mắt) */
-  --bg-canvas: #111318;
-  --bg-surface: #181B22;
-  --bg-subtle: #222631;
-  --bg-sidebar: #14171D;
-  --bg-login-showcase: #141925;
-  --border-default: #2B303D;
-  --border-subtle: #212530;
-  --text-primary: #F4F4F5;
-  --text-secondary: #A1A1AA;
-  --text-muted: #71717A;
+  /* Chế độ Nền Tối (Obsidian Precision — phân tầng canvas → surface → elevated rõ ràng) */
+  --bg-canvas: #0D1017;
+  --bg-surface: #141923;
+  --bg-subtle: #1B2230;
+  --bg-elevated: #1B2230;
+  --bg-sidebar: #10141D;
+  --bg-login-showcase: #111723;
+  --border-default: #252E3F;
+  --border-subtle: #1D2432;
+  --text-primary: #F3F4F6;
+  --text-secondary: #9CA3AF;
+  --text-muted: #6B7280;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-card-hover: 0 8px 20px -4px rgba(0, 0, 0, 0.45);
 
-  --color-primary: #60A5FA;
-  --color-primary-hover: #93C5FD;
+  --color-primary: #3B82F6;
+  --color-primary-hover: #60A5FA;
   --color-primary-soft: rgba(59, 130, 246, 0.14);
-  --color-accent: #FB923C;
-  --color-accent-hover: #FDBA74;
-  --color-accent-soft: rgba(251, 146, 60, 0.14);
+  --color-accent: #F97316;
+  --color-accent-hover: #FB923C;
+  --color-accent-soft: rgba(249, 115, 22, 0.14);
 
   --btn-primary-bg: #2563EB;
   --btn-primary-hover: #1D4ED8;
@@ -115,6 +127,12 @@
   --heat-3: #60A5FA;
   --heat-4: #93C5FD;
   --color-cert-gold: #F59E0B;
+
+  /* 4 màu xếp loại Thông tư 22 nền tối Warm Graphite */
+  --tt22-tot: #34D399;
+  --tt22-kha: #60A5FA;
+  --tt22-dat: #FBBF24;
+  --tt22-chuadat: #F87171;
 }
 
 @layer base {
@@ -175,7 +193,47 @@
   background-color: var(--bg-surface);
   border: 1px solid var(--border-default);
   border-radius: 10px;
-  box-shadow: 0 1px 2px rgba(24, 24, 27, 0.04);
+  box-shadow: var(--shadow-card);
+}
+
+/* Thẻ có thể bấm: nâng nhẹ 2px, đổi màu viền theo biến --card-accent (màu môn học) trong 180ms */
+.card-interactive {
+  transition: transform 180ms ease-out, border-color 180ms ease-out, box-shadow 180ms ease-out;
+}
+.card-interactive:hover {
+  transform: translateY(-2px);
+  border-color: var(--card-accent, var(--color-primary));
+  box-shadow: var(--shadow-card-hover);
+}
+.card-interactive:focus-visible {
+  outline: 2px solid var(--card-accent, var(--color-primary));
+  outline-offset: 2px;
+}
+
+/* Hiệu ứng mở Modal 160ms ease-out (không bounce) */
+@keyframes modal-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.modal-enter {
+  animation: modal-enter 160ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal-enter {
+    animation: none;
+  }
+  .card-interactive,
+  .card-interactive:hover {
+    transition: none;
+    transform: none;
+  }
 }
 
 /* Lưới giấy kỹ thuật sáng thanh lịch cho cột trái Trang Đăng nhập & Hero Banner */
@@ -382,5 +440,27 @@
     margin: 0 !important;
     border: none !important;
     box-shadow: none !important;
+  }
+  .exam-print-overlay {
+    position: static !important;
+    inset: auto !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+  .exam-print-surface {
+    background: #ffffff !important;
+    color: #000000 !important;
+    font-family: "Times New Roman", "IBM Plex Sans", serif !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: none !important;
+    width: 100% !important;
+  }
+  .print-page-break {
+    break-before: page;
+    page-break-before: always;
   }
 }

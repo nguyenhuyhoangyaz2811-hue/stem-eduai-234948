@@ -134,6 +134,9 @@ class GamificationService:
         if selected_code:
             where_extra = " AND d.code = ?"
             params.append(selected_code)
+        # Khối lớp học sinh đang chọn: bài sát khối nhất của mỗi môn được xếp trước (trạm gợi ý đầu tiên)
+        profile_grade = int(current_user.get("grade_level") or 10)
+        params.append(profile_grade)
 
         rows = BaseRepository.fetch_all(
             f"""
@@ -159,7 +162,7 @@ class GamificationService:
             LEFT JOIN disciplines d ON d.discipline_id = t.discipline_id
             JOIN stem_subjects s ON s.subject_id = t.subject_id
             WHERE l.status = 'PUBLISHED' {where_extra}
-            ORDER BY COALESCE(d.discipline_id, 99) ASC, t.grade_level ASC, l.lesson_id ASC
+            ORDER BY COALESCE(d.discipline_id, 99) ASC, ABS(t.grade_level - ?) ASC, t.grade_level ASC, l.lesson_id ASC
             """,
             tuple(params),
         )
@@ -186,6 +189,7 @@ class GamificationService:
                 "topic_title": r["topic_title"],
                 "learning_goal": r["learning_goal"] or "",
                 "grade_level": r["grade_level"],
+                "is_current_grade": int(r["grade_level"] or 0) == profile_grade,
                 "difficulty": r["difficulty"],
                 "duration_min": r["duration_min"],
                 "discipline_code": r["discipline_code"] or "PHYSICS",
@@ -230,6 +234,7 @@ class GamificationService:
 
         return {
             "selected_discipline": selected_code,
+            "profile_grade": profile_grade,
             "completed_count": completed_count,
             "total_count": len(nodes),
             "completion_pct": int(round((completed_count / len(nodes)) * 100)) if nodes else 0,

@@ -1,9 +1,9 @@
 import sqlite3
 from fastapi import HTTPException
 from app.core.sanitizer import sanitize_text
-from app.core.security import create_access_token, hash_password, verify_password
+from app.core.security import attach_profile_fields, create_access_token, hash_password, verify_password
 from app.repositories.base_repo import BaseRepository
-from app.schemas.auth import AdminCreateUserRequest, LoginRequest, RegisterRequest
+from app.schemas.auth import AdminCreateUserRequest, LoginRequest, ProfileUpdateRequest, RegisterRequest
 
 
 class AuthService:
@@ -11,7 +11,8 @@ class AuthService:
     def login(payload: LoginRequest, ip_address: str = "127.0.0.1") -> dict:
         user = BaseRepository.fetch_one(
             """
-            SELECT user_id, username, email, password_hash, full_name, role, grade_level, status
+            SELECT user_id, username, email, password_hash, full_name, role, grade_level,
+                   preferred_textbook, status
             FROM users
             WHERE LOWER(username) = LOWER(?) OR LOWER(email) = LOWER(?)
             """,
@@ -32,7 +33,7 @@ class AuthService:
             user["user_id"], "LOGIN", "users", user["user_id"],
             f"Đăng nhập thành công ({user['role']}): {user['username']}", ip_address,
         )
-        user_out = {k: v for k, v in user.items() if k != "password_hash"}
+        user_out = attach_profile_fields({k: v for k, v in user.items() if k != "password_hash"})
         return {"access_token": token, "token_type": "bearer", "user": user_out}
 
     @staticmethod
@@ -64,10 +65,50 @@ class AuthService:
         )
         token = create_access_token(user_id, clean_username, "STUDENT")
         user_out = BaseRepository.fetch_one(
-            "SELECT user_id, username, email, full_name, role, grade_level, status FROM users WHERE user_id = ?",
+            "SELECT user_id, username, email, full_name, role, grade_level, preferred_textbook, status FROM users WHERE user_id = ?",
             (user_id,),
         )
-        return {"access_token": token, "token_type": "bearer", "user": user_out}
+        return {"access_token": token, "token_type": "bearer", "user": attach_profile_fields(user_out)}
+
+    @staticmethod
+    def update_my_profile(current_user: dict, payload: ProfileUpdateRequest, ip_address: str = "127.0.0.1") -> dict:
+        """Cập nhật hồ sơ của chính người dùng đang đăng nhập (user_id lấy từ JWT, không từ body)."""
+        uid = current_user["user_id"]
+        # Chỉ cho phép các cột trong danh sách trắng; giá trị luôn truyền qua tham số `?`
+        assignments: list[str] = []
+        params: list = []
+        changed: list[str] = []
+
+        if payload.full_name is not None:
+            clean_name = sanitize_text(payload.full_name) or ""
+            if len(clean_name) < 2:
+                raise HTTPException(status_code=422, detail="Họ và tên không hợp lệ sau khi làm sạch (tối thiểu 2 ký tự).")
+            assignments.append("full_name = ?")
+            params.append(clean_name[:80])
+            changed.append("full_name")
+        if payload.grade_level is not None:
+            assignments.append("grade_level = ?")
+            params.append(payload.grade_level)
+            changed.append(f"grade_level {current_user.get('grade_level')}->{payload.grade_level}")
+        if payload.preferred_textbook is not None:
+            assignments.append("preferred_textbook = ?")
+            params.append(payload.preferred_textbook)
+            changed.append(f"preferred_textbook {current_user.get('preferred_textbook')}->{payload.preferred_textbook}")
+
+        params.append(uid)
+        BaseRepository.execute(f"UPDATE users SET {', '.join(assignments)} WHERE user_id = ?", tuple(params))
+        BaseRepository.log_audit(
+            uid, "UPDATE_PROFILE", "users", uid,
+            f"{current_user['username']} cập nhật hồ sơ: {'; '.join(changed)}", ip_address,
+        )
+        fresh = BaseRepository.fetch_one(
+            """
+            SELECT user_id, username, email, full_name, role, grade_level, preferred_textbook
+            FROM users WHERE user_id = ?
+            """,
+            (uid,),
+        )
+        return attach_profile_fields(fresh)
 
     @staticmethod
     def admin_create_user(payload: AdminCreateUserRequest, admin_user: dict, ip_address: str) -> dict:

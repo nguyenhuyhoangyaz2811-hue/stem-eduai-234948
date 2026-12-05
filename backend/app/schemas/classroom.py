@@ -1,4 +1,4 @@
-from typing import Optional
+from typing import Literal, Optional
 from pydantic import BaseModel, Field
 
 
@@ -21,6 +21,8 @@ class AssignmentCreate(BaseModel):
     sim_id: Optional[int] = Field(None, gt=0)
     quiz_id: Optional[int] = Field(None, gt=0)
     due_at: str = Field(..., min_length=10, max_length=40)
+    semester: int = Field(1, ge=1, le=2)
+    assessment_type: Literal["TX", "GK", "CK", "PRACTICE"] = "TX"
 
 
 class AssignmentCompleteRequest(BaseModel):
@@ -34,3 +36,12 @@ class DiscussionCreate(BaseModel):
 
 class DiscussionReplyCreate(BaseModel):
     content_md: str = Field(..., min_length=2, max_length=3000)
+
+
+class ManualGradeCreate(BaseModel):
+    user_id: int = Field(..., gt=0)
+    semester: int = Field(1, ge=1, le=2)
+    assessment_type: Literal["TX", "GK", "CK"] = "TX"
+    score: float = Field(..., ge=0.0, le=10.0)
+    title: str = Field(..., min_length=2, max_length=200)
+    note: Optional[str] = Field(None, max_length=500)

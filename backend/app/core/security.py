@@ -55,6 +55,23 @@ def decode_access_token(token: str) -> dict:
     )
 
 
+THCS_MAX_GRADE = 9
+
+
+def education_level_of(grade_level: int | None) -> str | None:
+    """Cấp học theo GDPT 2018: THCS (6–9), THPT (10–12)."""
+    if grade_level is None:
+        return None
+    return "THCS" if int(grade_level) <= THCS_MAX_GRADE else "THPT"
+
+
+def attach_profile_fields(user: dict) -> dict:
+    """Bổ sung education_level (suy ra từ grade_level) và mặc định bộ SGK vào payload người dùng."""
+    user["education_level"] = education_level_of(user.get("grade_level"))
+    user.setdefault("preferred_textbook", "KNTT")
+    return user
+
+
 def get_current_user(
     credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
 ) -> dict:
@@ -75,7 +92,8 @@ def get_current_user(
 
     user = BaseRepository.fetch_one(
         """
-        SELECT user_id, username, email, full_name, role, grade_level, status, created_at
+        SELECT user_id, username, email, full_name, role, grade_level, preferred_textbook,
+               status, created_at
         FROM users WHERE user_id = ?
         """,
         (user_id,),
@@ -84,7 +102,7 @@ def get_current_user(
         raise HTTPException(status_code=401, detail="Tài khoản không tồn tại.")
     if user["status"] == "LOCKED":
         raise HTTPException(status_code=403, detail="Tài khoản đã bị khóa (LOCKED). Liên hệ Quản trị viên.")
-    return user
+    return attach_profile_fields(user)
 
 
 def get_optional_user(

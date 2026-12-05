@@ -1,12 +1,20 @@
 import json
 import sqlite3
-from typing import Optional
+from typing import Dict, Optional
 from fastapi import HTTPException
 from app.core.sanitizer import sanitize_optional, sanitize_text
 from app.repositories.base_repo import BaseRepository
 from app.schemas.curriculum import (
     LessonCreate, LessonUpdate, SubjectCreate, SubjectUpdate, TopicCreate, TopicUpdate
 )
+
+KHTN_DISCIPLINE_CODES = ("PHYSICS", "CHEMISTRY", "BIOLOGY", "ASTRONOMY")
+KHTN_STRAND_MAP = {
+    "PHYSICS": "Năng lượng & Biến đổi",
+    "ASTRONOMY": "Năng lượng & Biến đổi",
+    "CHEMISTRY": "Chất & Biến đổi",
+    "BIOLOGY": "Vật sống",
+}
 
 
 def _sanitize_concept_check(concept_check: Optional[dict]) -> Optional[str]:
@@ -23,6 +31,63 @@ def _sanitize_concept_check(concept_check: Optional[dict]) -> Optional[str]:
         {"question": q, "options": opts, "correct_index": idx, "explanation": exp},
         ensure_ascii=False,
     )
+
+
+def _sanitize_textbook_map(raw_map: Optional[Dict[str, str]]) -> Optional[str]:
+    if not raw_map or not isinstance(raw_map, dict):
+        return None
+    cleaned: Dict[str, str] = {}
+    for key in ("KNTT", "CTST", "CD"):
+        val = raw_map.get(key)
+        if val is not None and str(val).strip():
+            cleaned[key] = sanitize_text(str(val))
+    return json.dumps(cleaned, ensure_ascii=False) if cleaned else None
+
+
+def _parse_textbook_map(raw_json: Optional[str], curriculum_track: str) -> Dict[str, str]:
+    default_label = (
+        "Tài liệu Chủ đề STEM (CV 3089)"
+        if curriculum_track == "STEM_CLUB"
+        else ""
+    )
+    if not raw_json:
+        return {"KNTT": default_label, "CTST": default_label, "CD": default_label}
+    try:
+        parsed = json.loads(raw_json) if isinstance(raw_json, str) else raw_json
+        if not isinstance(parsed, dict):
+            return {"KNTT": default_label, "CTST": default_label, "CD": default_label}
+        return {
+            "KNTT": str(parsed.get("KNTT") or default_label),
+            "CTST": str(parsed.get("CTST") or default_label),
+            "CD": str(parsed.get("CD") or default_label),
+        }
+    except Exception:
+        return {"KNTT": default_label, "CTST": default_label, "CD": default_label}
+
+
+def enrich_lesson_gdpt_metadata(row: dict, textbook: Optional[str] = None) -> dict:
+    """Bổ sung thông tin chuẩn hóa Chương trình GDPT 2018 (cấp học, phân mạch KHTN, ánh xạ 3 bộ SGK)."""
+    out = dict(row)
+    grade = int(out.get("grade_level") or 10)
+    track = (out.get("curriculum_track") or "CORE").upper()
+    disc_code = (out.get("discipline_code") or "PHYSICS").upper()
+    is_thcs = grade <= 9
+    tb_map = _parse_textbook_map(out.get("textbook_map_json"), track)
+    tb_key = (textbook or "KNTT").strip().upper()
+    if tb_key not in ("KNTT", "CTST", "CD"):
+        tb_key = "KNTT"
+
+    out["semester"] = int(out.get("semester") or 1)
+    out["curriculum_track"] = track
+    out["periods_count"] = int(out.get("periods_count") or 2)
+    out["education_level"] = "THCS" if is_thcs else "THPT"
+    out["is_khtn"] = bool(is_thcs and disc_code in KHTN_DISCIPLINE_CODES)
+    out["khtn_strand"] = KHTN_STRAND_MAP.get(disc_code) if out["is_khtn"] else None
+    out["textbook_map"] = tb_map
+    out["selected_textbook_ref"] = tb_map.get(tb_key) or (
+        "Tài liệu Chủ đề STEM (CV 3089)" if track == "STEM_CLUB" else ""
+    )
+    return out
 
 
 class CurriculumService:
@@ -165,6 +230,10 @@ class CurriculumService:
         status_filter: Optional[str] = None,
         q: Optional[str] = None,
         grade_level: Optional[int] = None,
+        education_level: Optional[str] = None,
+        semester: Optional[int] = None,
+        curriculum_track: Optional[str] = None,
+        textbook: Optional[str] = None,
         difficulty: Optional[str] = None,
         user_id: Optional[int] = None,
     ) -> list[dict]:
@@ -182,7 +251,7 @@ class CurriculumService:
                    COALESCE(d.accent_color, s.accent_color) AS discipline_color,
                    s.subject_id, s.code AS subject_code, s.name AS subject_name, u.full_name AS author_name,
                    {completed_expr} AS is_completed,
-                   (SELECT sim_id FROM simulations sim WHERE sim.lesson_id = l.lesson_id LIMIT 1) AS sim_id,
+                   COALESCE((SELECT sim_id FROM simulations sim WHERE sim.lesson_id = l.lesson_id LIMIT 1), l.linked_sim_id) AS sim_id,
                    (SELECT COUNT(*) FROM quizzes qz WHERE qz.lesson_id = l.lesson_id AND qz.is_active = 1) AS quiz_count
             FROM lessons l
             JOIN topics t ON t.topic_id = l.topic_id
@@ -195,8 +264,12 @@ class CurriculumService:
             sql += " AND s.subject_id = ?"
             params.append(subject_id)
         if discipline_code and discipline_code.strip():
-            sql += " AND d.code = ?"
-            params.append(discipline_code.strip().upper())
+            dc = discipline_code.strip().upper()
+            if dc == "KHTN":
+                sql += " AND COALESCE(d.code, 'PHYSICS') IN ('PHYSICS', 'CHEMISTRY', 'BIOLOGY', 'ASTRONOMY')"
+            else:
+                sql += " AND d.code = ?"
+                params.append(dc)
         if topic_id:
             sql += " AND l.topic_id = ?"
             params.append(topic_id)
@@ -206,15 +279,35 @@ class CurriculumService:
         if grade_level:
             sql += " AND t.grade_level = ?"
             params.append(grade_level)
+        if education_level and education_level.strip():
+            edu = education_level.strip().upper()
+            if edu == "THCS":
+                sql += " AND t.grade_level BETWEEN 6 AND 9"
+            elif edu == "THPT":
+                sql += " AND t.grade_level BETWEEN 10 AND 12"
+        if semester in (1, 2):
+            sql += " AND COALESCE(l.semester, 1) = ?"
+            params.append(semester)
+        if curriculum_track and curriculum_track.strip():
+            ct = curriculum_track.strip().upper()
+            if ct in ("CORE", "ELECTIVE_TOPIC", "STEM_CLUB"):
+                sql += " AND COALESCE(l.curriculum_track, 'CORE') = ?"
+                params.append(ct)
         if difficulty:
             sql += " AND t.difficulty = ?"
             params.append(difficulty)
         if q:
-            sql += " AND (PY_LOWER(l.title) LIKE PY_LOWER(?) OR PY_LOWER(t.title) LIKE PY_LOWER(?) OR PY_LOWER(l.content_md) LIKE PY_LOWER(?) OR PY_LOWER(COALESCE(d.name, '')) LIKE PY_LOWER(?))"
+            sql += (
+                " AND (PY_LOWER(l.title) LIKE PY_LOWER(?) OR PY_LOWER(t.title) LIKE PY_LOWER(?) "
+                "OR PY_LOWER(l.content_md) LIKE PY_LOWER(?) OR PY_LOWER(COALESCE(d.name, '')) LIKE PY_LOWER(?) "
+                "OR PY_LOWER(COALESCE(l.yccd_text, '')) LIKE PY_LOWER(?) "
+                "OR PY_LOWER(COALESCE(l.textbook_map_json, '')) LIKE PY_LOWER(?))"
+            )
             like_q = f"%{q.strip()}%"
-            params.extend([like_q, like_q, like_q, like_q])
+            params.extend([like_q, like_q, like_q, like_q, like_q, like_q])
         sql += " ORDER BY l.lesson_id ASC"
-        return BaseRepository.fetch_all(sql, tuple(params))
+        rows = BaseRepository.fetch_all(sql, tuple(params))
+        return [enrich_lesson_gdpt_metadata(r, textbook=textbook) for r in rows]
 
     @staticmethod
     def create_lesson(payload: LessonCreate, actor: dict) -> dict:
@@ -224,10 +317,18 @@ class CurriculumService:
         clean_md = sanitize_text(payload.content_md)
         clean_engage = sanitize_optional(payload.engage_prompt)
         clean_cc = _sanitize_concept_check(payload.concept_check)
+        clean_yccd_code = sanitize_optional(payload.yccd_code)
+        clean_yccd_text = sanitize_optional(payload.yccd_text)
+        clean_tb_json = _sanitize_textbook_map(payload.textbook_map)
         res = BaseRepository.execute(
             """
-            INSERT INTO lessons (topic_id, author_id, title, content_md, duration_min, status, engage_prompt, concept_check_json)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO lessons (
+                topic_id, author_id, title, content_md, duration_min, status,
+                engage_prompt, concept_check_json,
+                semester, curriculum_track, yccd_code, yccd_text, textbook_map_json,
+                periods_count, linked_sim_id
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 payload.topic_id,
@@ -238,6 +339,13 @@ class CurriculumService:
                 payload.status,
                 clean_engage,
                 clean_cc,
+                payload.semester,
+                payload.curriculum_track,
+                clean_yccd_code,
+                clean_yccd_text,
+                clean_tb_json,
+                payload.periods_count,
+                payload.linked_sim_id,
             ),
         )
         BaseRepository.log_audit(actor["user_id"], "CREATE_LESSON", "lessons", res["lastrowid"], f"Tạo bài học: {clean_title}")
@@ -251,12 +359,21 @@ class CurriculumService:
         clean_md = sanitize_text(payload.content_md)
         clean_engage = sanitize_optional(payload.engage_prompt)
         clean_cc = _sanitize_concept_check(payload.concept_check)
+        clean_yccd_code = sanitize_optional(payload.yccd_code)
+        clean_yccd_text = sanitize_optional(payload.yccd_text)
+        clean_tb_json = _sanitize_textbook_map(payload.textbook_map)
         BaseRepository.execute(
             """
             UPDATE lessons
             SET topic_id = ?, title = ?, content_md = ?, duration_min = ?, status = ?,
                 engage_prompt = COALESCE(?, engage_prompt),
                 concept_check_json = COALESCE(?, concept_check_json),
+                semester = ?, curriculum_track = ?,
+                yccd_code = COALESCE(?, yccd_code),
+                yccd_text = COALESCE(?, yccd_text),
+                textbook_map_json = COALESCE(?, textbook_map_json),
+                periods_count = ?,
+                linked_sim_id = COALESCE(?, linked_sim_id),
                 updated_at = CURRENT_TIMESTAMP
             WHERE lesson_id = ?
             """,
@@ -268,6 +385,13 @@ class CurriculumService:
                 payload.status,
                 clean_engage,
                 clean_cc,
+                payload.semester,
+                payload.curriculum_track,
+                clean_yccd_code,
+                clean_yccd_text,
+                clean_tb_json,
+                payload.periods_count,
+                payload.linked_sim_id,
                 lesson_id,
             ),
         )

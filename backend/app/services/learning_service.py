@@ -16,6 +16,7 @@ from fastapi import HTTPException
 
 from app.core.grading import answer_display, correct_answer_display, grade_answer
 from app.core.sanitizer import sanitize_text
+from app.core.security import education_level_of
 from app.repositories.base_repo import BaseRepository
 
 
@@ -96,6 +97,14 @@ class LearningService:
     @staticmethod
     def get_student_overview(current_user: dict) -> dict:
         uid = current_user["user_id"]
+        profile_row = BaseRepository.fetch_one(
+            "SELECT grade_level, preferred_textbook FROM users WHERE user_id = ?", (uid,)
+        ) or {}
+        current_grade = int(profile_row.get("grade_level") or current_user.get("grade_level") or 10)
+        education_level = education_level_of(current_grade)
+        preferred_textbook = profile_row.get("preferred_textbook") or "KNTT"
+        # Phạm vi khối của cấp học hiện tại (THCS 6–9 / THPT 10–12) dùng cho đếm bài theo môn
+        level_lo, level_hi = (6, 9) if education_level == "THCS" else (10, 12)
         subjects = BaseRepository.fetch_all(
             "SELECT subject_id, code, name, accent_color FROM stem_subjects ORDER BY subject_id ASC"
         )
@@ -119,6 +128,24 @@ class LearningService:
                 """,
                 (uid, sid),
             )["c"]
+            level_total = BaseRepository.fetch_one(
+                """
+                SELECT COUNT(*) AS c FROM lessons l
+                JOIN topics t ON t.topic_id = l.topic_id
+                WHERE t.subject_id = ? AND l.status = 'PUBLISHED' AND t.grade_level BETWEEN ? AND ?
+                """,
+                (sid, level_lo, level_hi),
+            )["c"]
+            level_completed = BaseRepository.fetch_one(
+                """
+                SELECT COUNT(*) AS c FROM lesson_progress lp
+                JOIN lessons l ON l.lesson_id = lp.lesson_id
+                JOIN topics t ON t.topic_id = l.topic_id
+                WHERE lp.user_id = ? AND lp.is_completed = 1 AND t.subject_id = ?
+                  AND t.grade_level BETWEEN ? AND ?
+                """,
+                (uid, sid, level_lo, level_hi),
+            )["c"]
             quiz_stat = BaseRepository.fetch_one(
                 """
                 SELECT COALESCE(ROUND(AVG(qs.score), 2), 0) AS avg_score,
@@ -139,6 +166,8 @@ class LearningService:
                 "accent_color": s["accent_color"],
                 "completed_lessons": int(completed_lessons or 0),
                 "total_lessons": int(total_lessons or 0),
+                "level_completed_lessons": int(level_completed or 0),
+                "level_total_lessons": int(level_total or 0),
                 "passed_quizzes": int(quiz_stat["passed_quizzes"] or 0),
                 "attempts": int(quiz_stat["attempts"] or 0),
                 "avg_score": float(quiz_stat["avg_score"] or 0.0),
@@ -162,19 +191,25 @@ class LearningService:
             (uid,),
         )
 
+        starter_grade = current_grade
         starter_lessons = BaseRepository.fetch_all(
             """
-            SELECT l.lesson_id, l.title, l.duration_min, t.title AS topic_title, t.grade_level,
+            SELECT l.lesson_id, l.title, l.duration_min, COALESCE(l.semester, 1) AS semester,
+                   t.title AS topic_title, t.grade_level,
                    t.difficulty, s.code AS subject_code, s.name AS subject_name,
-                   (SELECT sim_id FROM simulations sim WHERE sim.lesson_id = l.lesson_id LIMIT 1) AS sim_id,
+                   COALESCE((SELECT sim_id FROM simulations sim WHERE sim.lesson_id = l.lesson_id LIMIT 1), l.linked_sim_id) AS sim_id,
                    (SELECT quiz_id FROM quizzes qz WHERE qz.lesson_id = l.lesson_id AND qz.is_active = 1 LIMIT 1) AS quiz_id
             FROM lessons l
             JOIN topics t ON t.topic_id = l.topic_id
             JOIN stem_subjects s ON s.subject_id = t.subject_id
             WHERE l.status = 'PUBLISHED'
-            ORDER BY l.lesson_id ASC
+            ORDER BY CASE WHEN t.grade_level = ? THEN 0 ELSE 1 END,
+                     ABS(t.grade_level - ?) ASC,
+                     COALESCE(l.semester, 1) ASC,
+                     l.lesson_id ASC
             LIMIT 4
-            """
+            """,
+            (starter_grade, starter_grade),
         )
 
         mistakes = LearningService.list_student_mistakes(current_user, status_filter="pending")
@@ -219,6 +254,14 @@ class LearningService:
 
         return {
             "has_activity": has_activity,
+            "profile_context": {
+                "grade_level": current_grade,
+                "education_level": education_level,
+                "preferred_textbook": preferred_textbook,
+            },
+            "current_grade": current_grade,
+            "education_level": education_level,
+            "preferred_textbook": preferred_textbook,
             "streak_days": LearningService._compute_streak_days(uid),
             "total_submissions": total_submissions,
             "total_sim_interactions": int(total_sims or 0),
@@ -239,11 +282,15 @@ class LearningService:
         lesson = BaseRepository.fetch_one(
             """
             SELECT l.*, t.title AS topic_title, t.grade_level, t.difficulty, t.learning_goal,
+                   COALESCE(d.code, 'PHYSICS') AS discipline_code,
+                   COALESCE(d.name, s.name) AS discipline_name,
+                   COALESCE(d.accent_color, s.accent_color) AS discipline_color,
                    s.subject_id, s.code AS subject_code, s.name AS subject_name, s.accent_color,
                    u.full_name AS author_name
             FROM lessons l
             JOIN topics t ON t.topic_id = l.topic_id
             JOIN stem_subjects s ON s.subject_id = t.subject_id
+            LEFT JOIN disciplines d ON d.discipline_id = t.discipline_id
             JOIN users u ON u.user_id = l.author_id
             WHERE l.lesson_id = ?
             """,
@@ -252,6 +299,9 @@ class LearningService:
         if not lesson:
             raise HTTPException(status_code=404, detail="Không tìm thấy bài học yêu cầu.")
 
+        from app.services.curriculum_service import enrich_lesson_gdpt_metadata
+
+        lesson = enrich_lesson_gdpt_metadata(lesson)
         engage_prompt, concept_check = _build_5e_fallback(lesson)
         lesson["engage_prompt"] = engage_prompt
         lesson["concept_check"] = concept_check
@@ -277,6 +327,11 @@ class LearningService:
             "SELECT sim_id, sim_type, title, guide_text FROM simulations WHERE lesson_id = ?",
             (lesson_id,),
         )
+        if not simulation and lesson.get("linked_sim_id"):
+            simulation = BaseRepository.fetch_one(
+                "SELECT sim_id, sim_type, title, guide_text FROM simulations WHERE sim_id = ?",
+                (lesson["linked_sim_id"],),
+            )
         quizzes = BaseRepository.fetch_all(
             """
             SELECT q.quiz_id, q.title, q.time_limit_min, q.pass_score,
@@ -450,6 +505,12 @@ class LearningService:
             if status_filter == "mastered" and is_mastered == 0:
                 continue
 
+            from app.services.tt22_grading_service import parse_sub_items
+
+            sub_items_safe = [
+                {"key": it["key"], "text": it["text"]}
+                for it in parse_sub_items(q.get("sub_items_json"))
+            ]
             items.append({
                 "question_id": qid,
                 "quiz_id": q["quiz_id"],
@@ -461,6 +522,8 @@ class LearningService:
                 "subject_code": q["subject_code"],
                 "subject_name": q["subject_name"],
                 "question_type": q.get("question_type") or "MCQ",
+                "exam_part": int(q.get("exam_part") or 1),
+                "sub_items": sub_items_safe,
                 "bloom_level": q.get("bloom_level") or "UNDERSTAND",
                 "content": q["content"],
                 "option_a": q["option_a"],

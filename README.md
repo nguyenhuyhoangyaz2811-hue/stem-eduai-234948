@@ -1,34 +1,34 @@
-# STEM-EduAI V5.0 — Hệ sinh thái Học tập STEM Toàn diện (Đề tài 125)
+# STEM-EduAI V5.1 — Hệ thống Học tập STEM Chuẩn Chương trình GDPT 2018, Đề thi 2025 & Thông tư 22 (Đề tài 125)
 
 > **Đồ án Cơ sở 2 — Ngành Công nghệ Thông tin**  
 > **Trường Đại học Nam Cần Thơ — Khoa Công nghệ Thông tin**  
 > - **Sinh viên thực hiện:** Nguyễn Huy Hoàng (MSSV: `234948` — Lớp: `DH23TIN05`)  
 > - **Giảng viên hướng dẫn:** ThS. Võ Văn Phúc  
-> - **Phiên bản hiện tại:** `5.0.0` (*Editorial Studio · Lớp học STEM & Hỏi–Đáp KaTeX · Xưởng Đồ thị Giải tích & Bước Thuật toán · 8 Môn học Chuyên sâu · 20 Phòng Mô phỏng 60 FPS · Học bạ STEM & Chứng nhận Chuẩn A4*)
+> - **Phiên bản hiện tại:** `5.1.0` (*Chuẩn hóa Chương trình GDPT 2018 2 cấp THCS/THPT · Ánh xạ 3 bộ SGK KNTT/CTST/CD · Khung 5 hoạt động Công văn 3089 · Cấu trúc Đề thi 3 Phần 2025 · Sổ điểm & Học bạ Điện tử Thông tư 22/2021/TT-BGDĐT*)
 
 ---
 
-## 1. Kiến trúc & Các Trụ cột Tính năng V5.0
+## 1. Mức độ Tuân thủ Văn bản Pháp quy Bộ GD&ĐT (Phiên bản V5.1)
 
-1. **Lớp học STEM Thực tế, Giao Nhiệm vụ & Diễn đàn Hỏi–Đáp KaTeX (`/classrooms`, `/classrooms/:classId`):**
-   - Giáo viên/Quản trị khởi tạo lớp học tự động sinh mã tham gia duy nhất (`join_code`, kèm lớp mẫu `10A1 — Câu lạc bộ STEM Thực nghiệm` mã `NCT-10A1`).
-   - Học sinh tham gia lớp bằng mã (xác thực `404` mã sai, `409` trùng thành viên), bảo vệ chống IDOR nghiêm ngặt (`403` + ghi `BLOCK_403` vào `audit_logs` khi người ngoài truy cập).
-   - Giao gói nhiệm vụ gắn Bài học 5E / Phòng Lab / Đề thi kèm hạn nộp (`due_at`), tự động đồng bộ tiến độ thật, thưởng `+20 XP`, phân biệt `COMPLETED` / `LATE` / `OVERDUE` và xuất báo cáo lớp **CSV UTF-8 BOM**.
-   - Diễn đàn học thuật hỗ trợ soạn thảo & xem trước công thức LaTeX (`$...$`, `$$...$$`), lọc XSS bảo toàn ký hiệu toán học, và nút **"Xác nhận Lời giải chuẩn"** của Giáo viên (`+15 XP` cho tác giả).
-2. **Xưởng Đồ thị Giải tích & Bước Thuật toán An toàn (`/sandbox`):**
-   - **Tab 1 — Đồ thị Giải tích kiểu Desmos:** Vẽ đồng thời tối đa 3 hàm số $f(x), g(x), h(x)$ với thanh trượt tham số `a, b`, phóng to/kéo trục, dò tọa độ trực tiếp, tự ngắt nét tại tiệm cận (`1/x`, `tan(x)`), tính & vẽ **Tiếp tuyến đạo hàm $f'(x_0)$** và **Tích phân tổng Riemann $\int_{x_1}^{x_2} f(x)\,dx$**. Toàn bộ chạy bằng bộ phân tích **Shunting-yard thuần JavaScript (0 `eval()`)**.
-   - **Tab 2 — Bước Thuật toán & Call Stack:** Chạy từng bước (*Lùi / Tiến / Tự chạy*) 4 thuật toán kinh điển (*Tìm kiếm Nhị phân, Đệ quy Giai thừa, ƯCLN Euclid, Sàng Eratosthenes*) với Highlight dòng mã giả, **Bảng theo dõi biến** và **Ngăn xếp Call Stack** trực quan.
-3. **Hệ sinh thái 8 Môn học Chuyên sâu & 20 Phòng Thí nghiệm Ảo HTML5 Canvas 60 FPS (`/simulations`):**
-   - Bổ sung 4 động cơ mô phỏng kinh điển nâng tổng số lên **20 phòng Lab** & **20 chuyên đề 5E**:
-     - **`WAVE_INTERFERENCE` (Vật lý):** Giao thoa sóng cơ 2 nguồn kết hợp, kéo điểm đo $M$ đọc hiệu đường đi $\Delta d = |d_2 - d_1|$ và biên độ tổng hợp.
-     - **`DNA_TRANSCRIPTION` (Sinh học):** Phiên mã mạch khuôn DNA $3'\to 5'$ (kiểm tra biên BVA nghiêm ngặt 12–24 nu chỉ gồm `A/T/G/C`), dịch mã đủ **64 bộ ba Codon**, phân loại đột biến *Đồng nghĩa / Sai nghĩa / Vô nghĩa (STOP)*.
-     - **`PROBABILITY_GALTON` (Toán Ứng dụng):** Bảng Galton thả hàng trăm viên bi nảy qua lưới chốt kèm đường cong Nhị thức $B(n, p)$ kiểm chứng Định luật Số lớn.
-     - **`PID_CONTROLLER` (Cơ khí & Robotics):** Điều khiển vòng kín Drone giữ độ cao $u(t) = K_p e + K_i \int e\,dt + K_d \frac{de}{dt}$, nút tạo nhiễu gió đột ngột và đo trực tiếp *Overshoot %* & *Thời gian ổn định*.
-4. **Học bạ Năng lực Số STEM, Biểu đồ Nhiệt 12 Tuần & Chứng nhận Chuẩn A4 (`/student/portfolio`):**
-   - Tổng hợp **Biểu đồ nhiệt chuyên cần 84 ngày (12 tuần)** từ 6 nguồn hoạt động thực tế trong SQLite.
-   - Bảng điểm 8 môn học, phân tích 4 tầng tư duy Bloom, kho Huy hiệu, nhật ký phiếu Lab và **Chứng nhận Hoàn thành Môn học chuẩn in A4** khung viền kép Navy – Vàng Đồng kèm mã xác thực ổn định `STEM-V5-...`.
-5. **Giao diện Editorial Studio & Chế độ Trình chiếu Lớp học:**
-   - Sidebar Sáng 3 phân nhóm rõ ràng (*Học tập & Lớp học*, *Thực nghiệm & Công cụ*, *Hồ sơ & Thi đua*), tiêu đề bản vẽ kỹ thuật tinh tế, chuyển Sáng/Tối (`Alt + T`), Bộ công cụ STEM (`Alt + C`) và **Chế độ Trình chiếu Lớp học** phóng lớn Canvas & số đo trên `SimulationLabPage`, `InteractiveMathCodeLabPage`, `LessonDetailPage`.
+1. **Chương trình GDPT 2018 (2 cấp THCS 6–9 & THPT 10–12) & Công văn 3089/BGDĐT-GDTrH (`/curriculum`, `/lessons/:id`):**
+   - **Phân cấp tự động theo khối lớp:** Khi lọc **THCS (Khối 6–9)**, hệ thống tự động gom các chủ đề Lý – Hóa – Sinh thành môn tích hợp **Khoa học Tự nhiên (KHTN)** kèm nhãn phân mạch (*Năng lượng & Biến đổi*, *Chất & Biến đổi*, *Vật sống*), song hành với *Toán học*, *Tin học*, *Công nghệ*. Khi lọc **THPT (Khối 10–12)**, hệ thống tách rõ các môn chuyên sâu và phân định bằng huy hiệu giữa **Chính khóa SGK**, **Chuyên đề học tập** (*Định luật Kepler, Thuật toán đồ thị, Phân phối Nhị thức*) và **CLB STEM theo Công văn 3089** (*Cánh tay Robot 2-DOF, Bộ điều khiển PID*).
+   - **Ánh xạ 3 bộ Sách giáo khoa & Yêu cầu cần đạt (YCCĐ):** Cho phép học sinh chọn và lưu bộ SGK đang dùng trên trường (*Kết nối tri thức với cuộc sống* `KNTT`, *Chân trời sáng tạo* `CTST`, *Cánh diều* `CD`), đối chiếu trực tiếp tên chương/bài SGK, số tiết dự kiến, Học kỳ I/II và mã YCCĐ.
+   - **Khung 5 hoạt động Công văn 3089 / Mô hình 5E:** *1. Xác định vấn đề (Engage)* $\rightarrow$ *2. Khám phá thực nghiệm (Explore)* $\rightarrow$ *3. Nghiên cứu kiến thức nền (Explain)* $\rightarrow$ *4. Vận dụng & Ghi chú Cornell (Elaborate)* $\rightarrow$ *5. Kiểm tra đánh giá (Evaluate)*.
+   - Bổ sung 6 chuyên đề 5E chuẩn **KHTN 8–9 & Toán 9** gắn trực tiếp tới các phòng thí nghiệm ảo sẵn có (giữ trọn vẹn 20 phòng Lab Canvas 60 FPS).
+2. **Cấu trúc Đề thi 2025 của Bộ GD&ĐT (`/quizzes`, `/master-detail`):**
+   - Hỗ trợ đủ **3 Phần đề thi** chuẩn định dạng thi 2025:
+     - **Phần I:** Trắc nghiệm nhiều phương án lựa chọn (`MCQ`).
+     - **Phần II:** **Trắc nghiệm Đúng/Sai chùm 4 ý `a, b, c, d`** (`TRUE_FALSE_GROUP`), tính điểm lũy tiến chính xác tại Backend theo số ý đúng $k \in \{0,1,2,3,4\}$: `0.00 → 0.10 → 0.25 → 0.50 → 1.00` ($\times$ trọng số câu), bảo mật tuyệt đối đáp án (`is_true`, `explanation` bị loại sạch ở `GET /api/quizzes/{id}/take`).
+     - **Phần III:** Trắc nghiệm Trả lời ngắn (`NUMERIC` / `FILL_BLANK`).
+   - Chuẩn hóa **4 mức độ nhận thức Bộ GD&ĐT** (**Biết – Hiểu – Vận dụng – Vận dụng cao**), tích hợp sẵn **3 đề kiểm tra chuẩn 3 Phần 2025** (*Giữa kỳ I KHTN 8/9*, *Giữa kỳ I Vật lý 10*, *Cuối kỳ I Toán & Tin học 10*).
+   - **Bản in Đề kiểm tra + Ma trận Đặc tả + Đáp án chuẩn A4 (`ExamPrintModal.jsx`):** Xuất bản in sạch bằng CSS `@media print` (quốc hiệu/tiêu ngữ trường học, đề thi 3 Phần hiển thị công thức KaTeX, bảng Ma trận 3 Phần $\times$ 4 mức độ, và bảng Đáp án & Hướng dẫn chấm).
+3. **Thông tư 22/2021/TT-BGDĐT — Sổ điểm Lớp học & Học bạ Điện tử A4 (`/classrooms/:classId`, `/student/portfolio`, `/dashboard`):**
+   - Tính điểm trung bình môn học kỳ theo đúng công thức Thông tư 22 (làm tròn 1 chữ số thập phân):
+     $$ĐTB_{mhk} = \frac{\sum ĐĐG_{tx} + 2 \times \sum ĐĐG_{gk} + 3 \times \sum ĐĐG_{ck}}{\text{Số ĐĐG}_{tx} + 2 \times \text{Số GK} + 3 \times \text{Số CK}}$$
+     Tự động gắn cờ *ĐTB tạm tính* khi chưa đủ cột GK/CK và xếp loại chuẩn 4 mức: **Tốt** ($\ge 8.0$), **Khá** ($6.5–7.9$), **Đạt** ($5.0–6.4$), **Chưa đạt** ($< 5.0$).
+   - **Tab Sổ điểm Thông tư 22** ngay trong Lớp học (chống IDOR tuyệt đối — học sinh chỉ xem được dòng điểm của chính mình), hỗ trợ giáo viên nhập nhanh cột điểm thực hành/sản phẩm STEM (`TX`/`GK`/`CK`) và xuất **CSV UTF-8 BOM** chống CSV Formula Injection.
+   - **Học bạ Điện tử Thông tư 22** trên `/student/portfolio` chuyển đổi linh hoạt *Học kỳ I / Học kỳ II / Cả năm* và in Phiếu Học bạ A4.
+4. **Kế thừa trọn vẹn Hệ sinh thái V5.0:** Lớp học STEM & Diễn đàn Hỏi–Đáp KaTeX, Xưởng Đồ thị Giải tích & Bước Thuật toán (0 `eval()`), 20 Phòng Thí nghiệm Ảo Canvas 60 FPS (bổ sung lọc cấp THCS/THPT), Gia sư Socratic 3 tầng, Ôn tập ngắt quãng SM-2 và Chứng nhận STEM A4.
 
 ---
 
@@ -52,19 +52,19 @@ npm run dev
 ```
 
 - Ứng dụng web: **http://localhost:5173**
-- Các tuyến chức năng chính: `/student/home` · `/classrooms` · `/simulations` (20 Lab) · `/sandbox` · `/student/portfolio` · `/student/path` · `/student/arena` · `/curriculum`
-- Deep Health Check: **http://localhost:8000/api/health/deep** (`version: "5.0.0"`) · Swagger UI: **http://localhost:8000/docs**
-- Tài khoản mẫu (mật khẩu chung `123456`): Học sinh `hs_nhu` (`hs_khang`, `hs_khanh`), Giáo viên `gv_phuc`, Quản trị `admin_hoang`. Mã lớp mẫu: `NCT-10A1`.
+- Deep Health Check: **http://localhost:8000/api/health/deep** (`version: "5.1.0"`, `migrations_applied: 7`, `db_integrity: "ok"`, `foreign_key_issues: 0`)
+- Swagger UI: **http://localhost:8000/docs**
+- Tài khoản mẫu (mật khẩu chung `123456`): Học sinh THCS `hs_nhu` (Khối 8), Học sinh THPT `hs_khang` (Khối 10), `hs_khanh` (Khối 11), Giáo viên `gv_phuc`, Quản trị `admin_hoang`. Mã lớp mẫu: `NCT-10A1`.
 
 ---
 
 ## 3. Kiểm thử Tự động & Build Production
 
 ```powershell
-# Chạy toàn bộ 7 bộ kiểm thử tự động (181 Test Case: G4.1 + G4.2 + V2.0 + V3.0 + V3.1 + V4.0 + V5.0)
-.\backend\.venv\Scripts\python.exe -m pytest -v backend/tests/test_g4_1_suite.py backend/tests/test_g4_2_security.py backend/tests/test_v2_upgrade.py backend/tests/test_v3_pedagogy_architecture.py backend/tests/test_v3_1_simulations.py backend/tests/test_v4_0_platform.py backend/tests/test_v5_0_ecosystem.py
+# Chạy toàn bộ 8 bộ kiểm thử tự động (209 Test Case: G4.1 + G4.2 + V2.0 + V3.0 + V3.1 + V4.0 + V5.0 + V5.1)
+.\backend\.venv\Scripts\python.exe -m pytest -v backend/tests/test_g4_1_suite.py backend/tests/test_g4_2_security.py backend/tests/test_v2_upgrade.py backend/tests/test_v3_pedagogy_architecture.py backend/tests/test_v3_1_simulations.py backend/tests/test_v4_0_platform.py backend/tests/test_v5_0_ecosystem.py backend/tests/test_v5_1_gdpt2018.py
 
-# Kiểm tra ESLint và đóng gói Production (Code Splitting)
+# Kiểm tra ESLint và đóng gói Production
 cd frontend
 npm run lint
 npm run build
@@ -72,7 +72,7 @@ npm run build
 
 ---
 
-## 4. Hướng phát triển mở rộng tiếp theo
-1. **Chấm phiếu Thực hành Lab bằng Rubric & Phản hồi Trực tiếp theo Lớp:** Mở rộng `assignment_submissions` cho phép giáo viên chấm điểm theo tiêu chí *Giả thuyết – Thu thập số liệu – Kết luận* ngay trong chi tiết lớp học.
-2. **Đồng bộ Thời gian Thực (WebSocket) cho Đấu trường & Trình chiếu Lớp học:** Cho phép giáo viên đồng bộ tham số phòng thí nghiệm trực tiếp tới màn hình học sinh trong tiết học trực tuyến.
-3. **Hỗ trợ Ngoại tuyến (PWA) & Xuất Học bạ Ký số QR:** Đóng gói Service Worker lưu đệm 20 phòng Lab Canvas cùng mã QR xác thực chứng nhận hoàn thành môn học.
+## 4. Ba Hướng Mở rộng Thực tế cho Nhà trường Trung học
+1. **Đồng bộ Sổ điểm & Học bạ với Hệ thống Quản lý Trường học (VNEDU / SMAS):** Xuất mẫu bảng điểm Thông tư 22 đúng thứ tự cột Excel của VNEDU/SMAS và nhập danh sách học sinh theo lớp bằng tệp CSV đầu năm học.
+2. **Ngân hàng Đề thi 2025 Trộn Mã đề Tự động (01–04) Kèm Phiếu Tô Trắc nghiệm A4:** Tự động hoán vị thứ tự câu Phần I, tráo vị trí 4 ý `a–d` Phần II và sinh đồng thời 4 mã đề + bảng đáp án chấm chung trên một lần in cho phòng thi thật.
+3. **Phiếu Đánh giá Năng lực Chủ đề STEM theo Rubric Công văn 3089 & Chữ ký số Tổ chuyên môn:** Gắn bảng kiểm tiêu chí (*Xác định vấn đề – Thiết kế giải pháp – Chế tạo/Thử nghiệm – Báo cáo*) trực tiếp vào từng nhiệm vụ lớp học để tự động quy đổi sang cột điểm ĐĐG thường xuyên (×1).

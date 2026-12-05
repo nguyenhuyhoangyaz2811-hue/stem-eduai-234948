@@ -31,8 +31,8 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title=settings.APP_NAME,
-    version="5.0.0",
-    description="Hệ thống Hỗ trợ Việc Học STEM cho Học sinh (Đề tài 125 — Hệ sinh thái Editorial Studio & 20 Phòng Lab V5.0)",
+    version="5.2.0",
+    description="Hệ thống Hỗ trợ Việc Học STEM Chuẩn GDPT 2018, Đề thi 2025 & Thông tư 22 (Đề tài 125 — V5.1)",
     lifespan=lifespan,
 )
 
@@ -65,7 +65,7 @@ def health_check():
     return {
         "status": "ok",
         "project": "STEM-EduAI (Topic 125)",
-        "version": "5.0.0",
+        "version": "5.2.0",
         "architecture": "3-Tier / 3-Layer FastAPI + ReactJS",
         "docs_url": "/docs",
     }
@@ -91,6 +91,7 @@ def deep_health_check():
             ).fetchone()["cnt"]
         )
         migrations = list_applied_migrations(conn)
+        fk_issues = len(conn.execute("PRAGMA foreign_key_check;").fetchall())
     finally:
         conn.close()
 
@@ -99,9 +100,10 @@ def deep_health_check():
     sklearn_ready = competency_classifier._SKLEARN_MODEL is not None
 
     return {
-        "status": "ok" if db_integrity == "ok" else "degraded",
-        "version": "5.0.0",
+        "status": "ok" if (db_integrity == "ok" and fk_issues == 0) else "degraded",
+        "version": "5.2.0",
         "db_integrity": db_integrity,
+        "foreign_key_issues": fk_issues,
         "journal_mode": journal_mode,
         "tables_count": tables_count,
         "migrations_applied": len(migrations),

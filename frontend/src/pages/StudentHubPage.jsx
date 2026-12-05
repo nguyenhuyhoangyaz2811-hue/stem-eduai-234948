@@ -12,6 +12,7 @@ import {
   Clock,
   Flame,
   FlaskConical,
+  GraduationCap,
   Map as MapIcon,
   RefreshCw,
   Sparkles,
@@ -36,11 +37,16 @@ import { useTheme } from '../context/ThemeContext';
 import api from '../services/api';
 import {
   COMPETENCY_META,
+  DISCIPLINE_BLURBS,
   DISCIPLINE_META,
+  KHTN_DISCIPLINES,
   SUBJECT_META,
+  THCS_MAX_GRADE,
   formatDateVN,
   getChartPalette,
+  getEducationLevel,
   getGreetingByHour,
+  getTextbookName,
 } from '../constants/stemConstants';
 
 const HUB_TABS = [
@@ -51,8 +57,21 @@ const HUB_TABS = [
 
 const FEATURED_LAB_TYPES = ['WAVE_INTERFERENCE', 'DNA_TRANSCRIPTION', 'PROBABILITY_GALTON', 'PID_CONTROLLER'];
 
+// 5 ô câu hỏi liên môn của Đấu trường 5 phút
+const SPRINT_SLOTS = [
+  { code: 'PHYSICS', label: 'Lý' },
+  { code: 'CHEMISTRY', label: 'Hóa' },
+  { code: 'BIOLOGY', label: 'Sinh' },
+  { code: 'COMPUTER_SCIENCE', label: 'Tin' },
+  { code: 'APPLIED_MATH', label: 'Toán' },
+];
+
+// Biểu đồ cột: lề dưới 16px + chiều cao 240px để nhãn trục hoành không bị cắt sát mép khung
+const CHART_HEIGHT = 240;
+const CHART_MARGIN = { top: 12, right: 12, left: -14, bottom: 16 };
+
 export default function StudentHubPage() {
-  const { user } = useAuth();
+  const { user, openGradeModal } = useAuth();
   const { isDark } = useTheme();
   const chartPalette = useMemo(() => getChartPalette(isDark), [isDark]);
 
@@ -93,7 +112,13 @@ export default function StudentHubPage() {
 
   useEffect(() => {
     loadHub();
-  }, [loadHub]);
+    // Tải lại toàn bộ dữ liệu khi học sinh đổi khối lớp hoặc bộ SGK (không cần F5)
+  }, [loadHub, user?.grade_level, user?.preferred_textbook]);
+
+  const gradeLevel = Number(user?.grade_level) || null;
+  const eduLevel = overview?.education_level || getEducationLevel(gradeLevel);
+  const isThcs = eduLevel === 'THCS';
+  const textbookCode = overview?.preferred_textbook || user?.preferred_textbook || 'KNTT';
 
   const greeting = getGreetingByHour();
   const focusTask = pedagogy?.today_plan?.[0] || null;
@@ -113,12 +138,32 @@ export default function StudentHubPage() {
 
   const subjectChartData = useMemo(() => {
     return (overview?.subject_progress || []).map((sp) => {
-      const pct =
-        sp.total_lessons > 0 ? Math.round((sp.completed_lessons / sp.total_lessons) * 100) : 0;
+      // Ưu tiên số bài theo cấp học hiện tại; nếu cấp này chưa có bài thì dùng tổng toàn hệ thống
+      const total = sp.level_total_lessons > 0 ? sp.level_total_lessons : sp.total_lessons;
+      const done = sp.level_total_lessons > 0 ? sp.level_completed_lessons : sp.completed_lessons;
+      const pct = total > 0 ? Math.round((done / total) * 100) : 0;
       const scorePct = sp.attempts > 0 ? Math.round(Number(sp.avg_score || 0) * 10) : 0;
       return { code: sp.code, completionPct: pct, scorePct };
     });
   }, [overview]);
+
+  // Số bài đã xong / tổng bài của từng môn trong cấp học đang chọn (THCS 6–9 hoặc THPT 10–12)
+  const disciplineStats = useMemo(() => {
+    const stats = {};
+    (pathData?.nodes || []).forEach((node) => {
+      const code = node.discipline_code;
+      if (!stats[code]) stats[code] = { total: 0, done: 0, allTotal: 0, allDone: 0 };
+      const entry = stats[code];
+      entry.allTotal += 1;
+      if (node.is_completed) entry.allDone += 1;
+      const inLevel = isThcs ? node.grade_level <= THCS_MAX_GRADE : node.grade_level > THCS_MAX_GRADE;
+      if (inLevel) {
+        entry.total += 1;
+        if (node.is_completed) entry.done += 1;
+      }
+    });
+    return stats;
+  }, [pathData, isThcs]);
 
   const bloomChartData = useMemo(() => {
     return (pedagogy?.bloom_profile || []).map((item) => ({
@@ -129,11 +174,17 @@ export default function StudentHubPage() {
 
   const tooltipStyle = {
     backgroundColor: chartPalette.tooltipBg,
-    borderColor: chartPalette.tooltipBorder,
+    border: `1px solid ${chartPalette.tooltipBorder}`,
     color: chartPalette.tooltipText,
     borderRadius: '10px',
     fontSize: '12.5px',
+    padding: '8px 12px',
+    boxShadow: isDark ? '0 8px 20px -4px rgba(0,0,0,0.5)' : '0 8px 20px -4px rgba(20,21,26,0.14)',
   };
+  const tooltipCursor = { fill: chartPalette.grid, fillOpacity: 0.45 };
+
+  const xpRemaining = level ? Math.max(0, level.next_level_xp - (gamification?.total_xp || 0)) : 0;
+  const sprintScore = gamification?.today_sprint?.score ?? 0;
 
   const recentOrStarter =
     overview?.recent_lessons?.length > 0
@@ -146,10 +197,10 @@ export default function StudentHubPage() {
       <div className="hidden print-only mb-5 pb-3 border-b-2 border-primary">
         <div className="flex justify-between items-start text-[12px]">
           <div>
-            <p className="font-bold text-primary">STEM-EduAI V5.0 — HỒ SƠ TIẾN ĐỘ HỌC TẬP CÁ NHÂN</p>
+            <p className="font-bold text-primary">STEM-EduAI V5.2 — HỒ SƠ TIẾN ĐỘ HỌC TẬP CÁ NHÂN</p>
             <p className="text-ink-secondary">
               Học sinh: {user?.full_name} (@{user?.username}) •{' '}
-              {user?.grade_level ? `Khối lớp ${user.grade_level}` : 'THCS/THPT'}
+              {gradeLevel ? `Lớp ${gradeLevel} • ${eduLevel} • SGK ${getTextbookName(textbookCode)}` : 'THCS/THPT'}
             </p>
           </div>
           <p className="text-ink-secondary">Ngày in: {new Date().toLocaleDateString('vi-VN')}</p>
@@ -175,7 +226,7 @@ export default function StudentHubPage() {
       {loading ? (
         <div className="space-y-6">
           <CardSkeleton lines={4} />
-          <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
             {Array.from({ length: 8 }).map((_, i) => (
               <CardSkeleton key={i} lines={2} />
             ))}
@@ -186,12 +237,12 @@ export default function StudentHubPage() {
         <div className="space-y-7">
           {/* HÀNG 1: HERO ACTION BANNER 2 CỘT EDITORIAL DAYLIGHT (Chào mừng + XP | Thử thách 5 phút cam san hô) */}
           <section className="grid grid-cols-1 xl:grid-cols-12 gap-5">
-            <div className="xl:col-span-8 card-paper p-6 flex flex-col justify-between gap-5">
-              <div className="space-y-3">
-                <div className="flex flex-wrap items-center gap-2 text-[12px]">
+            <div className="xl:col-span-8 card-paper p-6 flex flex-col justify-between gap-6">
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[12px]">
                   {level && (
                     <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-primary-soft text-primary font-bold tabular-nums">
-                      <Award size={13} strokeWidth={2} />
+                      <Award size={13} strokeWidth={1.75} />
                       <span>
                         Cấp {level.level_num} • {level.level_title}
                       </span>
@@ -202,17 +253,29 @@ export default function StudentHubPage() {
                     <span>Chuỗi {overview?.streak_days || 0} ngày</span>
                   </span>
                   {gamification && (
-                    <span className="font-mono font-bold text-accent tabular-nums">
-                      • {gamification.total_xp} XP
-                    </span>
+                    <span className="font-semibold text-accent tabular-nums">{gamification.total_xp} XP</span>
+                  )}
+                  {gradeLevel && (
+                    <button
+                      type="button"
+                      onClick={openGradeModal}
+                      title="Đổi khối lớp và bộ SGK"
+                      className="no-print inline-flex items-center gap-1.5 pl-2 pr-2.5 py-0.5 rounded-full border border-borderline bg-subtle hover:border-primary hover:text-primary text-ink-secondary font-semibold transition duration-150 ease-out"
+                    >
+                      <GraduationCap size={13.5} strokeWidth={1.75} aria-hidden="true" />
+                      <span className="tabular-nums">
+                        Đang học: Lớp {gradeLevel} • {getTextbookName(textbookCode)}
+                      </span>
+                      <span className="text-primary">— Đổi lớp</span>
+                    </button>
                   )}
                 </div>
 
                 <div>
-                  <h2 className="font-heading text-[24px] md:text-[26px] font-extrabold text-ink leading-[1.25]">
+                  <h2 className="font-heading text-[24px] md:text-[26px] font-extrabold text-ink leading-[1.25] tracking-[-0.02em]">
                     {greeting}, {user?.full_name || 'Học sinh'}
                   </h2>
-                  <p className="text-[13.5px] text-ink-secondary mt-1">
+                  <p className="text-[14px] text-ink-secondary mt-1.5 leading-[1.6] max-w-2xl">
                     {focusTask
                       ? `Mục tiêu ưu tiên hôm nay: ${focusTask.title} — ${focusTask.subtitle}`
                       : 'Chọn một môn học bên dưới hoặc mở 20 phòng thí nghiệm ảo để tiếp tục tích lũy XP.'}
@@ -220,16 +283,20 @@ export default function StudentHubPage() {
                 </div>
 
                 {level && (
-                  <div className="max-w-md space-y-1">
-                    <div className="flex justify-between text-[11.5px] text-ink-muted tabular-nums">
-                      <span>Tiến độ lên cấp tiếp theo</span>
-                      <span className="font-mono font-semibold text-ink">
+                  <div className="max-w-lg space-y-1.5">
+                    <div className="flex justify-between gap-3 text-[12px] text-ink-muted tabular-nums">
+                      <span>
+                        {xpRemaining > 0
+                          ? `Còn ${xpRemaining} XP để lên cấp tiếp theo`
+                          : 'Đã đạt mức XP của cấp cao nhất'}
+                      </span>
+                      <span className="font-semibold text-ink">
                         {gamification.total_xp}/{level.next_level_xp} XP ({level.progress_pct}%)
                       </span>
                     </div>
                     <div className="h-2 w-full rounded-full bg-subtle overflow-hidden">
                       <div
-                        className="h-full rounded-full bg-primary transition-all duration-200"
+                        className="h-full rounded-full bg-primary transition-all duration-200 ease-out"
                         style={{ width: `${level.progress_pct}%` }}
                       />
                     </div>
@@ -239,15 +306,18 @@ export default function StudentHubPage() {
 
               <div className="no-print flex flex-wrap items-center gap-3">
                 <Link
-                  to={focusTask?.path || '/student/path'}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-[10px] bg-primary-solid hover:bg-primary-solidhover text-white text-[13.5px] font-semibold transition duration-150"
+                  to={dueCount > 0 ? '/student/review' : focusTask?.path || '/student/path'}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-[10px] bg-primary-solid hover:bg-primary-solidhover text-white text-[13.5px] font-semibold transition duration-150 ease-out"
                 >
-                  <span>{focusTask?.action_label || 'Mở Cây Lộ trình Kỹ năng'}</span>
-                  <ArrowRight size={15} strokeWidth={1.75} />
+                  <Brain size={15} strokeWidth={1.75} />
+                  <span>{dueCount > 0 ? 'Ôn tập ngay' : focusTask?.action_label || 'Mở Cây Lộ trình Kỹ năng'}</span>
+                  {dueCount > 0 && (
+                    <span className="px-1.5 rounded-md bg-white/20 text-[12px] tabular-nums">{dueCount} thẻ</span>
+                  )}
                 </Link>
                 <Link
                   to="/student/path"
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-[10px] border border-borderline bg-subtle/60 hover:bg-subtle text-[13px] font-semibold text-ink transition duration-150"
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-[10px] border border-borderline bg-surface hover:bg-subtle text-[13.5px] font-semibold text-ink transition duration-150 ease-out"
                 >
                   <MapIcon size={15} strokeWidth={1.75} className="text-primary" />
                   <span>Xem Bản đồ Kỹ năng</span>
@@ -255,47 +325,88 @@ export default function StudentHubPage() {
               </div>
             </div>
 
-            {/* Thẻ Daily STEM Sprint 5 Phút nổi bật bằng Cam San hô #EA580C */}
-            <div className="no-print xl:col-span-4 card-paper daylight-grid p-6 flex flex-col justify-between gap-4">
+            {/* Thẻ Daily STEM Sprint 5 Phút: dải 5 ô liên môn cân đối, nút cam san hô #EA580C gọn hài hòa */}
+            <div className="no-print xl:col-span-4 card-paper daylight-grid p-6 flex flex-col gap-5">
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-accent-soft text-accent text-[11.5px] font-bold">
-                    <Flame size={13} strokeWidth={2} />
+                    <Flame size={13} strokeWidth={1.75} />
                     <span>Thử thách 5 phút</span>
                   </span>
                   <span className="font-mono text-[12px] font-bold text-accent tabular-nums">
                     +50 XP
                   </span>
                 </div>
-                <h3 className="font-heading text-[18px] font-extrabold text-ink leading-snug">
+                <h3 className="font-heading text-[18px] font-extrabold text-ink leading-snug tracking-[-0.02em]">
                   {sprintDoneToday
-                    ? 'Bạn đã chinh phục Daily Sprint hôm nay!'
+                    ? 'Bạn đã chinh phục Daily Sprint hôm nay'
                     : 'Đấu trường 5 câu hỏi liên môn hôm nay'}
                 </h3>
                 <p className="text-[13px] text-ink-secondary leading-relaxed">
                   {sprintDoneToday
-                    ? `Kết quả hôm nay: ${gamification.today_sprint.score}/${gamification.today_sprint.total_questions} câu đúng. Mở Đấu trường để xem Bảng Xếp hạng & Huy hiệu.`
-                    : 'Kiểm tra phản xạ nhanh qua 5 câu hỏi từ Vật lý, Hóa học, Sinh học, Thiên văn, Tin học, Robotics và Toán.'}
+                    ? `Kết quả hôm nay: ${sprintScore}/${gamification.today_sprint.total_questions} câu đúng. Mở Đấu trường để xem Bảng xếp hạng và Huy hiệu.`
+                    : 'Luyện phản xạ nhanh qua 5 câu hỏi tổng hợp liên môn STEM, mỗi lượt chỉ 5 phút.'}
                 </p>
               </div>
 
-              <Link
-                to="/student/arena"
-                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-[10px] bg-accent-solid hover:bg-accent-solidhover text-white text-[13.5px] font-semibold transition duration-150"
-              >
-                <Flame size={16} strokeWidth={1.75} />
-                <span>{sprintDoneToday ? 'Xem Bảng Xếp hạng & Huy hiệu' : 'Bắt đầu 5 phút ngay'}</span>
-                <ArrowRight size={15} strokeWidth={1.75} />
-              </Link>
+              <ol aria-label="5 câu hỏi liên môn hôm nay" className="grid grid-cols-5 gap-1.5">
+                {SPRINT_SLOTS.map((slot, idx) => {
+                  const color = DISCIPLINE_META[slot.code]?.color || '#1D4ED8';
+                  const answeredRight = sprintDoneToday && idx < sprintScore;
+                  return (
+                    <li
+                      key={slot.code}
+                      className="flex flex-col items-center justify-center gap-1 py-2 rounded-[10px] border border-borderline bg-surface"
+                    >
+                      {sprintDoneToday ? (
+                        <CheckCircle2
+                          size={14}
+                          strokeWidth={1.75}
+                          className={answeredRight ? 'text-success' : 'text-ink-muted'}
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <span
+                          className="w-2.5 h-2.5 rounded-full"
+                          style={{ backgroundColor: color }}
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span className="text-[11.5px] font-semibold text-ink-secondary">{slot.label}</span>
+                    </li>
+                  );
+                })}
+              </ol>
+
+              <div className="mt-auto flex items-center justify-between gap-3 pt-1">
+                <Link
+                  to="/student/arena"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-[10px] bg-accent-solid hover:bg-accent-solidhover text-white text-[13.5px] font-semibold transition duration-150 ease-out"
+                >
+                  <Flame size={15} strokeWidth={1.75} />
+                  <span>{sprintDoneToday ? 'Xem Bảng xếp hạng' : 'Bắt đầu 5 phút'}</span>
+                  <ArrowRight size={15} strokeWidth={1.75} />
+                </Link>
+                <span className="text-[11.5px] font-medium text-ink-muted tabular-nums">
+                  {sprintDoneToday ? `${sprintScore}/5 đúng` : '5 câu • 5 phút'}
+                </span>
+              </div>
             </div>
           </section>
 
-          {/* HÀNG 2: DẢI KHÁM PHÁ 8 MÔN HỌC CHUYÊN SÂU (Compact Discipline Strip) */}
-          <section className="space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="font-heading text-[16.5px] font-bold text-ink">
-                Khám phá 8 Môn học STEM Chuyên sâu
-              </h2>
+          {/* HÀNG 2: LƯỚI 8 MÔN HỌC STEM 4 CỘT × 2 HÀNG (EDITORIAL SUBJECT CARDS) */}
+          <section className="space-y-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h2 className="font-heading text-[17px] font-bold text-ink leading-[1.35]">
+                  Khám phá 8 Môn học STEM
+                </h2>
+                {gradeLevel && (
+                  <span className="px-2.5 py-0.5 rounded-full bg-subtle border border-borderline text-[11.5px] font-semibold text-ink-secondary tabular-nums">
+                    Lớp {gradeLevel} • {eduLevel}
+                  </span>
+                )}
+              </div>
               <Link
                 to="/curriculum"
                 className="no-print text-[12.5px] font-semibold text-primary hover:underline inline-flex items-center gap-1"
@@ -305,31 +416,69 @@ export default function StudentHubPage() {
               </Link>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
               {(disciplines.length > 0 ? disciplines : Object.values(DISCIPLINE_META)).map((d) => {
-                const color = d.accent_color || d.color || '#1D4ED8';
-                const shortLabel = DISCIPLINE_META[d.code]?.shortName || d.name;
-                const pct = d.progress_pct ?? 0;
+                const meta = DISCIPLINE_META[d.code] || {};
+                const color = d.accent_color || meta.color || '#1D4ED8';
+                const softBg = meta.softBg || 'bg-primary-soft';
+                const shortLabel = meta.shortName || d.name;
+                const blurb = DISCIPLINE_BLURBS[d.code] || d.name;
+                const stat = disciplineStats[d.code];
+                const totalCount =
+                  stat && stat.total > 0
+                    ? stat.total
+                    : stat?.allTotal || d.lesson_count || 0;
+                const doneCount =
+                  stat && stat.total > 0
+                    ? stat.done
+                    : stat?.allDone ?? d.completed_lessons ?? 0;
+                const pct =
+                  totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : d.progress_pct ?? 0;
+                const isKhtnSub = isThcs && KHTN_DISCIPLINES.includes(d.code);
+
                 return (
                   <Link
                     key={d.code}
                     to={`/student/path?discipline=${d.code}`}
-                    className="card-paper p-3.5 hover:-translate-y-0.5 hover:border-primary/60 transition duration-150 flex flex-col justify-between gap-2.5"
+                    style={{ '--card-accent': color }}
+                    className="card-paper card-interactive p-4 flex flex-col justify-between gap-3.5"
                   >
-                    <div className="flex items-center justify-between gap-1">
-                      <DisciplineArt code={d.code} color={color} size={30} />
-                      <span className="text-[11px] font-mono font-semibold text-ink-muted tabular-nums">
-                        {pct}%
+                    <div className="flex items-start justify-between gap-2">
+                      <span
+                        className={`w-9 h-9 rounded-lg ${softBg} flex items-center justify-center shrink-0`}
+                      >
+                        <DisciplineArt code={d.code} color={color} size={24} />
+                      </span>
+                      <span className="px-2 py-0.5 rounded-full bg-subtle border border-bordersubtle text-[11.5px] font-semibold text-ink-secondary tabular-nums">
+                        {totalCount > 0 ? `${doneCount}/${totalCount} bài` : `${pct}%`}
                       </span>
                     </div>
-                    <div className="space-y-1.5">
-                      <p className="font-heading text-[12.5px] font-bold text-ink leading-tight truncate">
-                        {shortLabel}
+
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <p className="font-heading text-[15px] font-semibold text-ink leading-[1.35] truncate">
+                          {shortLabel}
+                        </p>
+                        {isKhtnSub && (
+                          <span className="px-1.5 py-0.2 rounded bg-subtle border border-bordersubtle text-[10.5px] font-medium text-ink-muted">
+                            Thuộc KHTN
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[12.5px] text-ink-secondary leading-snug truncate">
+                        {blurb}
                       </p>
-                      <div className="h-1.5 w-full rounded-full bg-subtle overflow-hidden">
+                    </div>
+
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between text-[11px] text-ink-muted tabular-nums">
+                        <span>Tiến độ</span>
+                        <span className="font-semibold text-ink-secondary">{pct}%</span>
+                      </div>
+                      <div className="h-1 w-full rounded-full bg-subtle overflow-hidden">
                         <div
-                          className="h-full rounded-full"
-                          style={{ width: `${Math.max(4, pct)}%`, backgroundColor: color }}
+                          className="h-full rounded-full transition-all duration-200 ease-out"
+                          style={{ width: `${pct > 0 ? Math.max(6, pct) : 0}%`, backgroundColor: color }}
                         />
                       </div>
                     </div>
@@ -378,59 +527,109 @@ export default function StudentHubPage() {
                 </Link>
               </div>
 
-              {/* TAB 1: Biểu đồ Năng lực 4 trụ cột + Thang Bloom */}
+              {/* TAB 1: Biểu đồ Năng lực 4 trụ cột + 4 mức nhận thức Bộ GD&ĐT */}
               {activeTab === 'charts' && (
                 <div className="p-5 space-y-5">
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    <div className="space-y-2">
-                      <p className="font-heading text-[14px] font-bold text-ink">
-                        Tiến độ & Điểm TB 4 Trụ cột (%)
+                    <div className="space-y-2.5">
+                      <p className="font-heading text-[14.5px] font-bold text-ink">
+                        Tiến độ &amp; Điểm TB 4 Trụ cột (%)
                       </p>
-                      <div className="h-56 w-full">
+                      <div className="w-full" style={{ height: CHART_HEIGHT }}>
                         <ResponsiveContainer width="100%" height="100%">
-                          <BarChart data={subjectChartData} barGap={5}>
-                            <CartesianGrid strokeDasharray="3 3" stroke={chartPalette.grid} />
+                          <BarChart data={subjectChartData} margin={CHART_MARGIN} barGap={6}>
+                            <CartesianGrid
+                              strokeDasharray="3 3"
+                              vertical={false}
+                              stroke={chartPalette.grid}
+                              strokeOpacity={0.75}
+                            />
                             <XAxis
                               dataKey="code"
                               tick={{ fontSize: 12, fill: chartPalette.axis }}
-                              stroke={chartPalette.border}
+                              tickLine={false}
+                              axisLine={{ stroke: chartPalette.border }}
+                              dy={6}
                             />
                             <YAxis
                               domain={[0, 100]}
                               unit="%"
-                              tick={{ fontSize: 11, fill: chartPalette.axis }}
-                              stroke={chartPalette.border}
+                              tick={{ fontSize: 11.5, fill: chartPalette.axis }}
+                              tickLine={false}
+                              axisLine={false}
                             />
-                            <Tooltip contentStyle={tooltipStyle} formatter={(v, n) => [`${v}%`, n]} />
-                            <Legend wrapperStyle={{ fontSize: '11.5px', color: chartPalette.axis }} />
-                            <Bar dataKey="completionPct" name="Bài học (%)" fill={chartPalette.primary} radius={[4, 4, 0, 0]} />
-                            <Bar dataKey="scorePct" name="Điểm TB (%)" fill={chartPalette.accent} radius={[4, 4, 0, 0]} />
+                            <Tooltip
+                              contentStyle={tooltipStyle}
+                              cursor={tooltipCursor}
+                              formatter={(v, n) => [`${v}%`, n]}
+                            />
+                            <Legend
+                              verticalAlign="top"
+                              align="right"
+                              height={28}
+                              iconType="circle"
+                              iconSize={8}
+                              wrapperStyle={{ fontSize: '12px', color: chartPalette.axis }}
+                            />
+                            <Bar
+                              dataKey="completionPct"
+                              name="Bài học (%)"
+                              fill={chartPalette.primary}
+                              barSize={22}
+                              radius={[6, 6, 0, 0]}
+                            />
+                            <Bar
+                              dataKey="scorePct"
+                              name="Điểm TB (%)"
+                              fill={chartPalette.accent}
+                              barSize={22}
+                              radius={[6, 6, 0, 0]}
+                            />
                           </BarChart>
                         </ResponsiveContainer>
                       </div>
                     </div>
 
-                    <div className="space-y-2">
-                      <p className="font-heading text-[14px] font-bold text-ink">
-                        Tỷ lệ chính xác theo Thang tư duy Bloom
+                    <div className="space-y-2.5">
+                      <p className="font-heading text-[14.5px] font-bold text-ink">
+                        Tỷ lệ đúng theo 4 mức nhận thức
                       </p>
-                      <div className="h-56 w-full">
+                      <div className="w-full" style={{ height: CHART_HEIGHT }}>
                         <ResponsiveContainer width="100%" height="100%">
-                          <BarChart data={bloomChartData}>
-                            <CartesianGrid strokeDasharray="3 3" stroke={chartPalette.grid} />
+                          <BarChart data={bloomChartData} margin={CHART_MARGIN}>
+                            <CartesianGrid
+                              strokeDasharray="3 3"
+                              vertical={false}
+                              stroke={chartPalette.grid}
+                              strokeOpacity={0.75}
+                            />
                             <XAxis
                               dataKey="label"
+                              interval={0}
                               tick={{ fontSize: 11.5, fill: chartPalette.axis }}
-                              stroke={chartPalette.border}
+                              tickLine={false}
+                              axisLine={{ stroke: chartPalette.border }}
+                              dy={6}
                             />
                             <YAxis
                               domain={[0, 100]}
                               unit="%"
-                              tick={{ fontSize: 11, fill: chartPalette.axis }}
-                              stroke={chartPalette.border}
+                              tick={{ fontSize: 11.5, fill: chartPalette.axis }}
+                              tickLine={false}
+                              axisLine={false}
                             />
-                            <Tooltip contentStyle={tooltipStyle} formatter={(val) => [`${val}%`, 'Chính xác']} />
-                            <Bar dataKey="accuracyPct" name="Chính xác (%)" fill={chartPalette.amber} radius={[4, 4, 0, 0]} maxBarSize={38} />
+                            <Tooltip
+                              contentStyle={tooltipStyle}
+                              cursor={tooltipCursor}
+                              formatter={(val) => [`${val}%`, 'Chính xác']}
+                            />
+                            <Bar
+                              dataKey="accuracyPct"
+                              name="Chính xác (%)"
+                              fill={chartPalette.amber}
+                              barSize={28}
+                              radius={[6, 6, 0, 0]}
+                            />
                           </BarChart>
                         </ResponsiveContainer>
                       </div>

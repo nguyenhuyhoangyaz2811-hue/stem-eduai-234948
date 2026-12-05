@@ -7,6 +7,7 @@ from app.schemas.platform import CompanionAskRequest, DailySprintSubmitRequest
 from app.services.companion_service import CompanionService
 from app.services.gamification_service import GamificationService
 from app.services.portfolio_service import PortfolioService
+from app.services.tt22_grading_service import TT22GradingService
 
 router = APIRouter(tags=["8. Hệ sinh thái V4.0: 8 Môn học, Lộ trình, Daily Sprint & Trợ lý AI"])
 
@@ -35,6 +36,15 @@ def get_gamification(
 @router.get("/api/student/portfolio")
 def get_student_portfolio(current_user: dict = Depends(get_current_user)):
     return PortfolioService.get_student_portfolio(current_user)
+
+
+@router.get("/api/student/tt22-transcript")
+def get_student_tt22_transcript(
+    semester: str = "all",
+    current_user: dict = Depends(get_current_user),
+):
+    """Học bạ Điện tử Thông tư 22/2021/TT-BGDĐT theo Học kỳ I / II / Cả năm của tài khoản đang đăng nhập."""
+    return TT22GradingService.get_student_tt22_transcript(current_user, semester=semester)
 
 
 @router.get("/api/arena/daily-sprint")

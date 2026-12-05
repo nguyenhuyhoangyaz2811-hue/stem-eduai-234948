@@ -1,16 +1,27 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Copy, Edit3, Eye, Layers, Plus, Sparkles, Trash2 } from 'lucide-react';
+import { Copy, Edit3, Eye, Layers, Plus, Printer, Sparkles, Trash2 } from 'lucide-react';
 import AppShell from '../components/Layout/AppShell';
+import ExamPrintModal from '../components/Quiz/ExamPrintModal';
 import MathMarkdown from '../components/UI/MathMarkdown';
 import Modal from '../components/UI/Modal';
 import { useToast } from '../components/UI/Toast';
 import api from '../services/api';
 import {
+  ASSESSMENT_TYPE_META,
   BLOOM_META,
   BLOOM_ORDER,
   DIFFICULTY_META,
+  EXAM_PART_META,
+  GRADE_LEVELS,
   QUESTION_TYPES,
 } from '../constants/stemConstants';
+
+const EMPTY_SUB_ITEMS = () => [
+  { key: 'a', text: '', is_true: true, explanation: '' },
+  { key: 'b', text: '', is_true: false, explanation: '' },
+  { key: 'c', text: '', is_true: true, explanation: '' },
+  { key: 'd', text: '', is_true: false, explanation: '' },
+];
 
 const EMPTY_Q = {
   question_type: 'MCQ',
@@ -28,6 +39,7 @@ const EMPTY_Q = {
   difficulty: 'MEDIUM',
   weight: 1.0,
   explanation: '',
+  sub_items: EMPTY_SUB_ITEMS(),
 };
 
 export default function MasterDetailPage() {
@@ -44,15 +56,20 @@ export default function MasterDetailPage() {
   const [filterBloom, setFilterBloom] = useState('');
   const [filterDiff, setFilterDiff] = useState('');
 
-  // Form Master (Đề kiểm tra)
+  // Form Master (Đề kiểm tra chuẩn GDPT 2018 + Thông tư 22)
   const [quizForm, setQuizForm] = useState({
     lesson_id: '',
     title: '',
-    time_limit_min: 15,
+    time_limit_min: 45,
     pass_score: 5.0,
     is_active: 1,
+    grade_level: 10,
+    semester: 1,
+    assessment_type: 'GK',
+    exam_format: 'STANDARD_2025',
   });
   const [editingQuizId, setEditingQuizId] = useState(null);
+  const [printQuizId, setPrintQuizId] = useState(null);
 
   // Form Detail (Câu hỏi 4 định dạng + Bloom + KaTeX preview)
   const [qForm, setQForm] = useState(EMPTY_Q);
@@ -159,7 +176,22 @@ export default function MasterDetailPage() {
       ...prev,
       question_type: nextType,
       expected_answer: nextType === 'TRUE_FALSE' ? 'TRUE' : '',
+      sub_items:
+        nextType === 'TRUE_FALSE_GROUP'
+          ? prev.sub_items?.length === 4
+            ? prev.sub_items
+            : EMPTY_SUB_ITEMS()
+          : prev.sub_items,
     }));
+  };
+
+  const handleUpdateSubItem = (idx, patch) => {
+    setQForm((prev) => {
+      const next = (prev.sub_items || EMPTY_SUB_ITEMS()).map((item, i) =>
+        i === idx ? { ...item, ...patch } : item
+      );
+      return { ...prev, sub_items: next };
+    });
   };
 
   const handleSaveQuiz = async (e) => {
@@ -170,6 +202,8 @@ export default function MasterDetailPage() {
       time_limit_min: Number(quizForm.time_limit_min),
       pass_score: Number(quizForm.pass_score),
       is_active: Number(quizForm.is_active),
+      grade_level: Number(quizForm.grade_level),
+      semester: Number(quizForm.semester),
     };
     try {
       if (editingQuizId) {
@@ -184,9 +218,13 @@ export default function MasterDetailPage() {
       setQuizForm({
         lesson_id: lessons[0]?.lesson_id || '',
         title: '',
-        time_limit_min: 15,
+        time_limit_min: 45,
         pass_score: 5.0,
         is_active: 1,
+        grade_level: 10,
+        semester: 1,
+        assessment_type: 'GK',
+        exam_format: 'STANDARD_2025',
       });
       loadMaster();
     } catch (err) {
@@ -256,6 +294,16 @@ export default function MasterDetailPage() {
       ) {
         return 'Câu hỏi trắc nghiệm MCQ cần nhập đầy đủ 4 phương án A, B, C, D.';
       }
+    } else if (t === 'TRUE_FALSE_GROUP') {
+      const items = qForm.sub_items || [];
+      if (items.length !== 4) {
+        return 'Câu hỏi Đúng/Sai chùm bắt buộc có đúng 4 mệnh đề a, b, c, d.';
+      }
+      for (const it of items) {
+        if (!String(it.text || '').trim() || !String(it.explanation || '').trim()) {
+          return `Vui lòng nhập đầy đủ nội dung và lời giải ngắn cho mệnh đề ${it.key}).`;
+        }
+      }
     } else if (t === 'NUMERIC') {
       const normalized = String(qForm.expected_answer || '').trim().replace(',', '.');
       if (!normalized || Number.isNaN(Number(normalized))) {
@@ -291,7 +339,19 @@ export default function MasterDetailPage() {
       option_c: qForm.question_type === 'MCQ' ? qForm.option_c : '-',
       option_d: qForm.question_type === 'MCQ' ? qForm.option_d : '-',
       correct_option: qForm.correct_option || 'A',
-      expected_answer: qForm.question_type === 'MCQ' ? null : String(qForm.expected_answer),
+      expected_answer:
+        qForm.question_type === 'MCQ' || qForm.question_type === 'TRUE_FALSE_GROUP'
+          ? null
+          : String(qForm.expected_answer),
+      sub_items:
+        qForm.question_type === 'TRUE_FALSE_GROUP'
+          ? (qForm.sub_items || EMPTY_SUB_ITEMS()).map((it) => ({
+              key: it.key,
+              text: it.text.trim(),
+              is_true: Boolean(it.is_true),
+              explanation: it.explanation.trim(),
+            }))
+          : null,
       tolerance: qForm.question_type === 'NUMERIC' ? Number(qForm.tolerance) : 0,
       unit: qForm.question_type === 'NUMERIC' ? qForm.unit : null,
       hint: qForm.hint || null,
@@ -335,17 +395,29 @@ export default function MasterDetailPage() {
 
   return (
     <AppShell
-      title="Biên soạn Đề kiểm tra & Trình tạo Đề phân hóa theo Ma trận Bloom"
-      subtitle="Quản trị Master–Detail 4 định dạng câu hỏi, cân bằng tỷ lệ 4 mức tư duy Bloom và sinh đề tự động"
+      title="Soạn Đề kiểm tra Chuẩn 2025 & Ma trận Đặc tả A4"
+      subtitle="Quản trị Master–Detail đủ 3 Phần (MCQ, Đúng/Sai 4 ý a–d, Trả lời ngắn), gắn cột điểm Thông tư 22 và In Đề + Ma trận chuẩn A4"
       actions={
-        <button
-          type="button"
-          onClick={() => setAdaptiveOpen(true)}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-accent-solid hover:bg-accent-solidhover text-white text-[12px] font-semibold transition duration-150"
-        >
-          <Sparkles size={14} strokeWidth={1.75} />
-          <span>Sinh đề Ôn tập tự động</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {selectedQuizId && (
+            <button
+              type="button"
+              onClick={() => setPrintQuizId(selectedQuizId)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] border border-borderline bg-surface hover:bg-subtle text-primary text-[12px] font-semibold transition duration-150"
+            >
+              <Printer size={14} strokeWidth={1.75} />
+              <span>Ma trận &amp; In Đề A4</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setAdaptiveOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] bg-accent-solid hover:bg-accent-solidhover text-white text-[12px] font-semibold transition duration-150"
+          >
+            <Sparkles size={14} strokeWidth={1.75} />
+            <span>Sinh đề phân hóa</span>
+          </button>
+        </div>
       }
     >
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
@@ -384,6 +456,50 @@ export default function MasterDetailPage() {
               onChange={(e) => setQuizForm({ ...quizForm, title: e.target.value })}
               className={`w-full px-3 py-2 text-[13px] ${inputCls}`}
             />
+
+            <div className="grid grid-cols-3 gap-2">
+              <div>
+                <label className="block text-[11px] text-ink-muted mb-0.5">Khối lớp</label>
+                <select
+                  aria-label="Khối lớp đề thi"
+                  value={quizForm.grade_level}
+                  onChange={(e) => setQuizForm({ ...quizForm, grade_level: e.target.value })}
+                  className={`w-full ${inputCls}`}
+                >
+                  {GRADE_LEVELS.map((g) => (
+                    <option key={g} value={g}>
+                      Khối {g}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-[11px] text-ink-muted mb-0.5">Học kỳ</label>
+                <select
+                  aria-label="Học kỳ đề thi"
+                  value={quizForm.semester}
+                  onChange={(e) => setQuizForm({ ...quizForm, semester: e.target.value })}
+                  className={`w-full ${inputCls}`}
+                >
+                  <option value={1}>Học kỳ I</option>
+                  <option value={2}>Học kỳ II</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-[11px] text-ink-muted mb-0.5">Cột điểm TT22</label>
+                <select
+                  aria-label="Loại cột điểm Thông tư 22"
+                  value={quizForm.assessment_type}
+                  onChange={(e) => setQuizForm({ ...quizForm, assessment_type: e.target.value })}
+                  className={`w-full ${inputCls}`}
+                >
+                  <option value="TX">Thường xuyên (×1)</option>
+                  <option value="GK">Giữa kỳ (×2)</option>
+                  <option value="CK">Cuối kỳ (×3)</option>
+                  <option value="PRACTICE">Luyện tập</option>
+                </select>
+              </div>
+            </div>
 
             <div className="grid grid-cols-3 gap-2">
               <div>
@@ -464,15 +580,31 @@ export default function MasterDetailPage() {
                         <p className="text-[13px] font-bold text-ink">
                           #{q.quiz_id} • {q.title}
                         </p>
-                        <p className="text-[11.5px] text-ink-secondary mt-0.5 tabular-nums">
-                          {q.question_count} câu (Tổng trọng số: {q.total_weight}) •{' '}
-                          {q.time_limit_min}p • Đạt ≥ {q.pass_score}
-                        </p>
+                        <div className="flex flex-wrap items-center gap-1.5 mt-1 text-[11px]">
+                          <span
+                            className={`px-1.5 py-0.5 rounded border font-semibold ${
+                              (ASSESSMENT_TYPE_META[q.assessment_type] || ASSESSMENT_TYPE_META.TX).badgeClass
+                            }`}
+                          >
+                            {(ASSESSMENT_TYPE_META[q.assessment_type] || ASSESSMENT_TYPE_META.TX).shortLabel}
+                          </span>
+                          <span className="text-ink-muted tabular-nums">
+                            Khối {q.grade_level} · HK {q.semester === 2 ? 'II' : 'I'} · {q.question_count} câu · {q.time_limit_min}p
+                          </span>
+                        </div>
                       </div>
                       <div
-                        className="flex items-center gap-1.5 shrink-0"
+                        className="flex items-center gap-1 shrink-0"
                         onClick={(e) => e.stopPropagation()}
                       >
+                        <button
+                          type="button"
+                          title="Ma trận & In Đề A4"
+                          onClick={() => setPrintQuizId(q.quiz_id)}
+                          className="p-1.5 rounded-lg border border-borderline bg-surface hover:bg-subtle text-primary"
+                        >
+                          <Printer size={13} strokeWidth={1.75} />
+                        </button>
                         <button
                           type="button"
                           title="Nhân bản đề kiểm tra này"
@@ -492,6 +624,10 @@ export default function MasterDetailPage() {
                               time_limit_min: q.time_limit_min,
                               pass_score: q.pass_score,
                               is_active: q.is_active,
+                              grade_level: q.grade_level || 10,
+                              semester: q.semester || 1,
+                              assessment_type: q.assessment_type || 'TX',
+                              exam_format: q.exam_format || 'STANDARD_2025',
                             });
                           }}
                           className="p-1.5 rounded-lg border border-borderline bg-surface hover:bg-subtle text-primary"
@@ -574,13 +710,13 @@ export default function MasterDetailPage() {
               </button>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1 bg-subtle border border-borderline rounded-lg">
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 p-1 bg-subtle border border-borderline rounded-[10px]">
               {Object.values(QUESTION_TYPES).map((qt) => (
                 <button
                   type="button"
                   key={qt.code}
                   onClick={() => handleChangeQuestionType(qt.code)}
-                  className={`py-1.5 px-2 rounded-lg text-[12px] font-semibold transition duration-150 ${
+                  className={`py-1.5 px-2 rounded-lg text-[11.5px] font-semibold transition duration-150 ${
                     qForm.question_type === qt.code
                       ? 'bg-primary-solid text-white'
                       : 'text-ink-secondary hover:text-ink'
@@ -637,6 +773,62 @@ export default function MasterDetailPage() {
                   onChange={(e) => setQForm({ ...qForm, option_d: e.target.value })}
                   className={inputCls}
                 />
+              </div>
+            )}
+
+            {qForm.question_type === 'TRUE_FALSE_GROUP' && (
+              <div className="space-y-2.5 p-3 rounded-[10px] bg-subtle/60 border border-borderline">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-[12px] font-bold text-primary">
+                    Nhập đủ 4 mệnh đề a, b, c, d (Phần II · Chấm lũy tiến 0,1 / 0,25 / 0,5 / 1,0)
+                  </p>
+                </div>
+                {(qForm.sub_items || EMPTY_SUB_ITEMS()).map((it, idx) => (
+                  <div
+                    key={it.key}
+                    className="p-2.5 rounded-lg bg-surface border border-borderline space-y-2"
+                  >
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                      <span className="w-6 h-6 rounded bg-subtle border border-borderline font-mono font-bold text-[12px] text-primary flex items-center justify-center shrink-0 uppercase">
+                        {it.key}
+                      </span>
+                      <input
+                        required
+                        placeholder={`Nội dung mệnh đề ${it.key}) (hỗ trợ KaTeX $...$)...`}
+                        value={it.text}
+                        onChange={(e) => handleUpdateSubItem(idx, { text: e.target.value })}
+                        className={`flex-1 ${inputCls}`}
+                      />
+                      <div className="inline-flex rounded-lg border border-borderline p-0.5 bg-subtle shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleUpdateSubItem(idx, { is_true: true })}
+                          className={`px-2.5 py-1 rounded text-[11.5px] font-semibold ${
+                            it.is_true ? 'bg-primary-solid text-white' : 'text-ink-secondary'
+                          }`}
+                        >
+                          Đúng
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleUpdateSubItem(idx, { is_true: false })}
+                          className={`px-2.5 py-1 rounded text-[11.5px] font-semibold ${
+                            !it.is_true ? 'bg-accent-solid text-white' : 'text-ink-secondary'
+                          }`}
+                        >
+                          Sai
+                        </button>
+                      </div>
+                    </div>
+                    <input
+                      required
+                      placeholder={`Giải thích ngắn cho mệnh đề ${it.key})...`}
+                      value={it.explanation}
+                      onChange={(e) => handleUpdateSubItem(idx, { explanation: e.target.value })}
+                      className={`w-full ${inputCls}`}
+                    />
+                  </div>
+                ))}
               </div>
             )}
 
@@ -783,6 +975,16 @@ export default function MasterDetailPage() {
                   <span className="font-semibold">Câu hỏi: </span>
                   <MathMarkdown content={qForm.content || '*Chưa nhập câu hỏi*'} inline />
                 </div>
+                {qForm.question_type === 'TRUE_FALSE_GROUP' && (
+                  <div className="space-y-1 pl-2 border-l-2 border-primary/40">
+                    {(qForm.sub_items || []).map((it) => (
+                      <div key={it.key} className="text-[12.5px]">
+                        <b>{it.key}) [{it.is_true ? 'Đúng' : 'Sai'}]: </b>
+                        <MathMarkdown content={it.text || '*Chưa nhập*'} inline />
+                      </div>
+                    ))}
+                  </div>
+                )}
                 {qForm.explanation && (
                   <div>
                     <span className="font-semibold text-accent">Lời giải: </span>
@@ -876,6 +1078,9 @@ export default function MasterDetailPage() {
                       <div className="space-y-1">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className="font-bold text-primary">Câu {i + 1}</span>
+                          <span className="text-[10.5px] font-semibold px-2 py-0.5 rounded-full bg-primary-soft text-primary border border-blue-200 dark:border-blue-800">
+                            {(EXAM_PART_META[q.exam_part]?.shortTitle || 'Phần I').split(' · ')[0]}
+                          </span>
                           <span className="text-[11px] px-2 py-0.5 rounded-full bg-subtle border border-borderline text-ink-secondary font-medium">
                             {QUESTION_TYPES[qtype]?.shortLabel || qtype}
                           </span>
@@ -920,6 +1125,8 @@ export default function MasterDetailPage() {
                               difficulty: q.difficulty,
                               weight: q.weight,
                               explanation: q.explanation,
+                              sub_items:
+                                q.sub_items?.length === 4 ? q.sub_items : EMPTY_SUB_ITEMS(),
                             });
                           }}
                           className="p-1.5 rounded-lg border border-borderline text-primary hover:bg-subtle"
@@ -941,6 +1148,17 @@ export default function MasterDetailPage() {
                         A: {q.option_a} | B: {q.option_b} | C: {q.option_c} | D: {q.option_d} —{' '}
                         <b className="text-success">Đúng: {q.correct_option}</b>
                       </p>
+                    ) : qtype === 'TRUE_FALSE_GROUP' && q.sub_items?.length > 0 ? (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[12px] text-ink-secondary pt-0.5">
+                        {q.sub_items.map((it) => (
+                          <div key={it.key} className="px-2 py-1 rounded bg-subtle/60 border border-bordersubtle">
+                            <b className={it.is_true ? 'text-success' : 'text-danger'}>
+                              {it.key}) {it.is_true ? 'Đúng' : 'Sai'}:
+                            </b>{' '}
+                            <MathMarkdown content={it.text} inline />
+                          </div>
+                        ))}
+                      </div>
                     ) : (
                       <p className="text-[12px] text-ink-secondary">
                         Đáp án chuẩn:{' '}
@@ -1070,6 +1288,11 @@ export default function MasterDetailPage() {
           </div>
         </form>
       </Modal>
+      <ExamPrintModal
+        open={printQuizId !== null}
+        quizId={printQuizId}
+        onClose={() => setPrintQuizId(null)}
+      />
     </AppShell>
   );
 }

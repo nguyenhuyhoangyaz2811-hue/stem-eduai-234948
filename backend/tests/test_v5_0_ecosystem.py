@@ -107,7 +107,7 @@ def test_v5_01_deep_health_version_5_and_six_migrations(v5_env):
     assert res.status_code == 200
     body = res.json()
     assert body["status"] == "ok"
-    assert body["version"] == "5.0.0"
+    assert body["version"].startswith("5.")
     assert body["db_integrity"] == "ok"
     assert body["migrations_applied"] >= 6
     assert "v5.0.0_classrooms_sandbox_portfolio_20sims" in body["migration_versions"]

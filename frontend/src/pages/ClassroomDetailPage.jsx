@@ -17,17 +17,19 @@ import {
   Plus,
   Send,
   ShieldCheck,
+  Table2,
   Users,
 } from 'lucide-react';
 import AppShell from '../components/Layout/AppShell';
 import MathMarkdown from '../components/UI/MathMarkdown';
 import { CardSkeleton } from '../components/UI/Skeleton';
 import { useToast } from '../components/UI/Toast';
-import { formatDateTimeVN } from '../constants/stemConstants';
+import { TT22_RANK_META, formatDateTimeVN } from '../constants/stemConstants';
 import api from '../services/api';
 
 const TABS = [
   { id: 'assignments', label: 'Nhiệm vụ & Hạn nộp', Icon: ClipboardList },
+  { id: 'gradebook', label: 'Sổ điểm TT22', Icon: Table2 },
   { id: 'discussions', label: 'Hỏi–Đáp KaTeX', Icon: MessageSquare },
   { id: 'members', label: 'Thành viên lớp', Icon: Users },
 ];
@@ -77,6 +79,20 @@ export default function ClassroomDetailPage() {
   const [replyPreviewId, setReplyPreviewId] = useState(null);
   const [sendingReplyId, setSendingReplyId] = useState(null);
 
+  // Sổ điểm Thông tư 22/2021/TT-BGDĐT
+  const [gradebookSem, setGradebookSem] = useState(1);
+  const [gradebook, setGradebook] = useState(null);
+  const [loadingGradebook, setLoadingGradebook] = useState(false);
+  const [showGradeForm, setShowGradeForm] = useState(false);
+  const [savingGrade, setSavingGrade] = useState(false);
+  const [gradeForm, setGradeForm] = useState({
+    user_id: '',
+    assessment_type: 'TX',
+    score: '8.0',
+    title: '',
+    note: '',
+  });
+
   const loadDetail = useCallback(async () => {
     setLoading(true);
     setError('');
@@ -103,6 +119,72 @@ export default function ClassroomDetailPage() {
   useEffect(() => {
     loadDetail();
   }, [loadDetail]);
+
+  const loadGradebook = useCallback(async () => {
+    setLoadingGradebook(true);
+    try {
+      const res = await api.get(`/classrooms/${classId}/gradebook`, {
+        params: { semester: gradebookSem },
+      });
+      setGradebook(res.data);
+      setGradeForm((prev) => ({
+        ...prev,
+        user_id: prev.user_id || String(res.data?.rows?.[0]?.user_id || ''),
+      }));
+    } catch (err) {
+      showToast(err.response?.data?.detail || 'Không tải được Sổ điểm Thông tư 22.', 'error');
+    } finally {
+      setLoadingGradebook(false);
+    }
+  }, [classId, gradebookSem, showToast]);
+
+  useEffect(() => {
+    if (activeTab === 'gradebook' && detail) {
+      loadGradebook();
+    }
+  }, [activeTab, detail, loadGradebook]);
+
+  const handleAddManualGrade = async (e) => {
+    e.preventDefault();
+    if (!gradeForm.user_id || !gradeForm.title.trim()) return;
+    setSavingGrade(true);
+    try {
+      await api.post(`/classrooms/${classId}/gradebook/manual`, {
+        user_id: Number(gradeForm.user_id),
+        semester: Number(gradebookSem),
+        assessment_type: gradeForm.assessment_type,
+        score: Number(gradeForm.score),
+        title: gradeForm.title.trim(),
+        note: gradeForm.note.trim() || null,
+      });
+      showToast('Đã ghi nhận cột điểm vào Sổ điểm Thông tư 22.', 'success');
+      setGradeForm((prev) => ({ ...prev, title: '', note: '', score: '8.0' }));
+      setShowGradeForm(false);
+      await loadGradebook();
+    } catch (err) {
+      showToast(err.response?.data?.detail || 'Không thể lưu cột điểm.', 'error');
+    } finally {
+      setSavingGrade(false);
+    }
+  };
+
+  const handleExportGradebookCsv = async () => {
+    try {
+      const res = await api.get(`/classrooms/${classId}/gradebook/export-csv`, {
+        params: { semester: gradebookSem },
+        responseType: 'blob',
+      });
+      const url = URL.createObjectURL(res.data);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `so_diem_tt22_${cls?.join_code || classId}_hk${gradebookSem}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Đã xuất Sổ điểm Thông tư 22 (CSV UTF-8 BOM).', 'success');
+    } catch (err) {
+      showToast(err.response?.data?.detail || 'Không thể xuất Sổ điểm CSV.', 'error');
+    }
+  };
 
   const cls = detail?.classroom;
   const isTeacher = Boolean(detail?.is_teacher_view);
@@ -612,6 +694,254 @@ export default function ClassroomDetailPage() {
                     );
                   })}
                 </div>
+              )}
+            </div>
+          )}
+
+          {/* TAB 1B: SỔ ĐIỂM CHUẨN THÔNG TƯ 22/2021/TT-BGDĐT */}
+          {activeTab === 'gradebook' && (
+            <div className="space-y-4">
+              <div className="card-paper p-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <div className="inline-flex p-0.5 rounded-[10px] bg-subtle border border-borderline">
+                    {[1, 2].map((sem) => (
+                      <button
+                        key={sem}
+                        type="button"
+                        onClick={() => setGradebookSem(sem)}
+                        className={`px-3 py-1.5 rounded-lg text-[12px] font-semibold transition duration-150 ${
+                          gradebookSem === sem
+                            ? 'bg-surface text-primary shadow-sm'
+                            : 'text-ink-secondary hover:text-ink'
+                        }`}
+                      >
+                        Học kỳ {sem === 1 ? 'I' : 'II'}
+                      </button>
+                    ))}
+                  </div>
+                  <span className="text-[12px] text-ink-muted">
+                    Công thức TT22: ĐTBmhk = (ΣTX×1 + ΣGK×2 + ΣCK×3) / Tổng hệ số
+                  </span>
+                </div>
+
+                {isTeacher && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowGradeForm((v) => !v)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] bg-primary-solid hover:bg-primary-solidhover text-white text-[12px] font-semibold"
+                    >
+                      <Plus size={14} strokeWidth={2} />
+                      <span>{showGradeForm ? 'Đóng nhập điểm' : 'Nhập điểm TX / GK / CK'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleExportGradebookCsv}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] border border-borderline bg-surface hover:bg-subtle text-[12px] font-semibold text-primary"
+                    >
+                      <Download size={14} strokeWidth={1.75} />
+                      <span>Xuất Sổ điểm TT22 (CSV)</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* Biểu mẫu nhập nhanh điểm ĐĐGtx / GK / CK cho Giáo viên */}
+              {isTeacher && showGradeForm && (
+                <form onSubmit={handleAddManualGrade} className="card-paper p-4 space-y-3">
+                  <h3 className="font-heading text-[14.5px] font-bold text-primary">
+                    Nhập cột điểm sản phẩm / thực hành STEM (Học kỳ {gradebookSem === 1 ? 'I' : 'II'})
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                    <div className="sm:col-span-4 space-y-1">
+                      <label className="block text-[11.5px] font-semibold text-ink-secondary">Học sinh *</label>
+                      <select
+                        required
+                        value={gradeForm.user_id}
+                        onChange={(e) => setGradeForm((p) => ({ ...p, user_id: e.target.value }))}
+                        className="w-full px-2.5 py-2 rounded-[10px] border border-borderline text-[12.5px]"
+                      >
+                        {(detail.members || []).map((m) => (
+                          <option key={m.user_id} value={m.user_id}>
+                            {m.full_name} (@{m.username})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="sm:col-span-3 space-y-1">
+                      <label className="block text-[11.5px] font-semibold text-ink-secondary">Loại cột điểm *</label>
+                      <select
+                        value={gradeForm.assessment_type}
+                        onChange={(e) => setGradeForm((p) => ({ ...p, assessment_type: e.target.value }))}
+                        className="w-full px-2.5 py-2 rounded-[10px] border border-borderline text-[12.5px]"
+                      >
+                        <option value="TX">Thường xuyên (×1)</option>
+                        <option value="GK">Giữa kỳ (×2)</option>
+                        <option value="CK">Cuối kỳ (×3)</option>
+                      </select>
+                    </div>
+                    <div className="sm:col-span-2 space-y-1">
+                      <label className="block text-[11.5px] font-semibold text-ink-secondary">Điểm (0–10) *</label>
+                      <input
+                        type="number"
+                        required
+                        min={0}
+                        max={10}
+                        step="0.1"
+                        value={gradeForm.score}
+                        onChange={(e) => setGradeForm((p) => ({ ...p, score: e.target.value }))}
+                        className="w-full px-2.5 py-2 rounded-[10px] border border-borderline text-[12.5px] tabular-nums"
+                      />
+                    </div>
+                    <div className="sm:col-span-3 space-y-1">
+                      <label className="block text-[11.5px] font-semibold text-ink-secondary">Tên cột điểm *</label>
+                      <input
+                        type="text"
+                        required
+                        minLength={2}
+                        placeholder="VD: Sản phẩm mạch cảm biến"
+                        value={gradeForm.title}
+                        onChange={(e) => setGradeForm((p) => ({ ...p, title: e.target.value }))}
+                        className="w-full px-2.5 py-2 rounded-[10px] border border-borderline text-[12.5px]"
+                      />
+                    </div>
+                    <div className="sm:col-span-9">
+                      <input
+                        type="text"
+                        placeholder="Nhận xét ngắn cho học sinh (tùy chọn)..."
+                        value={gradeForm.note}
+                        onChange={(e) => setGradeForm((p) => ({ ...p, note: e.target.value }))}
+                        className="w-full px-2.5 py-2 rounded-[10px] border border-borderline text-[12.5px]"
+                      />
+                    </div>
+                    <div className="sm:col-span-3 flex justify-end">
+                      <button
+                        type="submit"
+                        disabled={savingGrade}
+                        className="w-full px-3.5 py-2 rounded-[10px] bg-accent-solid hover:bg-accent-solidhover disabled:opacity-50 text-white text-[12.5px] font-semibold"
+                      >
+                        {savingGrade ? 'Đang lưu...' : 'Lưu cột điểm'}
+                      </button>
+                    </div>
+                  </div>
+                </form>
+              )}
+
+              {/* Dải thống kê xếp loại TT22 của lớp */}
+              {gradebook?.summary && (
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 tabular-nums">
+                  <div className="card-paper p-3">
+                    <p className="text-[11px] text-ink-muted">ĐTB chung lớp</p>
+                    <p className="font-mono text-[18px] font-bold text-primary">
+                      {gradebook.summary.class_avg_dtb ?? '—'}
+                    </p>
+                  </div>
+                  {(['TOT', 'KHA', 'DAT', 'CHUA_DAT']).map((rk) => {
+                    const meta = TT22_RANK_META[rk];
+                    return (
+                      <div key={rk} className="card-paper p-3">
+                        <p className="text-[11px] text-ink-muted">
+                          {meta.label} ({meta.range})
+                        </p>
+                        <p
+                          className="font-mono text-[18px] font-bold"
+                          style={{ color: meta.colorVar }}
+                        >
+                          {gradebook.summary.rank_counts?.[rk] ?? 0} HS
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Bảng Sổ điểm Thông tư 22 (cuộn ngang mượt trên 360px, cố định cột Họ tên) */}
+              {loadingGradebook ? (
+                <CardSkeleton lines={5} />
+              ) : !gradebook?.rows?.length ? (
+                <div className="card-paper p-8 text-center text-[13px] text-ink-secondary">
+                  Chưa có dữ liệu điểm trong Học kỳ {gradebookSem === 1 ? 'I' : 'II'}.
+                </div>
+              ) : (
+                <section className="card-paper overflow-hidden">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-[13px] text-left tabular-nums">
+                      <thead className="bg-subtle border-b border-borderline text-[11px] uppercase text-ink-secondary">
+                        <tr>
+                          <th className="px-3 py-3 w-12 text-center">STT</th>
+                          <th className="px-3 py-3 sticky left-0 bg-subtle z-10 min-w-[160px]">
+                            Họ và tên
+                          </th>
+                          <th className="px-3 py-3 min-w-[140px]">ĐĐGtx (×1)</th>
+                          <th className="px-3 py-3 text-center min-w-[90px]">ĐĐGgk (×2)</th>
+                          <th className="px-3 py-3 text-center min-w-[90px]">ĐĐGck (×3)</th>
+                          <th className="px-3 py-3 text-center min-w-[95px]">ĐTBmhk</th>
+                          <th className="px-3 py-3 text-center min-w-[110px]">Xếp loại TT22</th>
+                          <th className="px-3 py-3 min-w-[220px]">Nhận xét ngắn</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-borderline">
+                        {gradebook.rows.map((row) => {
+                          const rMeta = TT22_RANK_META[row.rank_code] || TT22_RANK_META.CHUA_CO;
+                          return (
+                            <tr key={row.user_id} className="hover:bg-subtle/50">
+                              <td className="px-3 py-2.5 text-center text-ink-muted">{row.stt}</td>
+                              <td className="px-3 py-2.5 sticky left-0 bg-surface z-10 font-sans">
+                                <p className="font-semibold text-ink">{row.full_name}</p>
+                                <p className="text-[11px] font-mono text-ink-muted">@{row.username}</p>
+                              </td>
+                              <td className="px-3 py-2.5">
+                                {row.tx_scores.length > 0 ? (
+                                  <div className="flex flex-wrap gap-1">
+                                    {row.tx_scores.map((s, idx) => (
+                                      <span
+                                        key={idx}
+                                        className="px-1.5 py-0.5 rounded bg-subtle border border-borderline font-mono text-[12px] text-ink"
+                                      >
+                                        {s}
+                                      </span>
+                                    ))}
+                                  </div>
+                                ) : (
+                                  <span className="text-ink-muted">—</span>
+                                )}
+                              </td>
+                              <td className="px-3 py-2.5 text-center font-mono font-semibold text-primary">
+                                {row.gk_scores.length > 0 ? row.gk_scores.join(' ; ') : '—'}
+                              </td>
+                              <td className="px-3 py-2.5 text-center font-mono font-semibold text-accent">
+                                {row.ck_scores.length > 0 ? row.ck_scores.join(' ; ') : '—'}
+                              </td>
+                              <td className="px-3 py-2.5 text-center">
+                                <span className="font-mono text-[14.5px] font-extrabold text-ink">
+                                  {row.dtb_mhk !== null ? row.dtb_mhk.toFixed(1) : '—'}
+                                </span>
+                                {row.is_provisional && row.dtb_mhk !== null && (
+                                  <span
+                                    title={row.provisional_note}
+                                    className="block text-[10px] font-sans font-semibold text-ai"
+                                  >
+                                    Tạm tính
+                                  </span>
+                                )}
+                              </td>
+                              <td className="px-3 py-2.5 text-center font-sans">
+                                <span
+                                  className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${rMeta.badgeClass}`}
+                                >
+                                  {row.rank_label}
+                                </span>
+                              </td>
+                              <td className="px-3 py-2.5 font-sans text-[12px] text-ink-secondary">
+                                {row.comment}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </section>
               )}
             </div>
           )}

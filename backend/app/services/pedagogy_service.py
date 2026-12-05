@@ -31,10 +31,10 @@ from app.schemas.pedagogy import (
 )
 
 BLOOM_LEVELS = (
-    ("REMEMBER", "Nhận biết"),
-    ("UNDERSTAND", "Thông hiểu"),
+    ("REMEMBER", "Biết"),
+    ("UNDERSTAND", "Hiểu"),
     ("APPLY", "Vận dụng"),
-    ("ANALYZE", "Phân tích"),
+    ("ANALYZE", "Vận dụng cao"),
 )
 
 ERROR_CATEGORIES = (
@@ -487,6 +487,7 @@ class PedagogyService:
                 }
             )
 
+        student_grade = int(current_user.get("grade_level") or 10)
         unfinished_lesson = BaseRepository.fetch_one(
             """
             SELECT l.lesson_id, l.title, s.code AS subject_code
@@ -496,10 +497,12 @@ class PedagogyService:
             LEFT JOIN lesson_progress lp ON lp.lesson_id = l.lesson_id AND lp.user_id = ?
             WHERE l.status = 'PUBLISHED' AND COALESCE(lp.is_completed, 0) = 0
             ORDER BY CASE WHEN lp.last_accessed_at IS NOT NULL THEN 0 ELSE 1 END,
+                     CASE WHEN t.grade_level = ? THEN 0 ELSE 1 END,
+                     COALESCE(l.semester, 1) ASC,
                      lp.last_accessed_at DESC, l.lesson_id ASC
             LIMIT 1
             """,
-            (uid,),
+            (uid, student_grade),
         )
         if unfinished_lesson:
             today_plan.append(
@@ -650,9 +653,9 @@ class PedagogyService:
                         quiz_id, content, option_a, option_b, option_c, option_d,
                         correct_option, difficulty, weight, explanation,
                         question_type, expected_answer, tolerance, unit, hint,
-                        bloom_level, socratic_hints_json
+                        bloom_level, socratic_hints_json, exam_part, sub_items_json
                     )
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         new_quiz_id,
@@ -672,6 +675,8 @@ class PedagogyService:
                         q.get("hint"),
                         final_bloom,
                         q.get("socratic_hints_json"),
+                        q.get("exam_part") or 1,
+                        q.get("sub_items_json"),
                     ),
                 )
 

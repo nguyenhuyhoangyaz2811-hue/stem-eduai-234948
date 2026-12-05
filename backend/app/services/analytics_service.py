@@ -35,6 +35,7 @@ EXTENDED_V2_TABLES = [
     "assignment_submissions",
     "class_discussions",
     "class_discussion_replies",
+    "classroom_manual_grades",
 ]
 _ALLOWED_TABLES_WHITELIST = frozenset(ALL_TABLES_3NF + EXTENDED_V2_TABLES)
 
@@ -248,6 +249,23 @@ class AnalyticsService:
             tuple(sub_params),
         )
 
+        # 3B. Phân bố xếp loại học lực chuẩn 4 mức Thông tư 22/2021/TT-BGDĐT (Tốt – Khá – Đạt – Chưa đạt)
+        from app.services.tt22_grading_service import classify_tt22_rank
+
+        tt22_counts = {"TOT": 0, "KHA": 0, "DAT": 0, "CHUA_DAT": 0}
+        for sr in student_reports:
+            if int(sr.get("quiz_count") or 0) <= 0:
+                continue
+            rk = classify_tt22_rank(round(float(sr["avg_score"]), 1))["rank_code"]
+            if rk in tt22_counts:
+                tt22_counts[rk] += 1
+        tt22_rank_distribution = [
+            {"rank": "TOT", "label": "Tốt (≥ 8.0)", "value": tt22_counts["TOT"], "color": "#059669"},
+            {"rank": "KHA", "label": "Khá (6.5–7.9)", "value": tt22_counts["KHA"], "color": "#1D4ED8"},
+            {"rank": "DAT", "label": "Đạt (5.0–6.4)", "value": tt22_counts["DAT"], "color": "#D97706"},
+            {"rank": "CHUA_DAT", "label": "Chưa đạt (< 5.0)", "value": tt22_counts["CHUA_DAT"], "color": "#DC2626"},
+        ]
+
         return {
             "kpis": {
                 "total_students": total_students,
@@ -259,6 +277,7 @@ class AnalyticsService:
             },
             "by_subject": by_subject,
             "competency_distribution": competency_distribution,
+            "tt22_rank_distribution": tt22_rank_distribution,
             "student_reports": student_reports,
             "recent_submissions": recent_submissions,
         }

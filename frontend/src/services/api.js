@@ -31,4 +31,10 @@ api.interceptors.response.use(
   }
 );
 
+/** Học sinh tự cập nhật Khối lớp (6–12), Bộ SGK, họ tên — user_id luôn lấy từ JWT phía máy chủ */
+export async function updateMyProfile(payload) {
+  const { data } = await api.patch('/auth/me/profile', payload);
+  return data;
+}
+
 export default api;
