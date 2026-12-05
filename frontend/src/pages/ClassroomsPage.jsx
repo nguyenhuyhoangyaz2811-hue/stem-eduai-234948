@@ -129,9 +129,9 @@ export default function ClassroomsPage() {
           <button
             type="button"
             onClick={() => setShowCreate((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[10px] bg-primary-solid hover:bg-primary-solidhover text-white text-[12.5px] font-semibold transition duration-150"
+            className="btn-tactile-primary px-4 py-2 text-[12.5px]"
           >
-            <Plus size={15} strokeWidth={2} />
+            <Plus size={15} strokeWidth={2.2} />
             <span>{showCreate ? 'Đóng biểu mẫu' : 'Tạo lớp học mới'}</span>
           </button>
         ) : null
@@ -164,7 +164,7 @@ export default function ClassroomsPage() {
               <button
                 type="submit"
                 disabled={joining || !joinCode.trim()}
-                className="px-4 py-2 rounded-[10px] bg-primary-solid hover:bg-primary-solidhover disabled:opacity-50 text-white text-[13px] font-semibold transition duration-150 shrink-0"
+                className="btn-tactile-primary px-5 py-2 text-[13px] shrink-0"
               >
                 {joining ? 'Đang xử lý...' : 'Tham gia'}
               </button>
@@ -312,7 +312,8 @@ export default function ClassroomsPage() {
             {classrooms.map((cls) => (
               <article
                 key={cls.class_id}
-                className="card-paper overflow-hidden flex flex-col justify-between hover:border-primary/60 transition duration-150"
+                style={{ '--card-accent': cls.discipline_color || '#2563EB' }}
+                className="card-tactile card-interactive overflow-hidden flex flex-col justify-between"
               >
                 <div>
                   {/* Dải đầu thẻ Blueprint kỹ thuật thanh lịch */}

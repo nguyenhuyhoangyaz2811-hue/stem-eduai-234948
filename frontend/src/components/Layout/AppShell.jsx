@@ -6,16 +6,20 @@ import {
   BookMarked,
   BookOpen,
   Brain,
+  BrainCircuit,
   Calculator,
   ChevronDown,
   ClipboardCheck,
+  Code2,
   Compass,
   FileSpreadsheet,
+  FileText,
   Flame,
   FlaskConical,
   FunctionSquare,
   GraduationCap,
   Keyboard,
+  Languages,
   LogOut,
   Map as MapIcon,
   Menu,
@@ -30,11 +34,21 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
 import CommandSearchModal from '../UI/CommandSearchModal';
+import ConfettiBurst from '../UI/ConfettiBurst';
 import GradeProfileModal from '../UI/GradeProfileModal';
 import ShortcutHelpModal from '../UI/ShortcutHelpModal';
 import StemToolkitModal from '../UI/StemToolkitModal';
 import ThemeToggle from '../UI/ThemeToggle';
 import { getEducationLevel, getTextbookName } from '../../constants/stemConstants';
+
+const NAV_ICON_TONES = {
+  stem: 'bg-blue-50 text-blue-600 border-blue-200/80 dark:bg-blue-500/15 dark:text-blue-300 dark:border-blue-500/30',
+  code: 'bg-emerald-50 text-emerald-600 border-emerald-200/80 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30',
+  english: 'bg-orange-50 text-orange-600 border-orange-200/80 dark:bg-orange-500/15 dark:text-orange-300 dark:border-orange-500/30',
+  ai: 'bg-amber-50 text-amber-600 border-amber-200/80 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30',
+  profile: 'bg-rose-50 text-rose-600 border-rose-200/80 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-500/30',
+  manage: 'bg-sky-50 text-sky-700 border-sky-200/80 dark:bg-sky-500/15 dark:text-sky-300 dark:border-sky-500/30',
+};
 
 const NAV_GROUPS = [
   {
@@ -45,6 +59,7 @@ const NAV_GROUPS = [
         path: '/student/home',
         label: 'Góc học tập',
         roles: ['STUDENT'],
+        tone: 'stem',
         Icon: Compass,
       },
       {
@@ -52,12 +67,14 @@ const NAV_GROUPS = [
         label: 'Lớp học STEM',
         roles: ['STUDENT', 'TEACHER', 'ADMIN'],
         matchPrefix: ['/classrooms'],
+        tone: 'stem',
         Icon: Users,
       },
       {
         path: '/student/path',
         label: 'Cây Lộ trình Kỹ năng',
         roles: ['STUDENT', 'TEACHER'],
+        tone: 'stem',
         Icon: MapIcon,
       },
       {
@@ -66,7 +83,24 @@ const NAV_GROUPS = [
         roles: ['STUDENT', 'TEACHER', 'ADMIN'],
         matchPrefix: ['/curriculum', '/lessons/'],
         excludeSubstring: '/simulation',
+        tone: 'stem',
         Icon: BookOpen,
+      },
+      {
+        path: '/coding',
+        label: 'Học Lập trình',
+        roles: ['STUDENT', 'TEACHER', 'ADMIN'],
+        matchPrefix: ['/coding'],
+        tone: 'code',
+        Icon: Code2,
+      },
+      {
+        path: '/english',
+        label: 'Tiếng Anh & Chứng chỉ',
+        roles: ['STUDENT', 'TEACHER', 'ADMIN'],
+        matchPrefix: ['/english'],
+        tone: 'english',
+        Icon: Languages,
       },
     ],
   },
@@ -80,25 +114,37 @@ const NAV_GROUPS = [
         roles: ['STUDENT', 'TEACHER', 'ADMIN'],
         matchPrefix: ['/simulations'],
         matchSubstring: '/simulation',
+        tone: 'stem',
         Icon: FlaskConical,
       },
       {
         path: '/sandbox',
         label: 'Xưởng Đồ thị & Thuật toán',
         roles: ['STUDENT', 'TEACHER', 'ADMIN'],
+        tone: 'code',
         Icon: FunctionSquare,
       },
       {
         path: '/student/review',
         label: 'Ôn công thức SM-2',
         roles: ['STUDENT', 'TEACHER'],
+        tone: 'ai',
         Icon: Brain,
+      },
+      {
+        path: '/documents',
+        label: 'Tài liệu AI (PDF/Word)',
+        roles: ['STUDENT', 'TEACHER', 'ADMIN'],
+        matchPrefix: ['/documents'],
+        tone: 'ai',
+        Icon: FileText,
       },
       {
         path: '/quizzes',
         label: 'Kiểm tra & Đánh giá AI',
         roles: ['STUDENT', 'TEACHER'],
         matchPrefix: ['/quizzes'],
+        tone: 'english',
         Icon: ClipboardCheck,
       },
     ],
@@ -111,18 +157,21 @@ const NAV_GROUPS = [
         path: '/student/portfolio',
         label: 'Học bạ STEM & Chứng nhận',
         roles: ['STUDENT', 'TEACHER'],
+        tone: 'profile',
         Icon: Award,
       },
       {
         path: '/student/arena',
         label: 'Thử thách 5 phút & XP',
         roles: ['STUDENT', 'TEACHER'],
+        tone: 'english',
         Icon: Flame,
       },
       {
         path: '/student/mistakes',
         label: 'Sổ tay câu sai',
         roles: ['STUDENT'],
+        tone: 'profile',
         Icon: BookMarked,
       },
     ],
@@ -135,18 +184,29 @@ const NAV_GROUPS = [
         path: '/teacher/quizzes-master-detail',
         label: 'Soạn Đề & Ma trận Bloom',
         roles: ['TEACHER', 'ADMIN'],
+        tone: 'manage',
         Icon: FileSpreadsheet,
       },
       {
         path: '/teacher/dashboard',
         label: 'Dashboard Sư phạm lớp',
         roles: ['TEACHER', 'ADMIN'],
+        tone: 'manage',
         Icon: BarChart3,
+      },
+      {
+        path: '/ai-lab',
+        label: 'Phòng Lab AI & ML',
+        roles: ['TEACHER', 'ADMIN'],
+        matchPrefix: ['/ai-lab'],
+        tone: 'ai',
+        Icon: BrainCircuit,
       },
       {
         path: '/admin/system',
         label: 'Quản trị Hệ thống',
         roles: ['ADMIN'],
+        tone: 'manage',
         Icon: ShieldCheck,
       },
     ],
@@ -180,6 +240,7 @@ export default function AppShell({
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [xpBadge, setXpBadge] = useState(null);
+  const [streakDays, setStreakDays] = useState(null);
   const menuRef = useRef(null);
 
   const effectiveCollapsed = forceCollapsed || collapsed;
@@ -191,15 +252,20 @@ export default function AppShell({
 
   useEffect(() => {
     if (!user || user.role !== 'STUDENT') return;
-    api
-      .get('/student/gamification')
-      .then((res) =>
+    Promise.all([
+      api.get('/student/gamification').catch(() => null),
+      api.get('/student/overview').catch(() => null),
+    ]).then(([gmRes, ovRes]) => {
+      if (gmRes?.data) {
         setXpBadge({
-          xp: res.data?.total_xp ?? 0,
-          levelTitle: res.data?.level?.level_title || 'Tập sự STEM',
-        })
-      )
-      .catch(() => {});
+          xp: gmRes.data?.total_xp ?? 0,
+          levelTitle: gmRes.data?.level?.level_title || 'Tập sự STEM',
+        });
+      }
+      if (ovRes?.data) {
+        setStreakDays(Number(ovRes.data?.streak_days ?? 0));
+      }
+    });
   }, [user]);
 
   const toggleCollapsed = useCallback(() => {
@@ -268,25 +334,25 @@ export default function AppShell({
       {!presenterMode && (
       <aside
         aria-label="Điều hướng chính"
-        className={`no-print fixed inset-y-0 left-0 z-40 bg-sidebar text-ink border-r border-borderline flex flex-col p-3 transition-all duration-150 ease-out shrink-0 ${
+        className={`no-print fixed inset-y-0 left-0 z-40 bg-sidebar text-ink border-r-2 border-borderline flex flex-col p-3 transition-all duration-150 ease-out shrink-0 ${
           mobileOpen ? 'translate-x-0 w-64' : '-translate-x-full w-64'
-        } md:static md:translate-x-0 ${effectiveCollapsed ? 'md:w-[72px]' : 'md:w-[244px]'}`}
+        } md:static md:translate-x-0 ${effectiveCollapsed ? 'md:w-[76px]' : 'md:w-[254px]'}`}
       >
         <div
-          className={`flex items-center pb-3.5 mb-3 border-b border-bordersubtle ${
+          className={`flex items-center pb-3.5 mb-3 border-b-2 border-bordersubtle ${
             effectiveCollapsed ? 'md:justify-center' : 'justify-between px-1'
           }`}
         >
-          <Link to="/" className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-[10px] bg-primary-solid flex items-center justify-center font-heading font-extrabold text-[13.5px] text-white shrink-0">
+          <Link to="/" className="flex items-center gap-2.5 min-w-0 group">
+            <div className="w-9 h-9 rounded-[12px] bg-primary-solid border-2 border-primary-lip shadow-[0_3px_0_0_var(--color-primary-lip)] flex items-center justify-center font-heading font-extrabold text-[14px] text-white shrink-0 transition-transform duration-150 group-active:translate-y-[1px]">
               SE
             </div>
             <div className={effectiveCollapsed ? 'md:hidden min-w-0' : 'min-w-0'}>
-              <span className="font-heading text-[15.5px] font-extrabold tracking-tight block truncate text-ink">
+              <span className="font-heading text-[16.5px] font-extrabold tracking-tight block truncate text-ink">
                 STEM-EduAI
               </span>
-              <span className="text-[11px] text-ink-muted block truncate">
-                8 Môn · 20 Phòng Lab
+              <span className="text-[11px] font-medium text-ink-muted block truncate">
+                STEM · Lập trình · Tiếng Anh
               </span>
             </div>
           </Link>
@@ -294,44 +360,47 @@ export default function AppShell({
             type="button"
             onClick={() => setMobileOpen(false)}
             aria-label="Đóng menu điều hướng"
-            className="md:hidden p-1 rounded-lg text-ink-muted hover:text-ink hover:bg-subtle"
+            className="md:hidden p-1.5 rounded-lg text-ink-muted hover:text-ink hover:bg-subtle"
           >
-            <X size={18} strokeWidth={1.75} />
+            <X size={18} strokeWidth={2} />
           </button>
         </div>
 
-        <nav className="flex-1 space-y-5 overflow-y-auto pr-0.5">
+        <nav className="flex-1 space-y-4 overflow-y-auto pr-0.5">
           {visibleGroups.map((group) => (
             <div key={group.id} className="space-y-1">
               {!effectiveCollapsed && (
-                <p className="px-2.5 pb-1 text-[10.5px] font-bold tracking-wider uppercase text-ink-muted">
+                <p className="px-2.5 pb-1 text-[10.5px] font-heading font-extrabold tracking-wider uppercase text-ink-muted">
                   {group.label}
                 </p>
               )}
               {group.items.map((item) => {
                 const active = isNavItemActive(pathname, item);
                 const IconComp = item.Icon;
+                const iconBoxCls = NAV_ICON_TONES[item.tone] || NAV_ICON_TONES.stem;
                 return (
                   <Link
                     key={item.path}
                     to={item.path}
                     title={effectiveCollapsed ? item.label : undefined}
                     onClick={() => setMobileOpen(false)}
-                    className={`relative flex items-center gap-2.5 px-3 py-2 rounded-[10px] text-[13px] font-medium transition duration-150 ease-out ${
+                    className={`relative flex items-center gap-2.5 px-2 py-1.5 rounded-[12px] text-[13px] transition-all duration-150 ease-out border-2 ${
                       effectiveCollapsed ? 'md:justify-center md:px-0' : ''
                     } ${
                       active
-                        ? 'bg-primary-soft text-primary font-semibold'
-                        : 'text-ink-secondary hover:bg-subtle hover:text-ink'
+                        ? 'bg-primary-soft text-primary font-heading font-extrabold border-primary/50 border-b-[3px] border-b-primary'
+                        : 'border-transparent text-ink-secondary font-medium hover:bg-subtle hover:text-ink'
                     }`}
                   >
-                    {active && !effectiveCollapsed && (
-                      <span
-                        aria-hidden="true"
-                        className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r bg-primary"
-                      />
-                    )}
-                    <IconComp size={17} strokeWidth={1.75} className="shrink-0" />
+                    <span
+                      className={`w-7 h-7 rounded-[9px] border flex items-center justify-center shrink-0 transition-colors duration-150 ${
+                        active
+                          ? 'bg-primary-solid text-white border-primary-lip'
+                          : iconBoxCls
+                      }`}
+                    >
+                      <IconComp size={15} strokeWidth={2} />
+                    </span>
                     <span className={effectiveCollapsed ? 'md:hidden truncate' : 'truncate'}>
                       {item.label}
                     </span>
@@ -397,15 +466,15 @@ export default function AppShell({
       {/* Vùng nội dung chính max-w-[1520px] sáng rõ */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Header 56px tối giản: Trái (Toggle + Tiêu đề 1 dòng) | Phải (4 nút gọn: Ctrl K, Toolkit, Theme, Avatar Menu) */}
-        <header className="no-print sticky top-0 z-20 h-14 bg-surface border-b border-borderline px-4 md:px-6 lg:px-8 flex items-center justify-between gap-3">
+        <header className="no-print sticky top-0 z-20 h-14 bg-surface border-b-2 border-borderline px-4 md:px-6 lg:px-8 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label="Mở menu điều hướng"
-              className="md:hidden p-1.5 rounded-[10px] border border-borderline text-ink hover:bg-subtle"
+              className="md:hidden p-1.5 rounded-[10px] border-2 border-borderline text-ink hover:bg-subtle"
             >
-              <Menu size={18} strokeWidth={1.75} />
+              <Menu size={18} strokeWidth={2} />
             </button>
 
             {!presenterMode && (
@@ -414,35 +483,47 @@ export default function AppShell({
               onClick={toggleCollapsed}
               aria-label={effectiveCollapsed ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng'}
               title={effectiveCollapsed ? 'Mở rộng Sidebar ([)' : 'Thu gọn Sidebar ([)'}
-              className="hidden md:inline-flex items-center justify-center p-1.5 rounded-[10px] border border-borderline bg-subtle/70 hover:bg-subtle text-ink-secondary hover:text-ink transition duration-150"
+              className="hidden md:inline-flex items-center justify-center p-1.5 rounded-[10px] border-2 border-borderline bg-subtle/70 hover:bg-subtle text-ink-secondary hover:text-ink transition duration-150"
             >
               {effectiveCollapsed ? (
-                <PanelLeftOpen size={17} strokeWidth={1.75} />
+                <PanelLeftOpen size={17} strokeWidth={1.9} />
               ) : (
-                <PanelLeftClose size={17} strokeWidth={1.75} />
+                <PanelLeftClose size={17} strokeWidth={1.9} />
               )}
             </button>
             )}
 
-            <h1 className="font-heading text-[16px] md:text-[17.5px] font-bold text-ink truncate">
+            <h1 className="font-heading text-[16.5px] md:text-[18px] font-extrabold text-ink truncate">
               {title}
             </h1>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            {/* 0. Pill Khối lớp (chỉ học sinh): bấm để đổi lớp 6–12 & Bộ SGK */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {/* 0a. Pill Chuỗi ngày học sinh động (chỉ học sinh) */}
+            {isStudent && streakDays !== null && (
+              <Link
+                to="/student/arena"
+                title={`Chuỗi học tập ${streakDays} ngày liên tiếp — Mở Đấu trường 5 phút`}
+                className="pill-playful hidden lg:inline-flex px-2.5 py-1 bg-accent-soft border-orange-300 dark:border-orange-500/40 text-accent text-[12px] hover:brightness-95"
+              >
+                <Flame size={14} strokeWidth={2.2} aria-hidden="true" />
+                <span>{streakDays} ngày</span>
+              </Link>
+            )}
+
+            {/* 0b. Pill Khối lớp (chỉ học sinh): bấm để đổi lớp 6–12 & Bộ SGK */}
             {isStudent && (
               <button
                 type="button"
                 onClick={openGradeModal}
                 aria-label={`Đang học ${gradeLabel}. Bấm để đổi khối lớp và bộ SGK`}
                 title="Đổi khối lớp & Bộ SGK"
-                className="inline-flex items-center gap-1.5 pl-2 pr-1.5 py-1.5 rounded-full border border-primary/30 bg-primary-soft hover:border-primary text-[12px] font-semibold text-primary tabular-nums transition duration-150 ease-out"
+                className="pill-playful pl-2 sm:pl-2.5 pr-1.5 sm:pr-2 py-1 border-primary/40 bg-primary-soft hover:border-primary text-[11.5px] sm:text-[12px] text-primary"
               >
-                <GraduationCap size={15} strokeWidth={1.75} aria-hidden="true" />
-                <span className="sm:hidden">{user?.grade_level ? `Lớp ${user.grade_level}` : 'Chọn lớp'}</span>
+                <GraduationCap size={14} strokeWidth={2.1} aria-hidden="true" />
+                <span className="sm:hidden">{user?.grade_level ? `Lớp ${user.grade_level}` : 'Lớp'}</span>
                 <span className="hidden sm:inline">{gradeLabel}</span>
-                <ChevronDown size={13} strokeWidth={1.75} aria-hidden="true" />
+                <ChevronDown size={13} strokeWidth={2.1} aria-hidden="true" />
               </button>
             )}
 
@@ -450,24 +531,25 @@ export default function AppShell({
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
-              className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-[10px] border border-borderline bg-subtle/60 hover:bg-subtle text-[12px] text-ink-secondary hover:text-ink transition duration-150"
+              aria-label="Tìm nhanh"
+              className="inline-flex items-center gap-2 px-2 sm:px-2.5 py-1.5 rounded-[10px] border-2 border-borderline bg-subtle/60 hover:bg-subtle text-[12px] font-medium text-ink-secondary hover:text-ink transition duration-150"
             >
-              <Search size={15} strokeWidth={1.75} />
+              <Search size={14.5} strokeWidth={2} />
               <span className="hidden sm:inline">Tìm nhanh</span>
               <kbd className="hidden md:inline px-1.5 py-0.5 text-[10px] font-mono bg-surface border border-borderline rounded">
                 Ctrl K
               </kbd>
             </button>
 
-            {/* 2. Bộ Công cụ Tính toán STEM & Bảng Tuần hoàn Mini (Alt + C) */}
+            {/* 2. Bộ Công cụ Tính toán STEM & Bảng Tuần hoàn Mini (Alt + C — ẩn trên <640px vì đã có trong Avatar menu) */}
             <button
               type="button"
               onClick={() => setToolkitOpen(true)}
               aria-label="Mở Bộ Công cụ STEM"
               title="Máy tính khoa học, Đổi đơn vị & Bảng Tuần hoàn (Alt + C)"
-              className="inline-flex items-center justify-center p-1.5 rounded-[10px] border border-borderline bg-subtle/60 hover:bg-subtle text-ink-secondary hover:text-primary transition duration-150"
+              className="hidden sm:inline-flex items-center justify-center p-1.5 rounded-[10px] border-2 border-borderline bg-subtle/60 hover:bg-subtle text-ink-secondary hover:text-primary transition duration-150"
             >
-              <Calculator size={16} strokeWidth={1.75} />
+              <Calculator size={16} strokeWidth={2} />
             </button>
 
             {/* 3. Nút đổi Sáng / Tối (Alt + T) */}
@@ -613,6 +695,7 @@ export default function AppShell({
         </main>
       </div>
 
+      <ConfettiBurst />
       <CommandSearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
       <StemToolkitModal open={toolkitOpen} onClose={() => setToolkitOpen(false)} />
       <ShortcutHelpModal open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />

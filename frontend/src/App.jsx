@@ -23,6 +23,12 @@ const SimulationLabPage = lazy(() => import('./pages/SimulationLabPage'));
 const ClassroomsPage = lazy(() => import('./pages/ClassroomsPage'));
 const ClassroomDetailPage = lazy(() => import('./pages/ClassroomDetailPage'));
 const InteractiveMathCodeLabPage = lazy(() => import('./pages/InteractiveMathCodeLabPage'));
+const CodingAcademyPage = lazy(() => import('./pages/CodingAcademyPage'));
+const CodingLessonPage = lazy(() => import('./pages/CodingLessonPage'));
+const EnglishStudioPage = lazy(() => import('./pages/EnglishStudioPage'));
+const EnglishLessonPage = lazy(() => import('./pages/EnglishLessonPage'));
+const AIMLAnalyticsPage = lazy(() => import('./pages/AIMLAnalyticsPage'));
+const DocumentStudioPage = lazy(() => import('./pages/DocumentStudioPage'));
 const PortfolioPage = lazy(() => import('./pages/PortfolioPage'));
 const MasterDetailPage = lazy(() => import('./pages/MasterDetailPage'));
 const DashboardPage = lazy(() => import('./pages/DashboardPage'));
@@ -124,6 +130,54 @@ export default function App() {
                     element={
                       <ProtectedRoute allowedRoles={['STUDENT', 'TEACHER', 'ADMIN']}>
                         <InteractiveMathCodeLabPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/coding"
+                    element={
+                      <ProtectedRoute allowedRoles={['STUDENT', 'TEACHER', 'ADMIN']}>
+                        <CodingAcademyPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/coding/lessons/:slug"
+                    element={
+                      <ProtectedRoute allowedRoles={['STUDENT', 'TEACHER', 'ADMIN']}>
+                        <CodingLessonPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/english"
+                    element={
+                      <ProtectedRoute allowedRoles={['STUDENT', 'TEACHER', 'ADMIN']}>
+                        <EnglishStudioPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/english/lessons/:slug"
+                    element={
+                      <ProtectedRoute allowedRoles={['STUDENT', 'TEACHER', 'ADMIN']}>
+                        <EnglishLessonPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/documents"
+                    element={
+                      <ProtectedRoute allowedRoles={['STUDENT', 'TEACHER', 'ADMIN']}>
+                        <DocumentStudioPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/ai-lab"
+                    element={
+                      <ProtectedRoute allowedRoles={['TEACHER', 'ADMIN']}>
+                        <AIMLAnalyticsPage />
                       </ProtectedRoute>
                     }
                   />

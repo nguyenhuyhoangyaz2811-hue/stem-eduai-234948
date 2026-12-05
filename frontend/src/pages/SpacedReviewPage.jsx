@@ -14,12 +14,14 @@ import AppShell from '../components/Layout/AppShell';
 import MathMarkdown from '../components/UI/MathMarkdown';
 import Modal from '../components/UI/Modal';
 import { CardSkeleton } from '../components/UI/Skeleton';
+import StemMascot from '../components/UI/StemMascot';
 import { useToast } from '../components/UI/Toast';
 import api from '../services/api';
 import {
   SM2_GRADE_META,
   SUBJECT_META,
   formatDateTimeVN,
+  triggerCelebration,
 } from '../constants/stemConstants';
 
 export default function SpacedReviewPage() {
@@ -92,6 +94,9 @@ export default function SpacedReviewPage() {
         if (dueOnly) {
           setDeck((prev) => {
             const remaining = prev.cards.filter((c) => c.card_id !== activeCard.card_id);
+            if (remaining.length === 0) {
+              triggerCelebration();
+            }
             return {
               ...prev,
               due_count: Math.max(0, prev.due_count - 1),
@@ -190,9 +195,9 @@ export default function SpacedReviewPage() {
         <button
           type="button"
           onClick={() => setCreateOpen(true)}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary-solid hover:bg-primary-solidhover text-white text-[12px] font-semibold transition duration-150"
+          className="btn-tactile-primary px-3.5 py-1.5 text-[12.5px]"
         >
-          <Plus size={15} strokeWidth={1.75} />
+          <Plus size={15} strokeWidth={2.2} />
           <span>Tạo thẻ công thức</span>
         </button>
       }
@@ -277,11 +282,14 @@ export default function SpacedReviewPage() {
           <div className="xl:col-span-8 space-y-4">
             {!activeCard ? (
               <section className="bg-surface border border-borderline rounded-lg p-8 text-center space-y-3.5">
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-success-soft border border-emerald-300 dark:border-emerald-800 text-[12.5px] font-semibold text-success">
-                  <CheckCircle2 size={16} strokeWidth={1.75} />
+                <div className="flex justify-center">
+                  <StemMascot size="md" mood="cheer" />
+                </div>
+                <div className="pill-playful px-3 py-1 bg-success-soft border-emerald-400/70 text-[12.5px] text-success">
+                  <CheckCircle2 size={15.5} strokeWidth={2.2} />
                   <span>Hoàn thành mục tiêu ôn tập hôm nay</span>
                 </div>
-                <h2 className="font-heading text-[20px] font-bold text-primary">
+                <h2 className="font-heading text-[21px] font-extrabold text-primary">
                   Không còn thẻ công thức hay câu sai nào đến hạn trong bộ lọc này
                 </h2>
                 <p className="text-[13.5px] text-ink-secondary max-w-xl mx-auto">
@@ -289,28 +297,28 @@ export default function SpacedReviewPage() {
                     ? `Đợt ôn tập theo chu kỳ SM-2 tiếp theo dự kiến vào: ${formatDateTimeVN(deck.next_upcoming_at)}.`
                     : 'Bạn đã ôn qua toàn bộ các thẻ hiện có.'}
                 </p>
-                <div className="pt-2 flex flex-wrap justify-center gap-2.5">
+                <div className="pt-2 flex flex-wrap justify-center gap-3">
                   <button
                     type="button"
                     onClick={() => setDueOnly(false)}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary-solid hover:bg-primary-solidhover text-white text-[13px] font-semibold transition duration-150"
+                    className="btn-tactile-primary px-4 py-2 text-[13px]"
                   >
-                    <Brain size={15} strokeWidth={1.75} />
+                    <Brain size={15.5} strokeWidth={2.1} />
                     <span>Ôn tự do toàn bộ bộ thẻ ({deck.total_count})</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setCreateOpen(true)}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-borderline bg-subtle hover:bg-surface text-ink text-[13px] font-semibold"
+                    className="btn-tactile-secondary px-4 py-2 text-[13px]"
                   >
-                    <Plus size={15} strokeWidth={1.75} />
+                    <Plus size={15.5} strokeWidth={2.1} />
                     <span>Tạo thêm thẻ công thức mới</span>
                   </button>
                 </div>
               </section>
             ) : (
               <section
-                className="bg-surface border border-borderline rounded-lg p-5 md:p-7 space-y-5"
+                className="card-tactile p-5 md:p-7 space-y-5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-borderline">
                   <div className="flex flex-wrap items-center gap-2">
@@ -352,9 +360,9 @@ export default function SpacedReviewPage() {
                     <button
                       type="button"
                       onClick={() => setFlipped(true)}
-                      className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-primary-solid hover:bg-primary-solidhover text-white text-[13.5px] font-semibold transition duration-150 ease-out"
+                      className="btn-tactile-primary px-6 py-3 text-[14px]"
                     >
-                      <RotateCw size={16} strokeWidth={1.75} />
+                      <RotateCw size={16} strokeWidth={2.1} />
                       <span>Lật mặt sau xem công thức (Space)</span>
                     </button>
                   </div>
@@ -380,7 +388,7 @@ export default function SpacedReviewPage() {
                             key={g.quality}
                             disabled={grading}
                             onClick={() => handleGrade(g.quality)}
-                            className={`p-3 rounded-lg border text-center transition duration-150 disabled:opacity-50 ${g.btnClass}`}
+                            className={`choice-tactile p-3 text-center disabled:opacity-50 ${g.btnClass}`}
                           >
                             <p className="font-heading text-[14px] font-bold">
                               [{g.keyHint}] {g.label}

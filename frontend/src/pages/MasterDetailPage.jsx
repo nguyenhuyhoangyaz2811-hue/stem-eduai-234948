@@ -398,23 +398,23 @@ export default function MasterDetailPage() {
       title="Soạn Đề kiểm tra Chuẩn 2025 & Ma trận Đặc tả A4"
       subtitle="Quản trị Master–Detail đủ 3 Phần (MCQ, Đúng/Sai 4 ý a–d, Trả lời ngắn), gắn cột điểm Thông tư 22 và In Đề + Ma trận chuẩn A4"
       actions={
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2.5">
           {selectedQuizId && (
             <button
               type="button"
               onClick={() => setPrintQuizId(selectedQuizId)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] border border-borderline bg-surface hover:bg-subtle text-primary text-[12px] font-semibold transition duration-150"
+              className="btn-tactile-secondary px-3.5 py-1.5 text-[12px] text-primary"
             >
-              <Printer size={14} strokeWidth={1.75} />
+              <Printer size={14} strokeWidth={2.1} />
               <span>Ma trận &amp; In Đề A4</span>
             </button>
           )}
           <button
             type="button"
             onClick={() => setAdaptiveOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] bg-accent-solid hover:bg-accent-solidhover text-white text-[12px] font-semibold transition duration-150"
+            className="btn-tactile-accent px-4 py-1.5 text-[12px]"
           >
-            <Sparkles size={14} strokeWidth={1.75} />
+            <Sparkles size={14} strokeWidth={2.1} />
             <span>Sinh đề phân hóa</span>
           </button>
         </div>

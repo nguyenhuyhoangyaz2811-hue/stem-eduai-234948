@@ -1,0 +1,116 @@
+{
+  "model_version": "v7.0.0-rf-gbr",
+  "algorithm_summary": "RandomForestClassifier (120 cây) + GradientBoostingRegressor (120 vòng)",
+  "trained_at": "2026-12-05T18:51:21Z",
+  "seed": 42,
+  "dataset_size": 1200,
+  "train_size": 960,
+  "test_size": 240,
+  "feature_names": [
+    "avg_quiz_score",
+    "quiz_attempts",
+    "lesson_completion_rate",
+    "sim_sessions",
+    "mistake_unresolved",
+    "sm2_retention_rate",
+    "study_streak_days",
+    "bloom_apply_accuracy"
+  ],
+  "accuracy": 0.9125,
+  "macro_f1": 0.8948,
+  "precision_macro": 0.9104,
+  "recall_macro": 0.8816,
+  "cv_f1_mean": 0.8984,
+  "score_mae": 0.3069,
+  "score_rmse": 0.384,
+  "score_r2": 0.9716,
+  "confusion_matrix": {
+    "labels": [
+      "LOW_RISK",
+      "MEDIUM_RISK",
+      "HIGH_RISK"
+    ],
+    "label_names": [
+      "Ổn định / Vững kiến thức",
+      "Cần củng cố",
+      "Nguy cơ hổng kiến thức cao"
+    ],
+    "matrix": [
+      [
+        33,
+        6,
+        0
+      ],
+      [
+        2,
+        55,
+        10
+      ],
+      [
+        0,
+        3,
+        131
+      ]
+    ]
+  },
+  "feature_importances": [
+    {
+      "feature": "avg_quiz_score",
+      "label_vi": "Điểm TB bài kiểm tra",
+      "importance": 0.4635,
+      "importance_pct": 46.4
+    },
+    {
+      "feature": "bloom_apply_accuracy",
+      "label_vi": "Độ chính xác bậc Vận dụng",
+      "importance": 0.1714,
+      "importance_pct": 17.1
+    },
+    {
+      "feature": "mistake_unresolved",
+      "label_vi": "Câu sai chưa khắc phục",
+      "importance": 0.111,
+      "importance_pct": 11.1
+    },
+    {
+      "feature": "sm2_retention_rate",
+      "label_vi": "Tỷ lệ nhớ thẻ SM-2",
+      "importance": 0.0936,
+      "importance_pct": 9.4
+    },
+    {
+      "feature": "lesson_completion_rate",
+      "label_vi": "Tỷ lệ hoàn thành bài 5E",
+      "importance": 0.0739,
+      "importance_pct": 7.4
+    },
+    {
+      "feature": "study_streak_days",
+      "label_vi": "Chuỗi ngày học liên tiếp",
+      "importance": 0.0333,
+      "importance_pct": 3.3
+    },
+    {
+      "feature": "quiz_attempts",
+      "label_vi": "Số lượt làm đề",
+      "importance": 0.0282,
+      "importance_pct": 2.8
+    },
+    {
+      "feature": "sim_sessions",
+      "label_vi": "Số phiên Phòng Lab Canvas",
+      "importance": 0.0251,
+      "importance_pct": 2.5
+    }
+  ],
+  "class_distribution": {
+    "LOW_RISK": 194,
+    "MEDIUM_RISK": 337,
+    "HIGH_RISK": 669
+  },
+  "artifact_files": {
+    "bundle": "stem_ml_bundle.joblib",
+    "metrics": "stem_ml_metrics.json",
+    "dataset": "stem_learning_dataset.csv"
+  }
+}

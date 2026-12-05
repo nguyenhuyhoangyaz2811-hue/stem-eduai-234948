@@ -9,6 +9,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import MathMarkdown from '../UI/MathMarkdown';
+import StemMascot from '../UI/StemMascot';
 import api from '../../services/api';
 import {
   BLOOM_META,
@@ -106,7 +107,7 @@ export default function QuestionRenderer({
   };
 
   return (
-    <article className="bg-surface border border-borderline rounded-[10px] p-4 md:p-5 space-y-4">
+    <article className="card-paper p-4 md:p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-borderline">
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-heading text-[14px] font-bold text-primary">
@@ -181,14 +182,20 @@ export default function QuestionRenderer({
       {/* Khung Gia sư Socratic 3 tầng mở tuần tự trong chế độ Luyện tập */}
       {mode === 'PRACTICE' && socraticHints.length > 0 && (
         <div className="space-y-2">
+          <div className="flex items-center gap-2.5">
+            <StemMascot size="sm" mood="thinking" />
+            <p className="font-heading text-[12.5px] font-extrabold text-ai">
+              Bíp gợi ý tư duy theo phương pháp Socratic (không lộ đáp án trực tiếp)
+            </p>
+          </div>
           {socraticHints.map((h) => (
             <div
               key={h.level}
-              className="p-3 rounded-[10px] bg-ai-soft border border-amber-300 dark:border-amber-700/80 text-[13px] text-ink space-y-1"
+              className="p-3 rounded-[12px] bg-ai-soft border-2 border-amber-300 dark:border-amber-700/80 text-[13px] text-ink space-y-1"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 font-semibold text-ai text-[12px]">
-                  <HelpCircle size={14} strokeWidth={1.75} />
+                <span className="inline-flex items-center gap-1.5 font-heading font-extrabold text-ai text-[12px]">
+                  <HelpCircle size={14} strokeWidth={2} />
                   <span>{h.level_label || `Gợi ý Socratic Tầng ${h.level}`}</span>
                 </span>
                 <span className="text-[10.5px] font-mono px-1.5 py-0.5 rounded bg-surface/80 border border-borderline text-ink-muted">
@@ -203,7 +210,7 @@ export default function QuestionRenderer({
 
       {/* PHẦN I: TRẮC NGHIỆM 4 LỰA CHỌN A/B/C/D */}
       {qtype === 'MCQ' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {['A', 'B', 'C', 'D'].map((opt, optIdx) => {
             const optText = question[`option_${opt.toLowerCase()}`];
             const selected = String(value || '').toUpperCase() === opt;
@@ -212,16 +219,14 @@ export default function QuestionRenderer({
                 type="button"
                 key={opt}
                 onClick={() => onChange(question.question_id, opt)}
-                className={`flex items-start gap-2.5 text-left px-3.5 py-2.5 rounded-[10px] border text-[13.5px] transition duration-150 ${
-                  selected
-                    ? 'bg-primary-solid text-white border-primary-solid font-medium'
-                    : 'bg-surface text-ink border-borderline hover:bg-subtle'
+                className={`choice-tactile flex items-start gap-2.5 text-left px-3.5 py-3 text-[13.5px] ${
+                  selected ? 'choice-tactile-selected text-ink font-semibold' : 'text-ink'
                 }`}
               >
                 <span
-                  className={`shrink-0 w-6 h-6 rounded-lg flex items-center justify-center text-[12px] font-bold border ${
+                  className={`shrink-0 w-7 h-7 rounded-[9px] flex items-center justify-center font-heading text-[12.5px] font-extrabold border-2 ${
                     selected
-                      ? 'bg-white/15 text-white border-white/30'
+                      ? 'bg-primary-solid text-white border-primary-lip'
                       : 'bg-subtle text-primary border-borderline'
                   }`}
                 >
@@ -230,7 +235,7 @@ export default function QuestionRenderer({
                 <span className="flex-1 pt-0.5 leading-snug">
                   <MathMarkdown content={optText} inline />
                 </span>
-                <span className={`text-[11px] shrink-0 pt-1 ${selected ? 'text-white/75' : 'text-ink-muted'}`}>
+                <span className="text-[11px] font-mono shrink-0 pt-1 text-ink-muted">
                   [{optIdx + 1}]
                 </span>
               </button>
@@ -280,10 +285,10 @@ export default function QuestionRenderer({
                       type="button"
                       onClick={() => handleSelectTfSubItem(item.key, true)}
                       aria-pressed={chosen === true}
-                      className={`px-3.5 py-1.5 rounded-lg border text-[12.5px] font-semibold transition duration-150 ease-out ${
+                      className={`choice-tactile px-4 py-1.5 text-[12.5px] font-heading font-extrabold ${
                         chosen === true
-                          ? 'bg-primary-solid text-white border-primary-solid'
-                          : 'bg-surface text-ink-secondary border-borderline hover:bg-subtle hover:text-ink'
+                          ? 'choice-tactile-selected text-primary'
+                          : 'text-ink-secondary'
                       }`}
                     >
                       Đúng
@@ -292,10 +297,10 @@ export default function QuestionRenderer({
                       type="button"
                       onClick={() => handleSelectTfSubItem(item.key, false)}
                       aria-pressed={chosen === false}
-                      className={`px-3.5 py-1.5 rounded-lg border text-[12.5px] font-semibold transition duration-150 ease-out ${
+                      className={`choice-tactile px-4 py-1.5 text-[12.5px] font-heading font-extrabold ${
                         chosen === false
-                          ? 'bg-accent-solid text-white border-accent-solid'
-                          : 'bg-surface text-ink-secondary border-borderline hover:bg-subtle hover:text-ink'
+                          ? 'bg-accent-soft border-accent shadow-[0_3px_0_0_var(--color-accent-lip)] text-accent'
+                          : 'text-ink-secondary'
                       }`}
                     >
                       Sai
@@ -382,10 +387,8 @@ export default function QuestionRenderer({
                 type="button"
                 key={item.code}
                 onClick={() => onChange(question.question_id, item.code)}
-                className={`px-4 py-2.5 rounded-[10px] border text-[13.5px] font-semibold transition duration-150 ${
-                  selected
-                    ? 'bg-primary-solid text-white border-primary-solid'
-                    : 'bg-surface text-ink border-borderline hover:bg-subtle'
+                className={`choice-tactile px-4 py-2.5 text-[13.5px] font-heading font-extrabold ${
+                  selected ? 'choice-tactile-selected text-primary' : 'text-ink'
                 }`}
               >
                 {item.label}
@@ -403,45 +406,52 @@ export default function QuestionRenderer({
               type="button"
               disabled={checkingPractice || numericInvalid || !hasAnswerValue}
               onClick={() => onPracticeCheck(question.question_id)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[10px] bg-accent-solid hover:bg-accent-solidhover disabled:opacity-50 disabled:cursor-not-allowed text-white text-[12.5px] font-semibold transition duration-150"
+              className="btn-tactile-accent px-4 py-2 text-[13px]"
             >
-              <Send size={14} strokeWidth={1.75} />
+              <Send size={14.5} strokeWidth={2.1} />
               {checkingPractice ? 'Đang kiểm tra...' : 'Kiểm tra ngay câu này'}
             </button>
           </div>
 
           {practiceFeedback && (
             <div
-              className={`p-3.5 rounded-[10px] border text-[13px] space-y-2 ${
+              className={`p-4 rounded-[14px] border-2 text-[13px] space-y-2.5 ${
                 practiceFeedback.is_correct
-                  ? 'bg-success-soft border-emerald-300 dark:border-emerald-800 text-ink'
+                  ? 'bg-success-soft border-emerald-400 dark:border-emerald-700 text-ink'
                   : practiceFeedback.score_ratio > 0
-                    ? 'bg-ai-soft border-amber-300 dark:border-amber-700/80 text-ink'
+                    ? 'bg-ai-soft border-amber-400 dark:border-amber-700/80 text-ink'
                     : 'bg-danger-soft border-red-300 dark:border-red-800 text-ink'
               }`}
             >
-              <div className="flex flex-wrap items-center gap-1.5 font-semibold">
-                {practiceFeedback.is_correct ? (
-                  <>
-                    <CheckCircle2 size={16} strokeWidth={1.75} className="text-success" />
-                    <span className="text-success">Chính xác hoàn toàn!</span>
-                  </>
-                ) : (
-                  <>
-                    <XCircle size={16} strokeWidth={1.75} className="text-danger" />
-                    <span className="text-danger">
-                      {practiceFeedback.format_error ||
-                        (qtype === 'TRUE_FALSE_GROUP'
-                          ? `Đúng ${practiceFeedback.correct_count ?? 0}/4 ý (đạt ${Math.round(
-                              (practiceFeedback.score_ratio || 0) * 100
-                            )}% điểm câu)`
-                          : 'Chưa chính xác')}
-                    </span>
-                  </>
-                )}
-                <span className="text-ink-secondary font-normal ml-1">
-                  • Đáp án chuẩn: <b>{practiceFeedback.correct_display}</b>
-                </span>
+              <div className="flex items-center gap-3">
+                <StemMascot
+                  size="sm"
+                  mood={practiceFeedback.is_correct ? 'cheer' : 'encourage'}
+                  className="shrink-0"
+                />
+                <div className="flex flex-wrap items-center gap-1.5 font-heading font-extrabold text-[14px]">
+                  {practiceFeedback.is_correct ? (
+                    <>
+                      <CheckCircle2 size={17} strokeWidth={2.2} className="text-success" />
+                      <span className="text-success">Chính xác hoàn toàn!</span>
+                    </>
+                  ) : (
+                    <>
+                      <XCircle size={17} strokeWidth={2.2} className="text-danger" />
+                      <span className="text-danger">
+                        {practiceFeedback.format_error ||
+                          (qtype === 'TRUE_FALSE_GROUP'
+                            ? `Đúng ${practiceFeedback.correct_count ?? 0}/4 ý (đạt ${Math.round(
+                                (practiceFeedback.score_ratio || 0) * 100
+                              )}% điểm câu)`
+                            : 'Chưa đúng rồi, xem gợi ý bên dưới để rút kinh nghiệm nhé!')}
+                      </span>
+                    </>
+                  )}
+                  <span className="font-sans text-[13px] text-ink-secondary font-normal ml-1">
+                    • Đáp án chuẩn: <b>{practiceFeedback.correct_display}</b>
+                  </span>
+                </div>
               </div>
 
               {qtype === 'TRUE_FALSE_GROUP' && Array.isArray(practiceFeedback.sub_results) && (

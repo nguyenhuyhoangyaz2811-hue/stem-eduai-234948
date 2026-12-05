@@ -36,6 +36,18 @@ EXTENDED_V2_TABLES = [
     "class_discussions",
     "class_discussion_replies",
     "classroom_manual_grades",
+    "coding_tracks",
+    "coding_lessons",
+    "coding_exercises",
+    "coding_progress",
+    "english_tracks",
+    "english_lessons",
+    "english_exercises",
+    "english_progress",
+    "english_user_prefs",
+    "ml_training_runs",
+    "study_documents",
+    "english_speaking_attempts",
 ]
 _ALLOWED_TABLES_WHITELIST = frozenset(ALL_TABLES_3NF + EXTENDED_V2_TABLES)
 

@@ -109,6 +109,8 @@ export default function SimulationLabPage() {
   const themeRef = useRef(getCanvasTheme(isDark));
   const sessionStartRef = useRef(Date.now());
   const lastUiSyncRef = useRef(0);
+  const prevPassedMissionsRef = useRef(0);
+  const prevSimIdRef = useRef(null);
 
   paramsRef.current = params;
   isPlayingRef.current = isPlaying;
@@ -373,6 +375,19 @@ export default function SimulationLabPage() {
 
   const passedMissionCount = missionResults.filter((m) => m.passed).length;
 
+  useEffect(() => {
+    const curSimId = sim?.sim_id || null;
+    if (prevSimIdRef.current !== curSimId) {
+      prevSimIdRef.current = curSimId;
+      prevPassedMissionsRef.current = passedMissionCount;
+      return;
+    }
+    if (passedMissionCount > prevPassedMissionsRef.current && typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('stem:celebrate'));
+    }
+    prevPassedMissionsRef.current = passedMissionCount;
+  }, [sim?.sim_id, passedMissionCount]);
+
   const chartPoints = useMemo(() => {
     return measurements
       .map((m) => ({
@@ -401,7 +416,7 @@ export default function SimulationLabPage() {
         <div className="hidden print-only mb-5 pb-3 border-b-2 border-primary space-y-2 text-[12px]">
           <div className="flex justify-between">
             <div>
-              <p className="font-bold text-primary">STEM-EduAI V5.0 — PHIẾU THỰC HÀNH PHÒNG THÍ NGHIỆM ẢO</p>
+              <p className="font-bold text-primary">STEM-EduAI V7.1 — PHIẾU THỰC HÀNH PHÒNG THÍ NGHIỆM ẢO</p>
               <p>
                 Thí nghiệm: <b>{sim.title}</b> ({sim.subject_code}) • Học sinh: {user?.full_name}
               </p>

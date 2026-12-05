@@ -252,6 +252,9 @@ export default function ClassroomDetailPage() {
       });
       const xpNote = res.data?.xp_earned > 0 ? ` (+${res.data.xp_earned} XP)` : '';
       showToast(`Đã ghi nhận hoàn thành nhiệm vụ${xpNote}!`, 'success');
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('stem:celebrate'));
+      }
       await loadDetail();
     } catch (err) {
       showToast(err.response?.data?.detail || 'Không thể nộp nhiệm vụ.', 'error');

@@ -37,4 +37,122 @@ export async function updateMyProfile(payload) {
   return data;
 }
 
+/** Phân hệ Học Tiếng Anh Toàn diện (English Studio V6.1) */
+export async function getEnglishOverview() {
+  const { data } = await api.get('/english/overview');
+  return data;
+}
+
+export async function updateEnglishPreferences(payload) {
+  const { data } = await api.put('/english/preferences', payload);
+  return data;
+}
+
+export async function getEnglishLessons(params = {}) {
+  const { data } = await api.get('/english/lessons', { params });
+  return data;
+}
+
+export async function getEnglishLessonDetail(slug) {
+  const { data } = await api.get(`/english/lessons/${slug}`);
+  return data;
+}
+
+export async function checkEnglishExercise(exerciseId, answer) {
+  const { data } = await api.post(`/english/exercises/${exerciseId}/check`, { answer });
+  return data;
+}
+
+export async function completeEnglishLesson(slug) {
+  const { data } = await api.post(`/english/lessons/${slug}/complete`);
+  return data;
+}
+
+export async function getEnglishPlacement() {
+  const { data } = await api.get('/english/placement');
+  return data;
+}
+
+export async function submitEnglishPlacement(answers, applyPreferences = false) {
+  const { data } = await api.post('/english/placement/submit', {
+    answers,
+    apply_preferences: applyPreferences,
+  });
+  return data;
+}
+
+/** Phòng Luyện nói Tiếng Anh chấm phát âm từng từ (V7.0) */
+export async function evaluateEnglishSpeaking(payload) {
+  const { data } = await api.post('/english/speaking/evaluate', payload);
+  return data;
+}
+
+export async function getEnglishSpeakingHistory(limit = 10) {
+  const { data } = await api.get('/english/speaking/history', { params: { limit } });
+  return data;
+}
+
+/** Lõi Machine Learning tự huấn luyện .joblib (V7.0) */
+export async function getMLMetrics() {
+  const { data } = await api.get('/ml/metrics');
+  return data;
+}
+
+export async function getMyMLPrediction() {
+  const { data } = await api.get('/ml/predict/me');
+  return data;
+}
+
+export async function getAllStudentsMLPrediction() {
+  const { data } = await api.get('/ml/predict/students');
+  return data;
+}
+
+export async function simulateMLScenario(features) {
+  const { data } = await api.post('/ml/simulate', features);
+  return data;
+}
+
+export async function retrainMLModels(payload = { seed: 42, include_db_records: true }) {
+  const { data } = await api.post('/ml/retrain', payload);
+  return data;
+}
+
+/** Trợ lý Học qua Tài liệu PDF / DOCX / TXT / MD (V7.0) */
+export async function listStudyDocuments() {
+  const { data } = await api.get('/documents');
+  return data;
+}
+
+export async function uploadStudyDocument(file, subjectTag = '') {
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('subject_tag', subjectTag);
+  const { data } = await api.post('/documents/upload', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: 30000,
+  });
+  return data;
+}
+
+export async function analyzePastedDocument(payload) {
+  const { data } = await api.post('/documents/analyze-text', payload, { timeout: 20000 });
+  return data;
+}
+
+export async function getStudyDocumentDetail(docId) {
+  const { data } = await api.get(`/documents/${docId}`);
+  return data;
+}
+
+export async function deleteStudyDocument(docId) {
+  const { data } = await api.delete(`/documents/${docId}`);
+  return data;
+}
+
+export async function importDocumentToSM2(docId) {
+  const { data } = await api.post(`/documents/${docId}/import-sm2`);
+  return data;
+}
+
 export default api;

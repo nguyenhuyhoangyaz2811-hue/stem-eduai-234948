@@ -82,7 +82,7 @@ def test_v3_01_deep_health_check_and_wal_mode(v3_env):
     assert res.status_code == 200
     body = res.json()
     assert body["status"] == "ok"
-    assert body["version"].startswith(("3.", "4.", "5."))
+    assert body["version"].startswith(("3.", "4.", "5.", "6.", "7."))
     assert body["db_integrity"] == "ok"
     assert body["journal_mode"].lower() == "wal"
     assert body["migrations_applied"] >= 3

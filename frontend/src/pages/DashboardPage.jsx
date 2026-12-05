@@ -177,32 +177,32 @@ export default function DashboardPage() {
           <button
             type="button"
             onClick={loadAnalytics}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-borderline text-[12.5px] font-semibold text-ink hover:bg-subtle"
+            className="btn-tactile-secondary px-3.5 py-2 text-[12.5px]"
           >
             <RefreshCw
               size={14}
-              strokeWidth={1.75}
+              strokeWidth={2.1}
               className={loading ? 'animate-spin' : ''}
             />
             <span>Làm mới</span>
           </button>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5">
           <button
             type="button"
             onClick={handleExportCSV}
-            className="inline-flex items-center gap-1.5 bg-accent-solid hover:bg-accent-solidhover text-white text-[12.5px] font-semibold px-3.5 py-2 rounded-lg transition duration-150"
+            className="btn-tactile-accent px-4 py-2 text-[12.5px]"
           >
-            <Download size={14} strokeWidth={1.75} />
+            <Download size={14.5} strokeWidth={2.1} />
             <span>Xuất CSV (Excel UTF-8)</span>
           </button>
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 bg-primary-solid hover:bg-primary-solidhover text-white text-[12.5px] font-semibold px-3.5 py-2 rounded-lg transition duration-150"
+            className="btn-tactile-primary px-4 py-2 text-[12.5px]"
           >
-            <Printer size={14} strokeWidth={1.75} />
+            <Printer size={14.5} strokeWidth={2.1} />
             <span>In Báo cáo A4</span>
           </button>
         </div>

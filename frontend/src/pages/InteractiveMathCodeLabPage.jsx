@@ -382,13 +382,13 @@ export default function InteractiveMathCodeLabPage() {
         <button
           type="button"
           onClick={() => setPresenterMode((v) => !v)}
-          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] border text-[12.5px] font-semibold transition duration-150 ${
+          className={
             presenterMode
-              ? 'bg-primary-solid text-white border-transparent'
-              : 'bg-surface border-borderline text-ink-secondary hover:text-ink hover:bg-subtle'
-          }`}
+              ? 'btn-tactile-primary px-3.5 py-1.5 text-[12.5px]'
+              : 'btn-tactile-secondary px-3.5 py-1.5 text-[12.5px]'
+          }
         >
-          <Monitor size={14.5} strokeWidth={1.75} />
+          <Monitor size={14.5} strokeWidth={2.1} />
           <span>{presenterMode ? 'Thoát Trình chiếu' : 'Trình chiếu lớp học'}</span>
         </button>
       }

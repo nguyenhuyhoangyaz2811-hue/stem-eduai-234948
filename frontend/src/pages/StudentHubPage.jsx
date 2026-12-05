@@ -6,13 +6,16 @@ import {
   Award,
   BookMarked,
   Brain,
-  CalendarCheck2,
+  BrainCircuit,
   CheckCircle2,
   ClipboardList,
   Clock,
+  Code2,
+  FileText,
   Flame,
   FlaskConical,
   GraduationCap,
+  Languages,
   Map as MapIcon,
   RefreshCw,
   Sparkles,
@@ -32,9 +35,10 @@ import SimulationThumbnail from '../components/Simulations/SimulationThumbnail';
 import ActivityHeatmap from '../components/UI/ActivityHeatmap';
 import DisciplineArt from '../components/UI/DisciplineArt';
 import { CardSkeleton } from '../components/UI/Skeleton';
+import StemMascot from '../components/UI/StemMascot';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
-import api from '../services/api';
+import api, { getMyMLPrediction } from '../services/api';
 import {
   COMPETENCY_META,
   DISCIPLINE_BLURBS,
@@ -66,6 +70,42 @@ const SPRINT_SLOTS = [
   { code: 'APPLIED_MATH', label: 'Toán' },
 ];
 
+// Dải lối tắt nhanh đa lĩnh vực (STEM · Lập trình · Tiếng Anh · Tài liệu AI)
+const QUICK_JUMP_ITEMS = [
+  {
+    to: '/coding',
+    title: 'Học Lập trình',
+    sub: 'Python, C, C++, Java & Web',
+    Icon: Code2,
+    boxCls: 'bg-emerald-500 text-white border-emerald-700 shadow-[0_3px_0_0_#047857]',
+    accent: '#10B981',
+  },
+  {
+    to: '/english',
+    title: 'Tiếng Anh & Luyện nói',
+    sub: 'Lớp 1–12 · Giao tiếp · IELTS',
+    Icon: Languages,
+    boxCls: 'bg-orange-500 text-white border-orange-700 shadow-[0_3px_0_0_#C2410C]',
+    accent: '#F97316',
+  },
+  {
+    to: '/simulations',
+    title: '20 Phòng Thí nghiệm',
+    sub: 'Mô phỏng Canvas 60 FPS',
+    Icon: FlaskConical,
+    boxCls: 'bg-primary-solid text-white border-primary-lip shadow-[0_3px_0_0_var(--color-primary-lip)]',
+    accent: '#2563EB',
+  },
+  {
+    to: '/documents',
+    title: 'Tài liệu AI (PDF/Word)',
+    sub: 'Tóm tắt & tạo thẻ SM-2',
+    Icon: FileText,
+    boxCls: 'bg-amber-400 text-[#1A1D26] border-amber-700 shadow-[0_3px_0_0_#B45309]',
+    accent: '#F59E0B',
+  },
+];
+
 // Biểu đồ cột: lề dưới 16px + chiều cao 240px để nhãn trục hoành không bị cắt sát mép khung
 const CHART_HEIGHT = 240;
 const CHART_MARGIN = { top: 12, right: 12, left: -14, bottom: 16 };
@@ -80,6 +120,7 @@ export default function StudentHubPage() {
   const [gamification, setGamification] = useState(null);
   const [pathData, setPathData] = useState(null);
   const [portfolio, setPortfolio] = useState(null);
+  const [mlPred, setMlPred] = useState(null);
   const [sims, setSims] = useState([]);
   const [activeTab, setActiveTab] = useState('charts');
   const [loading, setLoading] = useState(true);
@@ -89,13 +130,14 @@ export default function StudentHubPage() {
     setLoading(true);
     setError('');
     try {
-      const [ovRes, pedRes, gmRes, lpRes, simRes, pfRes] = await Promise.all([
+      const [ovRes, pedRes, gmRes, lpRes, simRes, pfRes, mlRes] = await Promise.all([
         api.get('/student/overview'),
         api.get('/student/pedagogy-profile'),
         api.get('/student/gamification').catch(() => ({ data: null })),
         api.get('/student/learning-path').catch(() => ({ data: null })),
         api.get('/simulations').catch(() => ({ data: [] })),
         api.get('/student/portfolio').catch(() => ({ data: null })),
+        getMyMLPrediction().catch(() => null),
       ]);
       setOverview(ovRes.data);
       setPedagogy(pedRes.data);
@@ -103,6 +145,7 @@ export default function StudentHubPage() {
       setPathData(lpRes.data);
       setSims(Array.isArray(simRes.data) ? simRes.data : []);
       setPortfolio(pfRes.data);
+      setMlPred(mlRes);
     } catch (err) {
       setError(err.response?.data?.detail || 'Không tải được dữ liệu góc học tập cá nhân.');
     } finally {
@@ -174,12 +217,13 @@ export default function StudentHubPage() {
 
   const tooltipStyle = {
     backgroundColor: chartPalette.tooltipBg,
-    border: `1px solid ${chartPalette.tooltipBorder}`,
+    border: `2px solid ${chartPalette.tooltipBorder}`,
     color: chartPalette.tooltipText,
-    borderRadius: '10px',
+    borderRadius: '12px',
     fontSize: '12.5px',
+    fontWeight: 600,
     padding: '8px 12px',
-    boxShadow: isDark ? '0 8px 20px -4px rgba(0,0,0,0.5)' : '0 8px 20px -4px rgba(20,21,26,0.14)',
+    boxShadow: isDark ? '0 8px 20px -4px rgba(0,0,0,0.5)' : '0 4px 12px -2px rgba(26,29,38,0.12)',
   };
   const tooltipCursor = { fill: chartPalette.grid, fillOpacity: 0.45 };
 
@@ -197,7 +241,7 @@ export default function StudentHubPage() {
       <div className="hidden print-only mb-5 pb-3 border-b-2 border-primary">
         <div className="flex justify-between items-start text-[12px]">
           <div>
-            <p className="font-bold text-primary">STEM-EduAI V5.2 — HỒ SƠ TIẾN ĐỘ HỌC TẬP CÁ NHÂN</p>
+            <p className="font-bold text-primary">STEM-EduAI V7.1 — HỒ SƠ TIẾN ĐỘ HỌC TẬP CÁ NHÂN</p>
             <p className="text-ink-secondary">
               Học sinh: {user?.full_name} (@{user?.username}) •{' '}
               {gradeLevel ? `Lớp ${gradeLevel} • ${eduLevel} • SGK ${getTextbookName(textbookCode)}` : 'THCS/THPT'}
@@ -235,69 +279,79 @@ export default function StudentHubPage() {
         </div>
       ) : (
         <div className="space-y-7">
-          {/* HÀNG 1: HERO ACTION BANNER 2 CỘT EDITORIAL DAYLIGHT (Chào mừng + XP | Thử thách 5 phút cam san hô) */}
+          {/* HÀNG 1: HERO CHÀO MỪNG TACTILE PLAYFUL 2 CỘT (Linh vật Bíp + XP mật ong | Đấu trường 5 phút chấm bi) */}
           <section className="grid grid-cols-1 xl:grid-cols-12 gap-5">
-            <div className="xl:col-span-8 card-paper p-6 flex flex-col justify-between gap-6">
+            <div className="xl:col-span-8 card-tactile p-6 flex flex-col justify-between gap-5">
               <div className="space-y-4">
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[12px]">
+                <div className="flex flex-wrap items-center gap-2 text-[12px]">
                   {level && (
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-primary-soft text-primary font-bold tabular-nums">
-                      <Award size={13} strokeWidth={1.75} />
+                    <span className="pill-playful px-2.5 py-0.5 bg-primary-soft border-primary/40 text-primary">
+                      <Award size={13.5} strokeWidth={2.2} />
                       <span>
                         Cấp {level.level_num} • {level.level_title}
                       </span>
                     </span>
                   )}
-                  <span className="inline-flex items-center gap-1 text-ink-secondary font-medium tabular-nums">
-                    <CalendarCheck2 size={13.5} strokeWidth={1.75} className="text-success" />
+                  <span className="pill-playful px-2.5 py-0.5 bg-accent-soft border-orange-300 dark:border-orange-500/40 text-accent">
+                    <Flame size={13.5} strokeWidth={2.2} />
                     <span>Chuỗi {overview?.streak_days || 0} ngày</span>
                   </span>
                   {gamification && (
-                    <span className="font-semibold text-accent tabular-nums">{gamification.total_xp} XP</span>
+                    <span className="pill-playful px-2.5 py-0.5 bg-amberbrand-soft border-amber-400/70 dark:border-amber-500/40 text-ai">
+                      <Sparkles size={13} strokeWidth={2.2} />
+                      <span>{gamification.total_xp} XP</span>
+                    </span>
                   )}
                   {gradeLevel && (
                     <button
                       type="button"
                       onClick={openGradeModal}
                       title="Đổi khối lớp và bộ SGK"
-                      className="no-print inline-flex items-center gap-1.5 pl-2 pr-2.5 py-0.5 rounded-full border border-borderline bg-subtle hover:border-primary hover:text-primary text-ink-secondary font-semibold transition duration-150 ease-out"
+                      className="no-print pill-playful pl-2.5 pr-3 py-0.5 border-borderline border-b-borderstrong bg-subtle hover:border-primary text-ink-secondary hover:text-primary"
                     >
-                      <GraduationCap size={13.5} strokeWidth={1.75} aria-hidden="true" />
-                      <span className="tabular-nums">
-                        Đang học: Lớp {gradeLevel} • {getTextbookName(textbookCode)}
+                      <GraduationCap size={13.5} strokeWidth={2.1} aria-hidden="true" />
+                      <span>
+                        Lớp {gradeLevel} • {getTextbookName(textbookCode)}
                       </span>
-                      <span className="text-primary">— Đổi lớp</span>
+                      <span className="text-primary">• Đổi</span>
                     </button>
                   )}
                 </div>
 
-                <div>
-                  <h2 className="font-heading text-[24px] md:text-[26px] font-extrabold text-ink leading-[1.25] tracking-[-0.02em]">
-                    {greeting}, {user?.full_name || 'Học sinh'}
-                  </h2>
-                  <p className="text-[14px] text-ink-secondary mt-1.5 leading-[1.6] max-w-2xl">
-                    {focusTask
-                      ? `Mục tiêu ưu tiên hôm nay: ${focusTask.title} — ${focusTask.subtitle}`
-                      : 'Chọn một môn học bên dưới hoặc mở 20 phòng thí nghiệm ảo để tiếp tục tích lũy XP.'}
-                  </p>
+                <div className="flex items-start gap-4">
+                  <StemMascot
+                    size="md"
+                    mood={(overview?.streak_days || 0) >= 2 ? 'cheer' : 'wave'}
+                    className="hidden sm:inline-flex shrink-0 mt-0.5"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <h2 className="font-heading text-[24px] md:text-[27px] font-extrabold text-ink leading-[1.2]">
+                      {greeting}, {user?.full_name || 'Học sinh'}!
+                    </h2>
+                    <p className="text-[14px] text-ink-secondary mt-1.5 leading-[1.6] max-w-2xl">
+                      {focusTask
+                        ? `Mục tiêu ưu tiên hôm nay: ${focusTask.title} — ${focusTask.subtitle}`
+                        : 'Chọn một môn học bên dưới hoặc mở 20 phòng thí nghiệm ảo để tiếp tục tích lũy XP.'}
+                    </p>
+                  </div>
                 </div>
 
                 {level && (
-                  <div className="max-w-lg space-y-1.5">
+                  <div className="max-w-xl space-y-1.5">
                     <div className="flex justify-between gap-3 text-[12px] text-ink-muted tabular-nums">
-                      <span>
+                      <span className="font-medium">
                         {xpRemaining > 0
                           ? `Còn ${xpRemaining} XP để lên cấp tiếp theo`
                           : 'Đã đạt mức XP của cấp cao nhất'}
                       </span>
-                      <span className="font-semibold text-ink">
+                      <span className="font-heading font-extrabold text-ink">
                         {gamification.total_xp}/{level.next_level_xp} XP ({level.progress_pct}%)
                       </span>
                     </div>
-                    <div className="h-2 w-full rounded-full bg-subtle overflow-hidden">
+                    <div className="progress-tactile-track">
                       <div
-                        className="h-full rounded-full bg-primary transition-all duration-200 ease-out"
-                        style={{ width: `${level.progress_pct}%` }}
+                        className="progress-tactile-fill bg-amber-500"
+                        style={{ width: `${Math.max(4, level.progress_pct)}%` }}
                       />
                     </div>
                   </div>
@@ -307,40 +361,40 @@ export default function StudentHubPage() {
               <div className="no-print flex flex-wrap items-center gap-3">
                 <Link
                   to={dueCount > 0 ? '/student/review' : focusTask?.path || '/student/path'}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-[10px] bg-primary-solid hover:bg-primary-solidhover text-white text-[13.5px] font-semibold transition duration-150 ease-out"
+                  className="btn-tactile-primary px-4 py-2.5 text-[13.5px]"
                 >
-                  <Brain size={15} strokeWidth={1.75} />
+                  <Brain size={16} strokeWidth={2.1} />
                   <span>{dueCount > 0 ? 'Ôn tập ngay' : focusTask?.action_label || 'Mở Cây Lộ trình Kỹ năng'}</span>
                   {dueCount > 0 && (
-                    <span className="px-1.5 rounded-md bg-white/20 text-[12px] tabular-nums">{dueCount} thẻ</span>
+                    <span className="px-1.5 py-0.5 rounded-md bg-white/25 text-[11.5px] tabular-nums">{dueCount} thẻ</span>
                   )}
                 </Link>
                 <Link
                   to="/student/path"
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-[10px] border border-borderline bg-surface hover:bg-subtle text-[13.5px] font-semibold text-ink transition duration-150 ease-out"
+                  className="btn-tactile-secondary px-4 py-2.5 text-[13.5px]"
                 >
-                  <MapIcon size={15} strokeWidth={1.75} className="text-primary" />
+                  <MapIcon size={16} strokeWidth={2.1} className="text-primary" />
                   <span>Xem Bản đồ Kỹ năng</span>
                 </Link>
               </div>
             </div>
 
-            {/* Thẻ Daily STEM Sprint 5 Phút: dải 5 ô liên môn cân đối, nút cam san hô #EA580C gọn hài hòa */}
-            <div className="no-print xl:col-span-4 card-paper daylight-grid p-6 flex flex-col gap-5">
+            {/* Thẻ Daily STEM Sprint 5 Phút nền sổ tay chấm bi ấm + nút cam san hô tactile */}
+            <div className="no-print xl:col-span-4 card-tactile bg-dot-notebook p-6 flex flex-col gap-5">
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-accent-soft text-accent text-[11.5px] font-bold">
-                    <Flame size={13} strokeWidth={1.75} />
+                  <span className="pill-playful px-2.5 py-0.5 bg-surface border-orange-300 dark:border-orange-500/40 text-accent text-[11.5px]">
+                    <Flame size={13.5} strokeWidth={2.2} />
                     <span>Thử thách 5 phút</span>
                   </span>
-                  <span className="font-mono text-[12px] font-bold text-accent tabular-nums">
+                  <span className="pill-playful px-2 py-0.5 bg-amberbrand-soft border-amber-400/70 text-ai font-mono text-[11.5px]">
                     +50 XP
                   </span>
                 </div>
-                <h3 className="font-heading text-[18px] font-extrabold text-ink leading-snug tracking-[-0.02em]">
+                <h3 className="font-heading text-[19px] font-extrabold text-ink leading-snug">
                   {sprintDoneToday
                     ? 'Bạn đã chinh phục Daily Sprint hôm nay'
-                    : 'Đấu trường 5 câu hỏi liên môn hôm nay'}
+                    : 'Đấu trường 5 câu hỏi liên môn'}
                 </h3>
                 <p className="text-[13px] text-ink-secondary leading-relaxed">
                   {sprintDoneToday
@@ -351,28 +405,28 @@ export default function StudentHubPage() {
 
               <ol aria-label="5 câu hỏi liên môn hôm nay" className="grid grid-cols-5 gap-1.5">
                 {SPRINT_SLOTS.map((slot, idx) => {
-                  const color = DISCIPLINE_META[slot.code]?.color || '#1D4ED8';
+                  const color = DISCIPLINE_META[slot.code]?.color || '#2563EB';
                   const answeredRight = sprintDoneToday && idx < sprintScore;
                   return (
                     <li
                       key={slot.code}
-                      className="flex flex-col items-center justify-center gap-1 py-2 rounded-[10px] border border-borderline bg-surface"
+                      className="flex flex-col items-center justify-center gap-1 py-2 rounded-[12px] border-2 border-borderline border-b-[3px] border-b-borderstrong bg-surface"
                     >
                       {sprintDoneToday ? (
                         <CheckCircle2
-                          size={14}
-                          strokeWidth={1.75}
+                          size={15}
+                          strokeWidth={2.2}
                           className={answeredRight ? 'text-success' : 'text-ink-muted'}
                           aria-hidden="true"
                         />
                       ) : (
                         <span
-                          className="w-2.5 h-2.5 rounded-full"
+                          className="w-3 h-3 rounded-full border border-black/15"
                           style={{ backgroundColor: color }}
                           aria-hidden="true"
                         />
                       )}
-                      <span className="text-[11.5px] font-semibold text-ink-secondary">{slot.label}</span>
+                      <span className="font-heading text-[11.5px] font-extrabold text-ink">{slot.label}</span>
                     </li>
                   );
                 })}
@@ -381,45 +435,70 @@ export default function StudentHubPage() {
               <div className="mt-auto flex items-center justify-between gap-3 pt-1">
                 <Link
                   to="/student/arena"
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-[10px] bg-accent-solid hover:bg-accent-solidhover text-white text-[13.5px] font-semibold transition duration-150 ease-out"
+                  className="btn-tactile-accent px-4 py-2.5 text-[13.5px]"
                 >
-                  <Flame size={15} strokeWidth={1.75} />
+                  <Flame size={15.5} strokeWidth={2.2} />
                   <span>{sprintDoneToday ? 'Xem Bảng xếp hạng' : 'Bắt đầu 5 phút'}</span>
-                  <ArrowRight size={15} strokeWidth={1.75} />
+                  <ArrowRight size={15} strokeWidth={2.2} />
                 </Link>
-                <span className="text-[11.5px] font-medium text-ink-muted tabular-nums">
+                <span className="text-[11.5px] font-heading font-bold text-ink-muted tabular-nums">
                   {sprintDoneToday ? `${sprintScore}/5 đúng` : '5 câu • 5 phút'}
                 </span>
               </div>
             </div>
           </section>
 
-          {/* HÀNG 2: LƯỚI 8 MÔN HỌC STEM 4 CỘT × 2 HÀNG (EDITORIAL SUBJECT CARDS) */}
+          {/* DẢI LỐI TẮT NHANH ĐA LĨNH VỰC (1 CÚ CLICK SANG LẬP TRÌNH · TIẾNG ANH · PHÒNG LAB · TÀI LIỆU AI) */}
+          <section aria-label="Lối tắt nhanh đa lĩnh vực" className="no-print grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+            {QUICK_JUMP_ITEMS.map((item) => {
+              const IconComp = item.Icon;
+              return (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  style={{ '--card-accent': item.accent }}
+                  className="card-tactile card-interactive p-3.5 flex items-center gap-3"
+                >
+                  <span className={`w-10 h-10 rounded-[12px] border-2 flex items-center justify-center shrink-0 ${item.boxCls}`}>
+                    <IconComp size={19} strokeWidth={2.1} aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-heading text-[14px] font-extrabold text-ink truncate leading-tight">
+                      {item.title}
+                    </p>
+                    <p className="text-[11.5px] text-ink-secondary truncate mt-0.5">{item.sub}</p>
+                  </div>
+                </Link>
+              );
+            })}
+          </section>
+
+          {/* HÀNG 2: LƯỚI 8 MÔN HỌC STEM 4 CỘT × 2 HÀNG (TACTILE SUBJECT TILES) */}
           <section className="space-y-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2.5">
-                <h2 className="font-heading text-[17px] font-bold text-ink leading-[1.35]">
+                <h2 className="font-heading text-[18px] font-extrabold text-ink leading-[1.3]">
                   Khám phá 8 Môn học STEM
                 </h2>
                 {gradeLevel && (
-                  <span className="px-2.5 py-0.5 rounded-full bg-subtle border border-borderline text-[11.5px] font-semibold text-ink-secondary tabular-nums">
+                  <span className="pill-playful px-2.5 py-0.5 bg-subtle border-borderline text-[11.5px] text-ink-secondary">
                     Lớp {gradeLevel} • {eduLevel}
                   </span>
                 )}
               </div>
               <Link
                 to="/curriculum"
-                className="no-print text-[12.5px] font-semibold text-primary hover:underline inline-flex items-center gap-1"
+                className="no-print text-[13px] font-heading font-extrabold text-primary hover:underline inline-flex items-center gap-1"
               >
                 <span>Kho bài học 5E</span>
-                <ArrowRight size={14} strokeWidth={1.75} />
+                <ArrowRight size={14} strokeWidth={2.2} />
               </Link>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {(disciplines.length > 0 ? disciplines : Object.values(DISCIPLINE_META)).map((d) => {
                 const meta = DISCIPLINE_META[d.code] || {};
-                const color = d.accent_color || meta.color || '#1D4ED8';
+                const color = d.accent_color || meta.color || '#2563EB';
                 const softBg = meta.softBg || 'bg-primary-soft';
                 const shortLabel = meta.shortName || d.name;
                 const blurb = DISCIPLINE_BLURBS[d.code] || d.name;
@@ -441,26 +520,27 @@ export default function StudentHubPage() {
                     key={d.code}
                     to={`/student/path?discipline=${d.code}`}
                     style={{ '--card-accent': color }}
-                    className="card-paper card-interactive p-4 flex flex-col justify-between gap-3.5"
+                    className="card-tactile card-interactive p-4 flex flex-col justify-between gap-3.5"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <span
-                        className={`w-9 h-9 rounded-lg ${softBg} flex items-center justify-center shrink-0`}
+                        className={`w-11 h-11 rounded-[12px] border-2 ${softBg} flex items-center justify-center shrink-0`}
+                        style={{ borderColor: `${color}55` }}
                       >
-                        <DisciplineArt code={d.code} color={color} size={24} />
+                        <DisciplineArt code={d.code} color={color} size={26} />
                       </span>
-                      <span className="px-2 py-0.5 rounded-full bg-subtle border border-bordersubtle text-[11.5px] font-semibold text-ink-secondary tabular-nums">
+                      <span className="px-2.5 py-0.5 rounded-full bg-subtle border border-borderline text-[11.5px] font-heading font-extrabold text-ink-secondary tabular-nums">
                         {totalCount > 0 ? `${doneCount}/${totalCount} bài` : `${pct}%`}
                       </span>
                     </div>
 
                     <div className="space-y-1 min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <p className="font-heading text-[15px] font-semibold text-ink leading-[1.35] truncate">
+                        <p className="font-heading text-[15.5px] font-extrabold text-ink leading-[1.3] truncate">
                           {shortLabel}
                         </p>
                         {isKhtnSub && (
-                          <span className="px-1.5 py-0.2 rounded bg-subtle border border-bordersubtle text-[10.5px] font-medium text-ink-muted">
+                          <span className="px-1.5 py-0.2 rounded-md bg-subtle border border-borderline text-[10.5px] font-bold text-ink-muted">
                             Thuộc KHTN
                           </span>
                         )}
@@ -470,15 +550,15 @@ export default function StudentHubPage() {
                       </p>
                     </div>
 
-                    <div className="space-y-1">
-                      <div className="flex items-center justify-between text-[11px] text-ink-muted tabular-nums">
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between text-[11.5px] text-ink-muted tabular-nums">
                         <span>Tiến độ</span>
-                        <span className="font-semibold text-ink-secondary">{pct}%</span>
+                        <span className="font-heading font-extrabold text-ink">{pct}%</span>
                       </div>
-                      <div className="h-1 w-full rounded-full bg-subtle overflow-hidden">
+                      <div className="h-1.5 w-full rounded-full bg-subtle border border-bordersubtle overflow-hidden">
                         <div
                           className="h-full rounded-full transition-all duration-200 ease-out"
-                          style={{ width: `${pct > 0 ? Math.max(6, pct) : 0}%`, backgroundColor: color }}
+                          style={{ width: `${pct > 0 ? Math.max(8, pct) : 0}%`, backgroundColor: color }}
                         />
                       </div>
                     </div>
@@ -576,14 +656,14 @@ export default function StudentHubPage() {
                               name="Bài học (%)"
                               fill={chartPalette.primary}
                               barSize={22}
-                              radius={[6, 6, 0, 0]}
+                              radius={[8, 8, 0, 0]}
                             />
                             <Bar
                               dataKey="scorePct"
                               name="Điểm TB (%)"
                               fill={chartPalette.accent}
                               barSize={22}
-                              radius={[6, 6, 0, 0]}
+                              radius={[8, 8, 0, 0]}
                             />
                           </BarChart>
                         </ResponsiveContainer>
@@ -628,7 +708,7 @@ export default function StudentHubPage() {
                               name="Chính xác (%)"
                               fill={chartPalette.amber}
                               barSize={28}
-                              radius={[6, 6, 0, 0]}
+                              radius={[8, 8, 0, 0]}
                             />
                           </BarChart>
                         </ResponsiveContainer>
@@ -828,6 +908,105 @@ export default function StudentHubPage() {
                   </p>
                 )}
               </section>
+
+              {mlPred && (
+                <section className="card-paper p-5 space-y-3.5 print-break-inside-avoid">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <BrainCircuit size={15.5} strokeWidth={1.75} className="text-primary shrink-0" />
+                      <h2 className="font-heading text-[15px] font-bold text-ink truncate">
+                        Dự báo Năng lực ML
+                      </h2>
+                    </div>
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[11px] font-bold border shrink-0 ${
+                        mlPred.risk_level === 'HIGH_RISK'
+                          ? 'bg-danger-soft text-danger border-red-300 dark:border-red-800'
+                          : mlPred.risk_level === 'MEDIUM_RISK'
+                            ? 'bg-ai-soft text-ai border-amber-300 dark:border-amber-700/60'
+                            : 'bg-success-soft text-success border-emerald-300 dark:border-emerald-700/60'
+                      }`}
+                    >
+                      {mlPred.risk_label_vi}
+                    </span>
+                  </div>
+
+                  <div className="flex items-baseline justify-between gap-3 p-3 rounded-[10px] bg-subtle border border-bordersubtle">
+                    <div>
+                      <p className="text-[11.5px] font-medium text-ink-muted">
+                        Dự báo điểm cuối kỳ (TT22)
+                      </p>
+                      <p className="font-heading text-[22px] font-extrabold text-ink tabular-nums leading-tight mt-0.5">
+                        {Number(mlPred.predicted_final_score || 0).toFixed(1)}
+                        <span className="text-[12.5px] font-semibold text-ink-muted"> / 10</span>
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <span className="inline-block px-2 py-0.5 rounded-md bg-surface border border-borderline text-[11.5px] font-bold text-primary">
+                        Mức {mlPred.predicted_tt22_label}
+                      </span>
+                      <p className="text-[10.5px] font-mono text-ink-muted mt-1">
+                        Scikit-learn .joblib
+                      </p>
+                    </div>
+                  </div>
+
+                  {mlPred.risk_probabilities && (
+                    <div className="space-y-1.5">
+                      <div className="h-2 w-full rounded-full bg-subtle overflow-hidden flex">
+                        <div
+                          className="h-full bg-emerald-600 dark:bg-emerald-500"
+                          style={{ width: `${mlPred.risk_probabilities.LOW_RISK || 0}%` }}
+                          title={`Ổn định: ${mlPred.risk_probabilities.LOW_RISK || 0}%`}
+                        />
+                        <div
+                          className="h-full bg-amber-500"
+                          style={{ width: `${mlPred.risk_probabilities.MEDIUM_RISK || 0}%` }}
+                          title={`Cần chú ý: ${mlPred.risk_probabilities.MEDIUM_RISK || 0}%`}
+                        />
+                        <div
+                          className="h-full bg-rose-600 dark:bg-rose-500"
+                          style={{ width: `${mlPred.risk_probabilities.HIGH_RISK || 0}%` }}
+                          title={`Nguy cơ cao: ${mlPred.risk_probabilities.HIGH_RISK || 0}%`}
+                        />
+                      </div>
+                      <div className="flex justify-between text-[11px] font-mono text-ink-muted tabular-nums">
+                        <span>Ổn định {mlPred.risk_probabilities.LOW_RISK ?? 0}%</span>
+                        <span>Chú ý {mlPred.risk_probabilities.MEDIUM_RISK ?? 0}%</span>
+                        <span>Cao {mlPred.risk_probabilities.HIGH_RISK ?? 0}%</span>
+                      </div>
+                    </div>
+                  )}
+
+                  {mlPred.top_factors?.[0] && (
+                    <div className="text-[12.5px] text-ink-secondary leading-relaxed border-t border-bordersubtle pt-2.5">
+                      <span className="font-semibold text-ink">
+                        {mlPred.top_factors[0].label} ({mlPred.top_factors[0].value_display}):{' '}
+                      </span>
+                      <span>{mlPred.top_factors[0].advice}</span>
+                    </div>
+                  )}
+
+                  <div className="no-print pt-1 flex items-center justify-between gap-2 text-[12px]">
+                    <Link
+                      to="/documents"
+                      className="inline-flex items-center gap-1.5 font-semibold text-primary hover:underline"
+                    >
+                      <FileText size={13.5} strokeWidth={1.75} />
+                      <span>Tài liệu AI (PDF/Word)</span>
+                    </Link>
+                    {(user?.role === 'TEACHER' || user?.role === 'ADMIN') && (
+                      <Link
+                        to="/ai-lab"
+                        className="inline-flex items-center gap-1 font-semibold text-ink-secondary hover:text-primary"
+                      >
+                        <span>Phòng Lab ML</span>
+                        <ArrowRight size={13} strokeWidth={1.75} />
+                      </Link>
+                    )}
+                  </div>
+                </section>
+              )}
             </div>
           </div>
           {/* HÀNG 4 (V5.0): BẢN ĐỒ NHIỆT CHUYÊN CẦN 12 TUẦN & NHIỆM VỤ LỚP SẮP ĐẾN HẠN */}

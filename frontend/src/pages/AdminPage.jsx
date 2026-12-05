@@ -118,9 +118,9 @@ export default function AdminPage() {
         <button
           type="button"
           onClick={handleBackupDB}
-          className="inline-flex items-center gap-1.5 bg-accent-solid hover:bg-accent-solidhover text-white text-[12px] font-semibold px-3.5 py-1.5 rounded-lg transition duration-150"
+          className="btn-tactile-accent px-4 py-1.5 text-[12.5px]"
         >
-          <Database size={14} strokeWidth={1.75} />
+          <Database size={14.5} strokeWidth={2.1} />
           <span>Sao lưu CSDL (JSON)</span>
         </button>
       }

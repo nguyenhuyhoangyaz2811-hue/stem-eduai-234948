@@ -15,9 +15,10 @@ import {
 import AppShell from '../components/Layout/AppShell';
 import MathMarkdown from '../components/UI/MathMarkdown';
 import { CardSkeleton } from '../components/UI/Skeleton';
+import StemMascot from '../components/UI/StemMascot';
 import { useToast } from '../components/UI/Toast';
 import { useAuth } from '../context/AuthContext';
-import { BLOOM_META, QUESTION_TYPES } from '../constants/stemConstants';
+import { BLOOM_META, QUESTION_TYPES, triggerCelebration } from '../constants/stemConstants';
 import api from '../services/api';
 
 const ARENA_TABS = [
@@ -77,6 +78,7 @@ export default function ChallengeArenaPage() {
       });
       setResult(res.data);
       setStarted(false);
+      triggerCelebration();
       toast.success(`Hoàn thành Thử thách 5 phút! Bạn nhận được +${res.data.xp_earned} XP.`);
       loadArena();
     } catch (err) {
@@ -132,10 +134,10 @@ export default function ChallengeArenaPage() {
                   (Mốc tiếp theo: {level.next_level_xp} XP)
                 </span>
               </div>
-              <div className="w-full max-w-md h-2 rounded-full bg-subtle overflow-hidden">
+              <div className="progress-tactile-track max-w-md">
                 <div
-                  className="h-full rounded-full bg-accent transition-all duration-200"
-                  style={{ width: `${level.progress_pct}%` }}
+                  className="progress-tactile-fill bg-amber-500"
+                  style={{ width: `${Math.max(4, level.progress_pct)}%` }}
                 />
               </div>
             </div>
@@ -206,23 +208,26 @@ export default function ChallengeArenaPage() {
               <section className="space-y-5">
                 {result ? (
                   <div className="card-paper p-6 space-y-5">
-                    <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-bordersubtle">
-                      <div className="space-y-1">
-                        <span className="inline-block px-2.5 py-0.5 rounded-full bg-success-soft text-success text-[11.5px] font-bold">
-                          Hoàn thành Thử thách ngày {result.sprint_date}
-                        </span>
-                        <h2 className="font-heading text-[20px] font-extrabold text-ink">
-                          Kết quả: {result.score}/{result.total_questions} câu đúng
-                        </h2>
-                        <p className="text-[13px] text-ink-secondary tabular-nums">
-                          Thời gian: {result.time_spent_sec} giây • Nhận thưởng{' '}
-                          <b className="text-accent">+{result.xp_earned} XP</b> (Tổng: {result.total_xp} XP)
-                        </p>
+                    <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b-2 border-bordersubtle">
+                      <div className="flex items-center gap-3.5">
+                        <StemMascot size="md" mood="cheer" className="shrink-0" />
+                        <div className="space-y-1">
+                          <span className="pill-playful px-2.5 py-0.5 bg-success-soft border-emerald-400/70 text-success text-[11.5px]">
+                            Hoàn thành Thử thách ngày {result.sprint_date}
+                          </span>
+                          <h2 className="font-heading text-[21px] font-extrabold text-ink">
+                            Kết quả: {result.score}/{result.total_questions} câu đúng
+                          </h2>
+                          <p className="text-[13px] text-ink-secondary tabular-nums">
+                            Thời gian: {result.time_spent_sec} giây • Nhận thưởng{' '}
+                            <b className="text-accent">+{result.xp_earned} XP</b> (Tổng: {result.total_xp} XP)
+                          </p>
+                        </div>
                       </div>
                       <button
                         type="button"
                         onClick={() => setTab('leaderboard')}
-                        className="px-4 py-2 rounded-[10px] bg-primary-solid hover:bg-primary-solidhover text-white text-[13px] font-semibold"
+                        className="btn-tactile-primary px-4 py-2 text-[13px]"
                       >
                         Xem Bảng Xếp hạng
                       </button>
@@ -264,9 +269,11 @@ export default function ChallengeArenaPage() {
                     </div>
                   </div>
                 ) : sprint.already_completed_today ? (
-                  <div className="card-paper p-7 text-center max-w-2xl mx-auto space-y-3">
-                    <CheckCircle2 size={36} strokeWidth={1.75} className="mx-auto text-success" />
-                    <h2 className="font-heading text-[19px] font-bold text-ink">
+                  <div className="card-tactile p-7 text-center max-w-2xl mx-auto space-y-3">
+                    <div className="flex justify-center">
+                      <StemMascot size="md" mood="cheer" />
+                    </div>
+                    <h2 className="font-heading text-[20px] font-extrabold text-ink">
                       Bạn đã hoàn thành Thử thách 5 phút hôm nay ({sprint.sprint_date})
                     </h2>
                     <p className="text-[13.5px] text-ink-secondary tabular-nums">
@@ -274,33 +281,36 @@ export default function ChallengeArenaPage() {
                       Đã cộng <b className="text-accent">+{sprint.completed_record?.xp_earned} XP</b>.
                       Hẹn gặp lại bạn ở bộ 5 câu hỏi mới vào ngày mai!
                     </p>
-                    <div className="pt-2 flex justify-center gap-2.5">
+                    <div className="pt-2 flex justify-center gap-3">
                       <button
                         type="button"
                         onClick={() => setTab('badges')}
-                        className="px-4 py-2 rounded-[10px] border border-borderline bg-subtle hover:bg-surface text-[13px] font-semibold text-ink"
+                        className="btn-tactile-secondary px-4 py-2 text-[13px]"
                       >
                         Xem 10 Huy hiệu
                       </button>
                       <button
                         type="button"
                         onClick={() => setTab('leaderboard')}
-                        className="px-4 py-2 rounded-[10px] bg-primary-solid hover:bg-primary-solidhover text-white text-[13px] font-semibold"
+                        className="btn-tactile-primary px-4 py-2 text-[13px]"
                       >
                         Xem Bảng Xếp hạng
                       </button>
                     </div>
                   </div>
                 ) : !started ? (
-                  <div className="card-paper p-6 md:p-8 daylight-grid grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                  <div className="card-tactile bg-dot-notebook p-6 md:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
                     <div className="lg:col-span-8 space-y-3">
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-accent-soft text-accent text-[12px] font-bold">
-                        <Flame size={14} strokeWidth={2} />
+                      <span className="pill-playful px-2.5 py-0.5 bg-surface border-orange-300 dark:border-orange-500/40 text-accent text-[12px]">
+                        <Flame size={14} strokeWidth={2.2} />
                         <span>Daily STEM Sprint • Ngày {sprint.sprint_date}</span>
                       </span>
-                      <h2 className="font-heading text-[22px] font-extrabold text-ink leading-tight">
-                        Thử thách 5 phút liên môn — Chinh phục 5 câu hỏi chọn lọc
-                      </h2>
+                      <div className="flex items-center gap-4">
+                        <StemMascot size="md" mood="wave" className="hidden sm:inline-flex shrink-0" />
+                        <h2 className="font-heading text-[22px] font-extrabold text-ink leading-tight">
+                          Thử thách 5 phút liên môn — Chinh phục 5 câu hỏi chọn lọc
+                        </h2>
+                      </div>
                       <p className="text-[14px] text-ink-secondary leading-relaxed">
                         Hệ thống tự động chọn ngẫu nhiên 5 câu hỏi đa định dạng từ nhiều môn học (Vật lý, Hóa học, Sinh học, Thiên văn, Tin học, Robotics, Toán học) để rèn phản xạ tư duy mỗi ngày.
                       </p>
@@ -312,16 +322,16 @@ export default function ChallengeArenaPage() {
                             setAnswers({});
                             setStarted(true);
                           }}
-                          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-[10px] bg-accent-solid hover:bg-accent-solidhover text-white text-[14px] font-semibold transition duration-150"
+                          className="btn-tactile-accent px-5 py-2.5 text-[14.5px]"
                         >
-                          <Play size={16} strokeWidth={2} fill="currentColor" />
+                          <Play size={16} strokeWidth={2.2} fill="currentColor" />
                           <span>Bắt đầu Thử thách 5 phút (+50 XP)</span>
                         </button>
                       </div>
                     </div>
 
-                    <div className="lg:col-span-4 bg-surface border border-borderline rounded-[10px] p-4 space-y-2.5 text-[13px] text-ink-secondary">
-                      <p className="font-heading font-bold text-ink">Thể lệ nhanh</p>
+                    <div className="lg:col-span-4 bg-surface border-2 border-borderline rounded-[14px] p-4 space-y-2.5 text-[13px] text-ink-secondary">
+                      <p className="font-heading font-extrabold text-ink">Thể lệ nhanh</p>
                       <p>• Số lượng: <b>{questions.length} câu hỏi</b> đa định dạng.</p>
                       <p>• Thời gian giới hạn: <b>05:00 phút</b> đếm ngược.</p>
                       <p>• Phần thưởng hoàn thành: <b className="text-accent">+50 XP</b> & mở huy hiệu Chiến Binh 5 Phút.</p>
@@ -330,36 +340,36 @@ export default function ChallengeArenaPage() {
                 ) : (
                   <div className="space-y-4">
                     {/* Thanh đếm giờ và tiến độ câu hỏi */}
-                    <div className="sticky top-16 z-10 card-paper px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-                      <div className="flex items-center gap-3">
-                        <span className="text-[13px] font-semibold text-ink tabular-nums">
-                          Đã trả lời: <b>{answeredCount}/{questions.length}</b> câu
+                    <div className="sticky top-16 z-10 card-tactile px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex items-center gap-3 flex-1 min-w-[200px]">
+                        <span className="text-[13px] font-heading font-extrabold text-ink tabular-nums shrink-0">
+                          Đã trả lời: {answeredCount}/{questions.length}
                         </span>
-                        <div className="w-28 h-2 rounded-full bg-subtle overflow-hidden">
+                        <div className="progress-tactile-track max-w-[180px]">
                           <div
-                            className="h-full bg-primary transition-all duration-150"
-                            style={{ width: `${(answeredCount / Math.max(1, questions.length)) * 100}%` }}
+                            className="progress-tactile-fill bg-emerald-500"
+                            style={{ width: `${Math.max(4, (answeredCount / Math.max(1, questions.length)) * 100)}%` }}
                           />
                         </div>
                       </div>
                       <div className="flex items-center gap-3">
                         <span
-                          className={`inline-flex items-center gap-1.5 font-mono text-[14px] font-bold tabular-nums px-2.5 py-1 rounded-lg border ${
+                          className={`pill-playful font-mono text-[14px] px-3 py-1 ${
                             secondsLeft <= 60
-                              ? 'bg-danger-soft text-danger border-red-300'
+                              ? 'bg-danger-soft text-danger border-red-400'
                               : 'bg-subtle text-ink border-borderline'
                           }`}
                         >
-                          <Clock size={14} strokeWidth={2} />
+                          <Clock size={14} strokeWidth={2.2} />
                           <span>{formatTimer(secondsLeft)}</span>
                         </span>
                         <button
                           type="button"
                           disabled={submitting}
                           onClick={handleSubmitSprint}
-                          className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-[10px] bg-accent-solid hover:bg-accent-solidhover disabled:opacity-50 text-white text-[13px] font-semibold"
+                          className="btn-tactile-accent px-4 py-1.5 text-[13px]"
                         >
-                          <Send size={14} strokeWidth={1.75} />
+                          <Send size={14} strokeWidth={2.1} />
                           <span>{submitting ? 'Đang chấm...' : 'Nộp bài Sprint'}</span>
                         </button>
                       </div>
@@ -390,7 +400,7 @@ export default function ChallengeArenaPage() {
                           <MathMarkdown content={q.content} className="inline-math-md text-[14px] font-medium text-ink" />
 
                           {q.question_type === 'MCQ' ? (
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                               {['A', 'B', 'C', 'D'].map((opt) => {
                                 const text = q[`option_${opt.toLowerCase()}`];
                                 const active = val === opt;
@@ -399,15 +409,15 @@ export default function ChallengeArenaPage() {
                                     key={opt}
                                     type="button"
                                     onClick={() => setAnswers((prev) => ({ ...prev, [qKey]: opt }))}
-                                    className={`p-3 rounded-[10px] border text-left text-[13px] flex items-start gap-2.5 transition duration-150 ${
-                                      active
-                                        ? 'bg-primary-soft border-primary text-ink font-semibold'
-                                        : 'bg-surface border-borderline text-ink-secondary hover:bg-subtle'
+                                    className={`choice-tactile p-3 text-left text-[13px] flex items-start gap-2.5 ${
+                                      active ? 'choice-tactile-selected text-ink font-semibold' : 'text-ink-secondary'
                                     }`}
                                   >
                                     <span
-                                      className={`w-5 h-5 rounded-md flex items-center justify-center text-[11.5px] font-mono font-bold shrink-0 ${
-                                        active ? 'bg-primary-solid text-white' : 'bg-subtle text-ink-muted'
+                                      className={`w-6 h-6 rounded-lg flex items-center justify-center font-heading text-[12px] font-extrabold shrink-0 border-2 ${
+                                        active
+                                          ? 'bg-primary-solid text-white border-primary-lip'
+                                          : 'bg-subtle text-primary border-borderline'
                                       }`}
                                     >
                                       {opt}
@@ -427,10 +437,8 @@ export default function ChallengeArenaPage() {
                                   key={opt.v}
                                   type="button"
                                   onClick={() => setAnswers((prev) => ({ ...prev, [qKey]: opt.v }))}
-                                  className={`px-5 py-2.5 rounded-[10px] border text-[13px] font-semibold transition duration-150 ${
-                                    val === opt.v
-                                      ? 'bg-primary-solid text-white border-transparent'
-                                      : 'bg-surface border-borderline text-ink hover:bg-subtle'
+                                  className={`choice-tactile px-5 py-2.5 text-[13.5px] font-heading font-extrabold ${
+                                    val === opt.v ? 'choice-tactile-selected text-primary' : 'text-ink'
                                   }`}
                                 >
                                   {opt.label}

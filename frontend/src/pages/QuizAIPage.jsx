@@ -21,6 +21,7 @@ import QuestionRenderer from '../components/Quiz/QuestionRenderer';
 import MathMarkdown from '../components/UI/MathMarkdown';
 import Modal from '../components/UI/Modal';
 import { CardSkeleton } from '../components/UI/Skeleton';
+import StemMascot from '../components/UI/StemMascot';
 import { useToast } from '../components/UI/Toast';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
@@ -35,6 +36,7 @@ import {
   SUBJECT_META,
   THCS_MAX_GRADE,
   getEducationLevel,
+  triggerCelebration,
 } from '../constants/stemConstants';
 
 export default function QuizAIPage() {
@@ -163,6 +165,9 @@ export default function QuizAIPage() {
       setResult(data);
       setReflections({});
       setAddedToSm2(new Set());
+      if (Number(data.score) >= 8.0) {
+        triggerCelebration();
+      }
       showToast(
         `Đã chấm điểm: ${data.score}/10 (${data.correct_count}/${data.total_questions} câu đúng).`
       );
@@ -230,6 +235,9 @@ export default function QuizAIPage() {
         answer: answers[String(questionId)],
       });
       setPracticeFeedbacks((prev) => ({ ...prev, [String(questionId)]: data }));
+      if (data?.is_correct) {
+        triggerCelebration();
+      }
     } catch (err) {
       showToast(err.response?.data?.detail || 'Không kiểm tra được câu hỏi.', 'error');
     } finally {
@@ -442,21 +450,21 @@ export default function QuizAIPage() {
                       )}
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2 pt-2 border-t border-bordersubtle">
+                    <div className="grid grid-cols-2 gap-2.5 pt-2.5 border-t border-bordersubtle">
                       <button
                         type="button"
                         onClick={() => startSession(q, 'PRACTICE')}
-                        className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-[10px] border border-borderline bg-subtle hover:bg-surface text-[12px] font-semibold text-primary transition duration-150"
+                        className="btn-tactile-secondary px-3 py-2 text-[12px]"
                       >
-                        <Play size={14} strokeWidth={1.75} />
+                        <Play size={14} strokeWidth={2.1} className="text-primary" />
                         <span>Luyện Socratic</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => startSession(q, 'EXAM')}
-                        className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-[10px] bg-primary-solid hover:bg-primary-solidhover text-white text-[12px] font-semibold transition duration-150"
+                        className="btn-tactile-primary px-3 py-2 text-[12px]"
                       >
-                        <ClipboardCheck size={14} strokeWidth={1.75} />
+                        <ClipboardCheck size={14} strokeWidth={2.1} />
                         <span>Thi tính giờ</span>
                       </button>
                     </div>
@@ -471,59 +479,73 @@ export default function QuizAIPage() {
       {/* Không gian làm bài: bố cục 9 / 3 */}
       {isTaking && selectedQuiz && currentQuestion && (
         <section className="mb-6 space-y-4">
-          <div className="bg-surface border border-borderline rounded-lg p-4 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <div className="flex items-center gap-2">
-                <span
-                  className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${
-                    sessionMode === 'EXAM'
-                      ? 'bg-sky-50 text-sky-800 border-sky-200 dark:bg-sky-950/70 dark:text-sky-300 dark:border-sky-800'
-                      : 'bg-accent-soft text-accent border-teal-300 dark:border-teal-800'
-                  }`}
-                >
-                  {sessionMode === 'EXAM'
-                    ? 'Chế độ Thi tính giờ (ACID — Ẩn gợi ý)'
-                    : 'Chế độ Luyện tập có Gia sư Socratic 3 tầng'}
-                </span>
-                <span className="text-[12px] text-ink-muted tabular-nums">
-                  Câu {activeIndex + 1} / {questions.length}
-                </span>
+          <div className="card-tactile p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span
+                    className={`pill-playful text-[11px] px-2.5 py-0.5 ${
+                      sessionMode === 'EXAM'
+                        ? 'bg-primary-soft text-primary border-primary/40'
+                        : 'bg-accent-soft text-accent border-orange-300 dark:border-orange-500/40'
+                    }`}
+                  >
+                    {sessionMode === 'EXAM'
+                      ? 'Chế độ Thi tính giờ (ACID — Ẩn gợi ý)'
+                      : 'Chế độ Luyện tập có Gia sư Socratic 3 tầng'}
+                  </span>
+                  <span className="text-[12px] font-heading font-extrabold text-ink-muted tabular-nums">
+                    Câu {activeIndex + 1} / {questions.length}
+                  </span>
+                </div>
+                <h2 className="font-heading text-[16.5px] font-extrabold text-ink mt-1">
+                  {selectedQuiz.title}
+                </h2>
               </div>
-              <h2 className="font-heading text-[16px] font-bold text-primary mt-1">
-                {selectedQuiz.title}
-              </h2>
+
+              <div className="flex items-center gap-2.5">
+                {sessionMode === 'EXAM' && (
+                  <div
+                    className={`pill-playful px-3 py-1 font-mono text-[14px] ${
+                      isTimeWarning
+                        ? 'bg-danger-soft border-red-400 dark:border-red-700 text-danger'
+                        : 'bg-amberbrand-soft border-amber-400 dark:border-amber-600 text-ai'
+                    }`}
+                  >
+                    <Clock size={15.5} strokeWidth={2.2} />
+                    <span>{fmtTime(secondsLeft)}</span>
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (
+                      sessionMode === 'PRACTICE' ||
+                      window.confirm(
+                        'Thoát khỏi phòng thi? Bản nháp đáp án của bạn vẫn được giữ trên trình duyệt.'
+                      )
+                    ) {
+                      setIsTaking(false);
+                    }
+                  }}
+                  className="btn-tactile-secondary px-3 py-1.5 text-[12px]"
+                >
+                  Thoát phiên
+                </button>
+              </div>
             </div>
 
-            <div className="flex items-center gap-2.5">
-              {sessionMode === 'EXAM' && (
+            <div className="flex items-center gap-3">
+              <div className="progress-tactile-track flex-1">
                 <div
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border font-mono font-bold text-[14px] tabular-nums ${
-                    isTimeWarning
-                      ? 'bg-danger-soft border-red-300 dark:border-red-800 text-danger'
-                      : 'bg-ai-soft border-amber-300 dark:border-amber-700/80 text-ai'
-                  }`}
-                >
-                  <Clock size={16} strokeWidth={1.75} />
-                  <span>{fmtTime(secondsLeft)}</span>
-                </div>
-              )}
-
-              <button
-                type="button"
-                onClick={() => {
-                  if (
-                    sessionMode === 'PRACTICE' ||
-                    window.confirm(
-                      'Thoát khỏi phòng thi? Bản nháp đáp án của bạn vẫn được giữ trên trình duyệt.'
-                    )
-                  ) {
-                    setIsTaking(false);
-                  }
-                }}
-                className="px-3 py-1.5 rounded-lg border border-borderline text-[12px] font-semibold text-ink-secondary hover:text-ink hover:bg-subtle"
-              >
-                Thoát phiên
-              </button>
+                  className="progress-tactile-fill bg-emerald-500"
+                  style={{ width: `${Math.max(4, Math.round((answeredCount / Math.max(1, questions.length)) * 100))}%` }}
+                />
+              </div>
+              <span className="text-[12px] font-heading font-extrabold text-ink-secondary tabular-nums shrink-0">
+                Đã làm {answeredCount}/{questions.length}
+              </span>
             </div>
           </div>
 
@@ -548,9 +570,9 @@ export default function QuizAIPage() {
                   type="button"
                   disabled={activeIndex === 0}
                   onClick={() => setActiveIndex((prev) => Math.max(0, prev - 1))}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-borderline bg-surface hover:bg-subtle disabled:opacity-40 text-[13px] font-semibold text-ink"
+                  className="btn-tactile-secondary px-4 py-2 text-[13px]"
                 >
-                  <ArrowLeft size={15} strokeWidth={1.75} />
+                  <ArrowLeft size={15} strokeWidth={2.1} />
                   <span>Câu trước</span>
                 </button>
 
@@ -558,19 +580,19 @@ export default function QuizAIPage() {
                   <button
                     type="button"
                     onClick={() => setActiveIndex((prev) => Math.min(questions.length - 1, prev + 1))}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary-solid hover:bg-primary-solidhover text-white text-[13px] font-semibold transition duration-150"
+                    className="btn-tactile-primary px-5 py-2 text-[13px]"
                   >
                     <span>Câu tiếp theo</span>
-                    <ArrowRight size={15} strokeWidth={1.75} />
+                    <ArrowRight size={15} strokeWidth={2.1} />
                   </button>
                 ) : (
                   sessionMode === 'EXAM' && (
                     <button
                       type="button"
                       onClick={() => setConfirmSubmitOpen(true)}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-accent-solid hover:bg-accent-solidhover text-white text-[13px] font-semibold transition duration-150"
+                      className="btn-tactile-accent px-5 py-2 text-[13px]"
                     >
-                      <Send size={15} strokeWidth={1.75} />
+                      <Send size={15} strokeWidth={2.1} />
                       <span>Kiểm tra lại & Nộp bài</span>
                     </button>
                   )
@@ -622,11 +644,11 @@ export default function QuizAIPage() {
             )}
           </div>
 
-          <div className="flex items-center justify-end gap-2 pt-2">
+          <div className="flex items-center justify-end gap-2.5 pt-2">
             <button
               type="button"
               onClick={() => setConfirmSubmitOpen(false)}
-              className="px-3.5 py-2 rounded-lg border border-borderline text-[13px] font-semibold text-ink-secondary hover:text-ink hover:bg-subtle"
+              className="btn-tactile-secondary px-4 py-2 text-[13px]"
             >
               Quay lại kiểm tra
             </button>
@@ -634,7 +656,7 @@ export default function QuizAIPage() {
               type="button"
               disabled={submitting}
               onClick={executeSubmitExam}
-              className="px-4 py-2 rounded-lg bg-primary-solid hover:bg-primary-solidhover text-white text-[13px] font-semibold"
+              className="btn-tactile-primary px-5 py-2 text-[13px]"
             >
               {submitting ? 'Đang chấm...' : 'Xác nhận nộp bài'}
             </button>
@@ -645,16 +667,22 @@ export default function QuizAIPage() {
       {/* Kết quả chấm điểm chi tiết + Chẩn đoán Siêu nhận thức lỗi sai + AI Recommendation */}
       {result && (
         <section className="grid grid-cols-1 xl:grid-cols-12 gap-5 mb-6 items-start">
-          <div className="xl:col-span-8 bg-surface rounded-lg border border-borderline p-5 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-borderline">
-              <div>
-                <h2 className="font-heading text-[16px] font-bold text-primary">
-                  Kết quả bài thi: {result.quiz_title}
-                </h2>
-                <p className="text-[12.5px] text-ink-muted tabular-nums">
-                  Trả lời đúng {result.correct_count}/{result.total_questions} câu • Thời gian làm:{' '}
-                  {result.time_spent_sec}s
-                </p>
+          <div className="xl:col-span-8 card-tactile p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b-2 border-bordersubtle">
+              <div className="flex items-center gap-3">
+                <StemMascot
+                  size="sm"
+                  mood={Number(result.score) >= 8.0 ? 'cheer' : 'encourage'}
+                />
+                <div>
+                  <h2 className="font-heading text-[17px] font-extrabold text-primary">
+                    Kết quả bài thi: {result.quiz_title}
+                  </h2>
+                  <p className="text-[12.5px] text-ink-muted tabular-nums">
+                    Trả lời đúng {result.correct_count}/{result.total_questions} câu • Thời gian làm:{' '}
+                    {result.time_spent_sec}s
+                  </p>
+                </div>
               </div>
               <div className="text-right tabular-nums">
                 <p className="font-heading text-[24px] font-bold text-accent">

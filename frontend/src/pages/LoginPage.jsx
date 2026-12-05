@@ -12,13 +12,13 @@ import {
 } from 'lucide-react';
 import LoginPreviewCanvas from '../components/Auth/LoginPreviewCanvas';
 import DisciplineArt from '../components/UI/DisciplineArt';
+import StemMascot from '../components/UI/StemMascot';
 import ThemeToggle from '../components/UI/ThemeToggle';
 import { DISCIPLINE_META, GRADE_LEVELS } from '../constants/stemConstants';
 import { useAuth } from '../context/AuthContext';
-import api from '../services/api';
 
 const DEMO_ACCOUNTS = [
-  { key: 'hs_nhu', roleLabel: 'Học sinh', handle: 'hs_nhu • Lớp 10' },
+  { key: 'hs_nhu', roleLabel: 'Học sinh', handle: 'hs_nhu • Lớp 8' },
   { key: 'gv_phuc', roleLabel: 'Giáo viên', handle: 'gv_phuc • STEM' },
   { key: 'admin_hoang', roleLabel: 'Quản trị', handle: 'admin_hoang' },
 ];
@@ -26,7 +26,7 @@ const DEMO_ACCOUNTS = [
 const DISCIPLINE_LIST = Object.values(DISCIPLINE_META);
 
 export default function LoginPage() {
-  const { login } = useAuth();
+  const { login, register } = useAuth();
   const navigate = useNavigate();
 
   const [mode, setMode] = useState('login');
@@ -54,9 +54,8 @@ export default function LoginPage() {
     setError('');
     setLoading(true);
     try {
-      const res = await api.post('/auth/login', { identifier: identifier.trim(), password });
-      login(res.data.access_token, res.data.user);
-      redirectByRole(res.data.user.role);
+      const loggedInUser = await login(identifier.trim(), password);
+      redirectByRole(loggedInUser.role);
     } catch (err) {
       setError(
         err.response?.data?.detail || 'Đăng nhập thất bại. Vui lòng kiểm tra tài khoản hoặc kết nối máy chủ.'
@@ -71,15 +70,14 @@ export default function LoginPage() {
     setError('');
     setLoading(true);
     try {
-      const res = await api.post('/auth/register', {
+      const createdUser = await register({
         username: regUsername.trim(),
         email: regEmail.trim(),
         full_name: regFullName.trim(),
         grade_level: Number(regGrade),
         password: regPassword,
       });
-      login(res.data.access_token, res.data.user);
-      redirectByRole(res.data.user.role);
+      redirectByRole(createdUser.role);
     } catch (err) {
       setError(
         err.response?.data?.detail || 'Đăng ký chưa thành công. Vui lòng kiểm tra lại thông tin.'
@@ -98,50 +96,56 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen bg-canvas text-ink grid grid-cols-1 lg:grid-cols-12">
-      {/* CỘT TRÁI (7/12 -> 8/12): KHÔNG GIAN EDITORIAL DAYLIGHT SÁNG BỪNG + CANVAS 4 CHẾ ĐỘ + 8 MÔN HỌC */}
-      <section className="hidden lg:flex lg:col-span-7 xl:col-span-8 min-h-screen daylight-grid border-r border-borderline p-8 xl:p-12 flex-col justify-between gap-6">
+      {/* CỘT TRÁI (7/12 -> 8/12): KHÔNG GIAN SỔ TAY CHẤM BI PLAYFUL DAYLIGHT + LINH VẬT BÍP + CANVAS 4 CHẾ ĐỘ */}
+      <section className="hidden lg:flex lg:col-span-7 xl:col-span-8 min-h-screen bg-dot-notebook border-r-2 border-borderline p-8 xl:p-12 flex-col justify-between gap-6">
         <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-[10px] bg-primary-solid text-white font-heading font-extrabold text-[15px] flex items-center justify-center">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-[12px] bg-primary-solid border-2 border-primary-lip shadow-[0_3px_0_0_var(--color-primary-lip)] text-white font-heading font-extrabold text-[15px] flex items-center justify-center">
               SE
             </div>
             <div>
-              <p className="font-heading text-[16px] font-extrabold text-ink leading-tight">
-                STEM-EduAI V5.2
+              <p className="font-heading text-[17px] font-extrabold text-ink leading-tight">
+                STEM-EduAI V7.1
               </p>
               <p className="text-[11.5px] text-ink-secondary">
                 Đề tài 125 • Khoa CNTT — Trường ĐH Nam Cần Thơ
               </p>
             </div>
           </div>
-          <span className="px-3 py-1 rounded-full bg-surface border border-borderline text-[11.5px] font-semibold text-primary">
+          <span className="pill-playful px-3 py-1 bg-surface border-borderline border-b-borderstrong text-[11.5px] text-primary">
             Chương trình GDPT 2018 • Khối 6–12
           </span>
         </div>
 
         <div className="space-y-5 max-w-3xl">
-          <div className="space-y-2">
-            <h1 className="font-heading text-[28px] xl:text-[34px] font-extrabold text-ink leading-[1.2]">
-              Học STEM bằng thực nghiệm trực quan, lộ trình kỹ năng và trợ lý AI
-            </h1>
-            <p className="text-[14.5px] text-ink-secondary leading-relaxed">
-              8 môn học chuyên sâu, 20 phòng thí nghiệm HTML5 Canvas 60 FPS, lớp học STEM hỏi–đáp KaTeX,
-              xưởng đồ thị giải tích và học bạ chứng nhận chuẩn A4 cho học sinh THCS & THPT.
-            </p>
+          <div className="flex items-center gap-4">
+            <StemMascot size="md" mood="wave" className="shrink-0" />
+            <div className="space-y-1.5 min-w-0">
+              <h1 className="font-heading text-[26px] xl:text-[32px] font-extrabold text-ink leading-[1.2]">
+                Học STEM, Lập trình và Tiếng Anh sinh động cùng trợ lý Bíp
+              </h1>
+              <p className="text-[14px] text-ink-secondary leading-relaxed">
+                8 môn STEM, 20 phòng thí nghiệm Canvas 60 FPS, Học Lập trình 5 ngôn ngữ, Tiếng Anh Lớp 1–12 luyện nói và lõi AI Machine Learning tự huấn luyện.
+              </p>
+            </div>
           </div>
 
-          <LoginPreviewCanvas />
+          <div className="rounded-[16px] border-2 border-borderline border-b-4 border-b-borderstrong bg-surface overflow-hidden">
+            <LoginPreviewCanvas />
+          </div>
 
-          {/* Lưới 8 Môn học Chuyên sâu sáng rõ */}
+          {/* Lưới 8 Môn học Chuyên sâu tactile gọn gàng */}
           <div className="grid grid-cols-2 xl:grid-cols-4 gap-2.5">
             {DISCIPLINE_LIST.map((d) => (
               <div
                 key={d.code}
-                className="card-paper px-3 py-2.5 flex items-center gap-2.5"
+                className="card-tactile px-3 py-2 flex items-center gap-2.5"
               >
-                <DisciplineArt code={d.code} color={d.color} size={26} />
+                <span className={`w-8 h-8 rounded-[10px] ${d.softBg} flex items-center justify-center shrink-0`}>
+                  <DisciplineArt code={d.code} color={d.color} size={22} />
+                </span>
                 <div className="min-w-0">
-                  <p className="font-heading text-[12.5px] font-bold text-ink truncate">
+                  <p className="font-heading text-[12.5px] font-extrabold text-ink truncate">
                     {d.shortName}
                   </p>
                   <p className="text-[10.5px] font-mono text-ink-muted">{d.subjectCode}</p>
@@ -274,10 +278,10 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full inline-flex items-center justify-center gap-2 bg-primary-solid hover:bg-primary-solidhover disabled:opacity-50 text-white font-semibold py-2.5 rounded-[10px] text-[14px] transition duration-150"
+                className="btn-tactile-primary w-full py-2.5 text-[14.5px]"
               >
                 <span>{loading ? 'Đang xác thực...' : 'Vào không gian học tập'}</span>
-                <ArrowRight size={16} strokeWidth={1.75} />
+                <ArrowRight size={16} strokeWidth={2.2} />
               </button>
             </form>
           ) : (
@@ -350,7 +354,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full bg-accent-solid hover:bg-accent-solidhover disabled:opacity-50 text-white font-semibold py-2.5 rounded-[10px] text-[14px] transition duration-150"
+                className="btn-tactile-accent w-full py-2.5 text-[14.5px]"
               >
                 {loading ? 'Đang tạo tài khoản...' : 'Đăng ký & Bắt đầu học'}
               </button>
@@ -359,9 +363,9 @@ export default function LoginPage() {
         </div>
 
         {/* Chọn nhanh tài khoản demo */}
-        <div className="w-full max-w-md mx-auto pt-4 border-t border-bordersubtle space-y-2.5">
+        <div className="w-full max-w-md mx-auto pt-4 border-t-2 border-bordersubtle space-y-2.5">
           <div className="flex items-center justify-between text-[11.5px] text-ink-muted">
-            <span className="font-semibold">Tài khoản trải nghiệm nhanh</span>
+            <span className="font-heading font-extrabold">Tài khoản trải nghiệm nhanh</span>
             <span className="font-mono">Mật khẩu: 123456</span>
           </div>
           <div className="grid grid-cols-3 gap-2">
@@ -372,15 +376,11 @@ export default function LoginPage() {
                   type="button"
                   key={acc.key}
                   onClick={() => fillDemo(acc.key)}
-                  className={`p-2.5 rounded-[10px] border text-left transition duration-150 ${
-                    selected
-                      ? 'bg-primary-soft border-primary'
-                      : 'bg-subtle/60 hover:bg-subtle border-borderline'
-                  }`}
+                  className={`choice-tactile p-2.5 text-left ${selected ? 'choice-tactile-selected' : ''}`}
                 >
                   <div className="flex items-center justify-between gap-1">
-                    <span className="text-[12px] font-bold text-ink">{acc.roleLabel}</span>
-                    {selected && <CheckCircle2 size={13} className="text-primary shrink-0" />}
+                    <span className="font-heading text-[12px] font-extrabold text-ink">{acc.roleLabel}</span>
+                    {selected && <CheckCircle2 size={13.5} className="text-primary shrink-0" />}
                   </div>
                   <span className="text-[10.5px] font-mono text-ink-muted block truncate">
                     {acc.handle}

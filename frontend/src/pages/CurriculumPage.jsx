@@ -575,10 +575,9 @@ export default function CurriculumPage() {
                 key={card.code}
                 type="button"
                 onClick={() => handleSelectDiscipline(card.code)}
-                className={`p-3 rounded-[10px] border text-left transition duration-150 flex items-center gap-2.5 ${
-                  active
-                    ? 'bg-primary-soft border-primary text-primary'
-                    : 'bg-surface border-borderline text-ink hover:bg-subtle'
+                style={{ '--card-accent': card.color }}
+                className={`card-tactile card-interactive p-3 text-left flex items-center gap-2.5 ${
+                  active ? 'border-primary border-b-primary bg-primary-soft/40 text-primary' : 'text-ink'
                 }`}
               >
                 <DisciplineArt code={card.artCode} color={card.color} size={26} />
@@ -601,10 +600,9 @@ export default function CurriculumPage() {
                   type="button"
                   key={d.code}
                   onClick={() => handleSelectDiscipline(d.code)}
-                  className={`p-3 rounded-[10px] border text-left transition duration-150 flex items-center gap-2.5 ${
-                    active
-                      ? 'bg-primary-soft border-primary text-primary'
-                      : 'card-paper text-ink hover:bg-subtle hover:border-primary/40'
+                  style={{ '--card-accent': d.accent_color }}
+                  className={`card-tactile card-interactive p-3 text-left flex items-center gap-2.5 ${
+                    active ? 'border-primary border-b-primary bg-primary-soft/40 text-primary' : 'text-ink'
                   }`}
                 >
                   <span

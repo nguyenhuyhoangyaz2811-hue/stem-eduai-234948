@@ -15,6 +15,7 @@ import AppShell from '../components/Layout/AppShell';
 import SimulationThumbnail from '../components/Simulations/SimulationThumbnail';
 import { getSimulationSpec } from '../components/Simulations/simulationRegistry';
 import DisciplineArt from '../components/UI/DisciplineArt';
+import PlayfulPageBanner from '../components/UI/PlayfulPageBanner';
 import { CardSkeleton } from '../components/UI/Skeleton';
 import { useAuth } from '../context/AuthContext';
 import { DISCIPLINE_META, THCS_MAX_GRADE, getEducationLevel } from '../constants/stemConstants';
@@ -121,14 +122,27 @@ export default function SimulationCatalogPage() {
       actions={
         <Link
           to="/sandbox"
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] border border-borderline bg-surface hover:bg-subtle text-[12.5px] font-semibold text-primary"
+          className="btn-tactile-secondary px-3.5 py-1.5 text-[12.5px] text-primary"
         >
-          <FunctionSquare size={14.5} strokeWidth={1.75} />
+          <FunctionSquare size={15} strokeWidth={2.1} />
           <span>Xưởng Đồ thị & Thuật toán</span>
         </Link>
       }
     >
       <div className="space-y-5">
+        <PlayfulPageBanner
+          icon={FlaskConical}
+          tone="primary"
+          badge="20 Phòng Lab HTML5 Canvas • 60 FPS"
+          title="Thí nghiệm tương tác trực quan theo 8 môn STEM"
+          subtitle="Kéo thả thông số, chốt đường cong so sánh, hoàn thành nhiệm vụ Lab và xuất dữ liệu CSV."
+          mascotMood="focus"
+          actions={
+            <span className="pill-playful px-3 py-1 bg-success-soft border-emerald-400/70 text-success text-[12px]">
+              Đã thực hành {totalPracticedLabs}/{simulations.length} phòng
+            </span>
+          }
+        />
         {/* Thanh lọc 4 trụ cột + Ô tìm kiếm */}
         <section className="space-y-3 pb-4 border-b border-borderline">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
@@ -303,7 +317,7 @@ export default function SimulationCatalogPage() {
                 <article
                   key={sim.sim_id}
                   style={{ '--card-accent': sim.discipline_color || discMeta.color }}
-                  className="card-paper card-interactive overflow-hidden flex flex-col"
+                  className="card-tactile card-interactive overflow-hidden flex flex-col"
                 >
                   <Link to={`/simulations/${sim.sim_id}`} className="block">
                     <SimulationThumbnail simType={sim.sim_type} />
@@ -351,10 +365,10 @@ export default function SimulationCatalogPage() {
 
                       <Link
                         to={`/simulations/${sim.sim_id}`}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] bg-primary-solid hover:bg-primary-solidhover text-white text-[12.5px] font-semibold transition duration-150"
+                        className="btn-tactile-primary px-3.5 py-1.5 text-[12.5px]"
                       >
                         <span>Vào phòng Lab</span>
-                        <ArrowRight size={14} strokeWidth={1.75} />
+                        <ArrowRight size={14} strokeWidth={2.1} />
                       </Link>
                     </div>
                   </div>

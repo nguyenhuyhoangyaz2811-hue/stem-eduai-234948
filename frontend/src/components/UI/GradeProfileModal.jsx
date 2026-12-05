@@ -96,10 +96,8 @@ function GradeProfileForm({ onClose }) {
                   disabled={saving}
                   onClick={() => setGrade(g)}
                   className={cn(
-                    'relative flex items-center justify-center gap-1 px-2 py-3 rounded-[10px] border text-[13.5px] font-semibold tabular-nums transition duration-150 ease-out disabled:opacity-60 disabled:cursor-not-allowed',
-                    active
-                      ? 'border-primary bg-primary-soft text-primary'
-                      : 'border-borderline bg-surface text-ink hover:border-primary/50 hover:bg-subtle'
+                    'choice-tactile relative flex items-center justify-center gap-1 px-2 py-3 text-[13.5px] font-heading font-extrabold tabular-nums disabled:opacity-60 disabled:cursor-not-allowed',
+                    active ? 'choice-tactile-selected text-primary' : 'text-ink'
                   )}
                 >
                   {active && <Check size={14} strokeWidth={2.25} aria-hidden="true" />}
@@ -124,10 +122,8 @@ function GradeProfileForm({ onClose }) {
                 disabled={saving}
                 onClick={() => setTextbook(tb.code)}
                 className={cn(
-                  'text-left px-3 py-2.5 rounded-[10px] border transition duration-150 ease-out disabled:opacity-60 disabled:cursor-not-allowed',
-                  active
-                    ? 'border-primary bg-primary-soft'
-                    : 'border-borderline bg-surface hover:border-primary/50 hover:bg-subtle'
+                  'choice-tactile text-left px-3 py-2.5 disabled:opacity-60 disabled:cursor-not-allowed',
+                  active && 'choice-tactile-selected'
                 )}
               >
                 <span
@@ -164,12 +160,12 @@ function GradeProfileForm({ onClose }) {
         </div>
       )}
 
-      <div className="flex items-center justify-end gap-2 pt-1">
+      <div className="flex items-center justify-end gap-2.5 pt-1">
         <button
           type="button"
           onClick={onClose}
           disabled={saving}
-          className="px-3.5 py-2 rounded-[10px] border border-borderline bg-surface hover:bg-subtle text-[13px] font-semibold text-ink transition duration-150 disabled:opacity-60"
+          className="btn-tactile-secondary px-4 py-2 text-[13px]"
         >
           Hủy
         </button>
@@ -177,7 +173,7 @@ function GradeProfileForm({ onClose }) {
           type="button"
           onClick={handleSave}
           disabled={saving}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-[10px] bg-primary-solid hover:bg-primary-solidhover text-white text-[13px] font-semibold transition duration-150 disabled:opacity-70 disabled:cursor-not-allowed"
+          className="btn-tactile-primary px-5 py-2 text-[13px]"
         >
           {saving && <Loader2 size={15} strokeWidth={2} className="animate-spin" aria-hidden="true" />}
           <span>{saving ? 'Đang lưu...' : 'Lưu thay đổi'}</span>

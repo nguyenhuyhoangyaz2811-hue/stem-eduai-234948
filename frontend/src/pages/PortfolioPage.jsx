@@ -80,9 +80,9 @@ export default function PortfolioPage() {
         <button
           type="button"
           onClick={() => window.print()}
-          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-[10px] border border-borderline bg-surface hover:bg-subtle text-[12.5px] font-semibold text-ink"
+          className="btn-tactile-primary px-4 py-1.5 text-[12.5px]"
         >
-          <Printer size={14.5} strokeWidth={1.75} />
+          <Printer size={14.5} strokeWidth={2.1} />
           <span>In Phiếu Học bạ A4</span>
         </button>
       }
@@ -114,8 +114,8 @@ export default function PortfolioPage() {
           <section className="card-paper overflow-hidden">
             <div className="blueprint-header px-6 py-5 border-b border-borderline flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <div className="space-y-1">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-primary">
-                  Học bạ Điện tử Thông tư 22/2021/TT-BGDĐT • STEM-EduAI V5.2
+                <p className="text-[11px] font-heading font-extrabold uppercase tracking-wider text-primary">
+                  Học bạ Điện tử Thông tư 22/2021/TT-BGDĐT • STEM-EduAI V7.1
                 </p>
                 <h2 className="font-heading text-[22px] font-extrabold text-ink">
                   {student.full_name}

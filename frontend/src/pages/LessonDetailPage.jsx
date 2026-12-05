@@ -139,6 +139,9 @@ export default function LessonDetailPage() {
       showToast(
         nextState ? 'Đã đánh dấu hoàn thành bài học 5E.' : 'Đã chuyển bài học về trạng thái đang học.'
       );
+      if (nextState && typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('stem:celebrate'));
+      }
     } catch (err) {
       showToast(err.response?.data?.detail || 'Không thể cập nhật tiến độ bài học.', 'error');
     } finally {
@@ -581,8 +584,13 @@ export default function LessonDetailPage() {
                     <button
                       type="button"
                       disabled={selectedCheckIdx === null}
-                      onClick={() => setCheckSubmitted(true)}
-                      className="px-4 py-1.5 rounded-lg bg-accent-solid hover:bg-accent-solidhover disabled:opacity-50 text-white text-[12.5px] font-semibold"
+                      onClick={() => {
+                        setCheckSubmitted(true);
+                        if (selectedCheckIdx === conceptCheck.correct_index && typeof window !== 'undefined') {
+                          window.dispatchEvent(new CustomEvent('stem:celebrate'));
+                        }
+                      }}
+                      className="btn-tactile-accent px-4 py-2 text-[12.5px]"
                     >
                       Xác nhận hiểu bài
                     </button>

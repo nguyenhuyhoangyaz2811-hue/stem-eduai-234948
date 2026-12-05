@@ -143,7 +143,7 @@ def test_v5_1_01_deep_health_version_5_1_and_7_migrations_fk_clean(v51_env):
     assert res.status_code == 200
     body = res.json()
     assert body["status"] == "ok"
-    assert body["version"].startswith("5.")
+    assert body["version"].startswith(("5.", "6.", "7."))
     assert body["db_integrity"] == "ok"
     assert body["foreign_key_issues"] == 0
     assert body["migrations_applied"] >= 7

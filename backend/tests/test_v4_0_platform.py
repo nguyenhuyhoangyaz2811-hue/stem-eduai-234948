@@ -91,7 +91,7 @@ def test_v4_01_deep_health_version_4_and_five_migrations(v4_env):
     assert res.status_code == 200
     body = res.json()
     assert body["status"] == "ok"
-    assert body["version"].startswith(("4.", "5."))
+    assert body["version"].startswith(("4.", "5.", "6.", "7."))
     assert body["db_integrity"] == "ok"
     assert body["migrations_applied"] >= 5
     assert "v4.0.0_disciplines_gamification_companion" in body["migration_versions"]

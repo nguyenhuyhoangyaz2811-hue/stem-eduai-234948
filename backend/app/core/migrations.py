@@ -2597,6 +2597,242 @@ def _migration_v5_2_0_student_grade_profile(conn: sqlite3.Connection) -> None:
         raise RuntimeError(f"Vi phạm khóa ngoại sau migration v5.2.0: {[dict(r) for r in fk_issues]}")
 
 
+V6_0_CODING_TABLES_DDL = """
+CREATE TABLE IF NOT EXISTS coding_tracks (
+    track_id     INTEGER PRIMARY KEY AUTOINCREMENT,
+    slug         TEXT NOT NULL UNIQUE,
+    name         TEXT NOT NULL,
+    category     TEXT NOT NULL CHECK(category IN ('LANGUAGE', 'WEB_UI')),
+    tagline      TEXT NOT NULL,
+    accent_color TEXT NOT NULL,
+    sort_order   INTEGER NOT NULL DEFAULT 1
+);
+
+CREATE TABLE IF NOT EXISTS coding_lessons (
+    lesson_id        INTEGER PRIMARY KEY AUTOINCREMENT,
+    track_id         INTEGER NOT NULL REFERENCES coding_tracks(track_id) ON DELETE CASCADE,
+    slug             TEXT NOT NULL UNIQUE,
+    level_code       TEXT NOT NULL CHECK(level_code IN ('PRIMARY', 'MIDDLE', 'HIGH', 'UNIVERSITY')),
+    order_index      INTEGER NOT NULL DEFAULT 1,
+    title            TEXT NOT NULL,
+    duration_min     INTEGER NOT NULL DEFAULT 20,
+    summary          TEXT NOT NULL,
+    diagram_type     TEXT NOT NULL,
+    theory_md        TEXT NOT NULL,
+    example_code     TEXT NOT NULL,
+    trace_steps_json TEXT NOT NULL DEFAULT '[]',
+    why_written      TEXT NOT NULL,
+    why_output       TEXT NOT NULL,
+    common_pitfall   TEXT NOT NULL,
+    starter_html     TEXT NOT NULL DEFAULT '',
+    starter_css      TEXT NOT NULL DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS coding_exercises (
+    exercise_id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    lesson_id             INTEGER NOT NULL REFERENCES coding_lessons(lesson_id) ON DELETE CASCADE,
+    order_index           INTEGER NOT NULL DEFAULT 1,
+    exercise_type         TEXT NOT NULL CHECK(exercise_type IN ('PREDICT_OUTPUT', 'FILL_CODE', 'FIX_BUG', 'HTML_CSS_LIVE')),
+    prompt_md             TEXT NOT NULL,
+    starter_code          TEXT NOT NULL DEFAULT '',
+    expected_answers_json TEXT NOT NULL DEFAULT '[]',
+    validation_rules_json TEXT NOT NULL DEFAULT '{}',
+    hint_text             TEXT NOT NULL DEFAULT '',
+    solution_code         TEXT NOT NULL,
+    why_solution          TEXT NOT NULL,
+    why_result            TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS coding_progress (
+    progress_id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id               INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    lesson_id             INTEGER NOT NULL REFERENCES coding_lessons(lesson_id) ON DELETE CASCADE,
+    is_completed          INTEGER NOT NULL DEFAULT 0 CHECK(is_completed IN (0, 1)),
+    solved_exercises_json TEXT NOT NULL DEFAULT '[]',
+    updated_at            DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(user_id, lesson_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_coding_lessons_track_level
+    ON coding_lessons(track_id, level_code, order_index);
+CREATE INDEX IF NOT EXISTS idx_coding_exercises_lesson
+    ON coding_exercises(lesson_id, order_index);
+CREATE INDEX IF NOT EXISTS idx_coding_progress_user
+    ON coding_progress(user_id, lesson_id);
+"""
+
+
+def _ensure_v6_0_coding_seeded(conn: sqlite3.Connection) -> None:
+    if not (_table_exists(conn, "coding_tracks") and _table_exists(conn, "coding_lessons")):
+        return
+    from app.core.seed_v6_0_coding_academy import seed_v6_0_coding_academy
+
+    seed_v6_0_coding_academy(conn)
+
+
+def _migration_v6_0_0_coding_academy(conn: sqlite3.Connection) -> None:
+    """Tạo 4 bảng 3NF độc lập cho Phân hệ Học Lập trình V6.0 và nạp 5 nhánh / 20 bài học."""
+    conn.executescript(V6_0_CODING_TABLES_DDL)
+    _ensure_v6_0_coding_seeded(conn)
+    fk_issues = conn.execute("PRAGMA foreign_key_check;").fetchall()
+    if fk_issues:
+        raise RuntimeError(f"Vi phạm khóa ngoại sau migration v6.0.0: {[dict(r) for r in fk_issues]}")
+
+
+V6_1_ENGLISH_TABLES_DDL = """
+CREATE TABLE IF NOT EXISTS english_tracks (
+    track_id     INTEGER PRIMARY KEY AUTOINCREMENT,
+    slug         TEXT NOT NULL UNIQUE,
+    name         TEXT NOT NULL,
+    category     TEXT NOT NULL CHECK(category IN ('K12', 'COMMUNICATION', 'CERTIFICATE')),
+    tagline      TEXT NOT NULL,
+    accent_color TEXT NOT NULL,
+    sort_order   INTEGER NOT NULL DEFAULT 1
+);
+
+CREATE TABLE IF NOT EXISTS english_lessons (
+    lesson_id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    track_id             INTEGER NOT NULL REFERENCES english_tracks(track_id) ON DELETE CASCADE,
+    slug                 TEXT NOT NULL UNIQUE,
+    level_code           TEXT NOT NULL,
+    grade_number         INTEGER NULL CHECK(grade_number IS NULL OR grade_number BETWEEN 1 AND 12),
+    cert_code            TEXT NULL CHECK(cert_code IS NULL OR cert_code IN ('IELTS', 'TOEIC', 'VSTEP', 'CAMBRIDGE')),
+    cefr_level           TEXT NOT NULL,
+    order_index          INTEGER NOT NULL DEFAULT 1,
+    title                TEXT NOT NULL,
+    duration_min         INTEGER NOT NULL DEFAULT 20,
+    summary              TEXT NOT NULL,
+    vocab_json           TEXT NOT NULL DEFAULT '[]',
+    grammar_md           TEXT NOT NULL,
+    formula_json         TEXT NOT NULL DEFAULT '[]',
+    dialogue_json        TEXT NOT NULL DEFAULT '[]',
+    common_mistakes_json TEXT NOT NULL DEFAULT '[]'
+);
+
+CREATE TABLE IF NOT EXISTS english_exercises (
+    exercise_id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    lesson_id             INTEGER NOT NULL REFERENCES english_lessons(lesson_id) ON DELETE CASCADE,
+    order_index           INTEGER NOT NULL DEFAULT 1,
+    exercise_type         TEXT NOT NULL CHECK(exercise_type IN ('MCQ', 'FILL_BLANK', 'SENTENCE_ORDER', 'LISTEN_PICK')),
+    prompt_text           TEXT NOT NULL,
+    audio_text            TEXT NOT NULL DEFAULT '',
+    options_json          TEXT NOT NULL DEFAULT '[]',
+    expected_answers_json TEXT NOT NULL DEFAULT '[]',
+    hint_text             TEXT NOT NULL DEFAULT '',
+    why_correct           TEXT NOT NULL,
+    grammar_tip           TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS english_progress (
+    progress_id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id               INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    lesson_id             INTEGER NOT NULL REFERENCES english_lessons(lesson_id) ON DELETE CASCADE,
+    is_completed          INTEGER NOT NULL DEFAULT 0 CHECK(is_completed IN (0, 1)),
+    solved_exercises_json TEXT NOT NULL DEFAULT '[]',
+    updated_at            DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(user_id, lesson_id)
+);
+
+CREATE TABLE IF NOT EXISTS english_user_prefs (
+    user_id           INTEGER PRIMARY KEY REFERENCES users(user_id) ON DELETE CASCADE,
+    selected_category TEXT NOT NULL DEFAULT 'K12' CHECK(selected_category IN ('K12', 'COMMUNICATION', 'CERTIFICATE')),
+    k12_grade         INTEGER NOT NULL DEFAULT 8 CHECK(k12_grade BETWEEN 1 AND 12),
+    comm_level        TEXT NOT NULL DEFAULT 'ZERO' CHECK(comm_level IN ('ZERO', 'BASIC', 'CONVERSATIONAL', 'CONFIDENT')),
+    target_cert       TEXT NOT NULL DEFAULT 'IELTS' CHECK(target_cert IN ('IELTS', 'TOEIC', 'VSTEP', 'CAMBRIDGE')),
+    accent            TEXT NOT NULL DEFAULT 'en-US' CHECK(accent IN ('en-US', 'en-GB')),
+    updated_at        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_english_lessons_filter
+    ON english_lessons(track_id, grade_number, cert_code, level_code, order_index);
+CREATE INDEX IF NOT EXISTS idx_english_exercises_lesson
+    ON english_exercises(lesson_id, order_index);
+CREATE INDEX IF NOT EXISTS idx_english_progress_user
+    ON english_progress(user_id, lesson_id);
+"""
+
+
+def _ensure_v6_1_english_seeded(conn: sqlite3.Connection) -> None:
+    if not (_table_exists(conn, "english_tracks") and _table_exists(conn, "english_lessons")):
+        return
+    from app.core.seed_v6_1_english_studio import seed_v6_1_english_studio
+
+    seed_v6_1_english_studio(conn)
+
+
+def _migration_v6_1_0_english_studio(conn: sqlite3.Connection) -> None:
+    """Tạo 5 bảng 3NF độc lập cho English Studio V6.1 và nạp 20 bài học / 60 bài tập Tiếng Anh."""
+    conn.executescript(V6_1_ENGLISH_TABLES_DDL)
+    _ensure_v6_1_english_seeded(conn)
+    fk_issues = conn.execute("PRAGMA foreign_key_check;").fetchall()
+    if fk_issues:
+        raise RuntimeError(f"Vi phạm khóa ngoại sau migration v6.1.0: {[dict(r) for r in fk_issues]}")
+
+
+V7_0_ML_DOCS_SPEAKING_DDL = """
+CREATE TABLE IF NOT EXISTS ml_training_runs (
+    run_id                   INTEGER PRIMARY KEY AUTOINCREMENT,
+    model_version            TEXT NOT NULL,
+    algorithm_summary        TEXT NOT NULL,
+    dataset_size             INTEGER NOT NULL,
+    train_size               INTEGER NOT NULL,
+    test_size                INTEGER NOT NULL,
+    accuracy                 REAL NOT NULL,
+    macro_f1                 REAL NOT NULL,
+    precision_macro          REAL NOT NULL,
+    recall_macro             REAL NOT NULL,
+    cv_f1_mean               REAL NOT NULL,
+    score_mae                REAL NOT NULL,
+    score_rmse               REAL NOT NULL,
+    score_r2                 REAL NOT NULL,
+    confusion_matrix_json    TEXT NOT NULL,
+    feature_importances_json TEXT NOT NULL,
+    trained_by               INTEGER NULL REFERENCES users(user_id) ON DELETE SET NULL,
+    created_at               DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS study_documents (
+    doc_id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id         INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    filename        TEXT NOT NULL,
+    file_type       TEXT NOT NULL CHECK(file_type IN ('PDF', 'DOCX', 'TXT', 'MD', 'TEXT')),
+    word_count      INTEGER NOT NULL DEFAULT 0,
+    subject_tag     TEXT NULL,
+    raw_excerpt     TEXT NULL,
+    summary_json    TEXT NOT NULL,
+    flashcards_json TEXT NOT NULL,
+    quiz_json       TEXT NOT NULL,
+    ai_source       TEXT NOT NULL,
+    sm2_imported    INTEGER NOT NULL DEFAULT 0 CHECK(sm2_imported IN (0, 1)),
+    created_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS english_speaking_attempts (
+    attempt_id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id            INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    lesson_id          INTEGER NULL REFERENCES english_lessons(lesson_id) ON DELETE SET NULL,
+    target_sentence    TEXT NOT NULL,
+    spoken_text        TEXT NOT NULL,
+    accuracy_pct       REAL NOT NULL CHECK(accuracy_pct BETWEEN 0 AND 100),
+    completeness_pct   REAL NOT NULL CHECK(completeness_pct BETWEEN 0 AND 100),
+    word_analysis_json TEXT NOT NULL,
+    accent             TEXT NOT NULL DEFAULT 'en-US',
+    created_at         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_study_documents_user ON study_documents(user_id, doc_id DESC);
+CREATE INDEX IF NOT EXISTS idx_speaking_attempts_user ON english_speaking_attempts(user_id, attempt_id DESC);
+"""
+
+
+def _migration_v7_0_0_ml_docs_speaking(conn: sqlite3.Connection) -> None:
+    """Tạo 3 bảng 3NF độc lập cho Lõi ML tự huấn luyện, Tài liệu AI và Luyện nói Tiếng Anh V7.0."""
+    conn.executescript(V7_0_ML_DOCS_SPEAKING_DDL)
+    fk_issues = conn.execute("PRAGMA foreign_key_check;").fetchall()
+    if fk_issues:
+        raise RuntimeError(f"Vi phạm khóa ngoại sau migration v7.0.0: {[dict(r) for r in fk_issues]}")
+
+
 MIGRATIONS: List[Tuple[str, str, Callable[[sqlite3.Connection], None]]] = [
     (
         "v2.0.0_multi_format_and_learning",
@@ -2638,6 +2874,21 @@ MIGRATIONS: List[Tuple[str, str, Callable[[sqlite3.Connection], None]]] = [
         "Học sinh tự chọn Khối lớp 6–12 và Bộ SGK (users.preferred_textbook)",
         _migration_v5_2_0_student_grade_profile,
     ),
+    (
+        "v6.0.0_coding_academy",
+        "Phân hệ Học Lập trình từ Số 0 đến Thành thạo (5 nhánh, 4 cấp độ, 20 bài học, 41 bài tập)",
+        _migration_v6_0_0_coding_academy,
+    ),
+    (
+        "v6.1.0_english_studio",
+        "Phân hệ Học Tiếng Anh toàn diện (Lớp 1–12 VN, Mất gốc → Giao tiếp 4 cấp, IELTS/TOEIC/VSTEP/Cambridge)",
+        _migration_v6_1_0_english_studio,
+    ),
+    (
+        "v7.0.0_ml_docs_speaking",
+        "Lõi Machine Learning tự huấn luyện (.joblib), Trợ lý đọc tài liệu PDF/DOCX và Luyện nói Tiếng Anh",
+        _migration_v7_0_0_ml_docs_speaking,
+    ),
 ]
 
 
@@ -2676,6 +2927,8 @@ def run_migrations(conn: sqlite3.Connection) -> List[str]:
     _ensure_v4_platform_seeded(conn)
     _ensure_v5_ecosystem_seeded(conn)
     _ensure_v5_1_gdpt2018_seeded(conn)
+    _ensure_v6_0_coding_seeded(conn)
+    _ensure_v6_1_english_seeded(conn)
     conn.commit()
     return newly_applied
 

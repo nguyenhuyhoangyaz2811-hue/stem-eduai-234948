@@ -80,7 +80,7 @@ export default function LearningPathPage() {
               </p>
             </div>
             {data && (
-              <div className="text-[12.5px] font-semibold text-ink tabular-nums bg-surface border border-borderline rounded-[10px] px-3.5 py-1.5">
+              <div className="pill-playful text-[12.5px] text-ink bg-surface border-borderline border-b-borderstrong px-3.5 py-1.5">
                 Tiến độ tuyến đang xem:{' '}
                 <span className="text-success">
                   {data.completed_count}/{data.total_count} trạm ({data.completion_pct}%)
@@ -217,12 +217,12 @@ export default function LearningPathPage() {
                       <button
                         type="button"
                         onClick={() => setSelectedNodeId(node.lesson_id)}
-                        className={`w-full text-left p-4 rounded-[10px] border transition duration-150 ${
+                        className={`choice-tactile w-full text-left p-4 ${
                           isSelected
-                            ? 'bg-primary-soft/70 border-primary shadow-sm'
+                            ? 'choice-tactile-selected'
                             : isRec
-                            ? 'bg-accent-soft/50 border-accent/60 hover:bg-accent-soft'
-                            : 'bg-surface border-borderline hover:bg-subtle/60'
+                              ? 'bg-accent-soft/50 border-accent/70'
+                              : ''
                         }`}
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
@@ -389,29 +389,29 @@ export default function LearningPathPage() {
                   <div className="space-y-2.5 pt-1">
                     <Link
                       to={`/lessons/${activeNode.lesson_id}`}
-                      className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-[10px] bg-primary-solid hover:bg-primary-solidhover text-white text-[13.5px] font-semibold transition duration-150"
+                      className="btn-tactile-primary w-full py-2.5 text-[13.5px]"
                     >
-                      <BookOpen size={16} strokeWidth={1.75} />
+                      <BookOpen size={16} strokeWidth={2.1} />
                       <span>Đọc bài học 5E ngay</span>
-                      <ArrowRight size={15} strokeWidth={1.75} />
+                      <ArrowRight size={15} strokeWidth={2.1} />
                     </Link>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       {activeNode.sim_id && (
                         <Link
                           to={`/simulations/${activeNode.sim_id}`}
-                          className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-[10px] border border-borderline bg-subtle hover:bg-surface text-[12.5px] font-semibold text-ink transition duration-150"
+                          className="btn-tactile-secondary px-3.5 py-2 text-[12.5px]"
                         >
-                          <FlaskConical size={15} strokeWidth={1.75} className="text-accent" />
+                          <FlaskConical size={15} strokeWidth={2.1} className="text-accent" />
                           <span>Vào phòng thí nghiệm</span>
                         </Link>
                       )}
                       {activeNode.quiz_id && (
                         <Link
                           to={`/quizzes/${activeNode.quiz_id}/result-ai`}
-                          className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-[10px] border border-borderline bg-subtle hover:bg-surface text-[12.5px] font-semibold text-ink transition duration-150"
+                          className="btn-tactile-secondary px-3.5 py-2 text-[12.5px]"
                         >
-                          <ClipboardCheck size={15} strokeWidth={1.75} className="text-primary" />
+                          <ClipboardCheck size={15} strokeWidth={2.1} className="text-primary" />
                           <span>Làm bài kiểm tra</span>
                         </Link>
                       )}

@@ -3,132 +3,158 @@
 @tailwind utilities;
 
 :root {
-  /* Chế độ Nền Sáng Mặc định (Editorial Daylight Paper — sáng bừng, ấm áp, sang trọng) */
-  --bg-canvas: #F7F6F2;
+  /* Tactile Playful Craft V7.1 — Playful Daylight (Sáng kem ấm, viền rõ, tương phản cao) */
+  --bg-canvas: #FAF8F3;
   --bg-surface: #FFFFFF;
-  --bg-subtle: #EFECE5;
-  --bg-elevated: #EFECE5;
+  --bg-subtle: #F3EFE6;
+  --bg-elevated: #F3EFE6;
   --bg-sidebar: #FFFFFF;
-  --bg-login-showcase: #EEF3FA;
-  --border-default: #E2DED4;
-  --border-subtle: #EEECE6;
-  --text-primary: #14151A;
-  --text-secondary: #525560;
-  --text-muted: #767A86;
-  --shadow-card: 0 1px 2px rgba(20, 21, 26, 0.04), 0 1px 1px rgba(20, 21, 26, 0.02);
-  --shadow-card-hover: 0 6px 16px -4px rgba(20, 21, 26, 0.08);
+  --bg-login-showcase: #F5F1E6;
+  --border-default: #E4DFD3;
+  --border-strong: #D2CBB9;
+  --border-subtle: #EFECE3;
+  --text-primary: #1A1D26;
+  --text-secondary: #535A6E;
+  --text-muted: #7C8499;
+  --shadow-card: 0 2px 0 rgba(210, 203, 185, 0.55);
+  --shadow-card-hover: 0 4px 0 rgba(30, 64, 175, 0.16);
 
-  /* Cặp màu thương hiệu Cobalt Học thuật & Cam San hô năng lượng */
-  --color-primary: #1D4ED8;
-  --color-primary-hover: #1E40AF;
+  /* Bảng màu tươi sáng có kỷ luật (Xanh Trời · Cam San hô · Xanh Ngọc · Vàng Mật ong) */
+  --color-primary: #2563EB;
+  --color-primary-hover: #1D4ED8;
+  --color-primary-lip: #1E40AF;
   --color-primary-soft: #EFF6FF;
-  --color-accent: #EA580C;
-  --color-accent-hover: #C2410C;
+
+  --color-accent: #F97316;
+  --color-accent-hover: #EA580C;
+  --color-accent-lip: #C2410C;
   --color-accent-soft: #FFF7ED;
 
-  /* Nút hành động chính có chữ trắng tương phản chuẩn WCAG AA+ */
-  --btn-primary-bg: #1D4ED8;
-  --btn-primary-hover: #1E40AF;
-  --btn-accent-bg: #EA580C;
-  --btn-accent-hover: #C2410C;
+  --btn-primary-bg: #2563EB;
+  --btn-primary-hover: #1D4ED8;
+  --btn-accent-bg: #F97316;
+  --btn-accent-hover: #EA580C;
 
   --bg-accent-soft: #FFF7ED;
   --border-accent-soft: #FDBA74;
+
+  --color-amber: #F59E0B;
+  --color-amber-lip: #B45309;
+  --color-amber-soft: #FFFBEB;
+
   --color-ai: #D97706;
-  --bg-ai-soft: #FEF3C7;
+  --bg-ai-soft: #FFFBEB;
   --border-ai-soft: #FCD34D;
-  --color-success: #059669;
+
+  --color-success: #10B981;
+  --color-success-lip: #047857;
+  --color-success-soft: #ECFDF5;
   --bg-success-soft: #ECFDF5;
   --border-success-soft: #6EE7B7;
-  --color-danger: #DC2626;
+
+  --color-danger: #EF4444;
+  --color-danger-lip: #B91C1C;
   --bg-danger-soft: #FEF2F2;
   --border-danger-soft: #FCA5A5;
 
   /* 4 Màu phân môn STEM gốc */
   --stem-sci: #0284C7;
   --stem-tech: #0F766E;
-  --stem-eng: #EA580C;
-  --stem-math: #BE123C;
+  --stem-eng: #F97316;
+  --stem-math: #E11D48;
 
-  /* 8 Màu khoáng vật riêng cho 8 Môn học Chuyên sâu V4.0 */
+  /* 8 Màu riêng cho 8 Môn học Chuyên sâu */
   --disc-physics: #0284C7;
-  --disc-chemistry: #059669;
+  --disc-chemistry: #10B981;
   --disc-biology: #16A34A;
-  --disc-astronomy: #1E3A8A;
-  --disc-cs: #0F766E;
-  --disc-electrical: #D97706;
-  --disc-robotics: #EA580C;
-  --disc-math: #BE123C;
+  --disc-astronomy: #1D4ED8;
+  --disc-cs: #0D9488;
+  --disc-electrical: #F59E0B;
+  --disc-robotics: #F97316;
+  --disc-math: #E11D48;
 
-  /* Thang 5 mức Bản đồ nhiệt chuyên cần 12 tuần & Vàng Chứng nhận Học thuật A4 (V5.0) */
-  --heat-0: #EAE7DF;
-  --heat-1: #C7D9F8;
-  --heat-2: #7BA8F0;
-  --heat-3: #2E67D6;
-  --heat-4: #163A5F;
+  /* Bản đồ nhiệt chuyên cần 12 tuần & Vàng Chứng nhận A4 */
+  --heat-0: #EAE6DC;
+  --heat-1: #BFDBFE;
+  --heat-2: #60A5FA;
+  --heat-3: #2563EB;
+  --heat-4: #1E40AF;
   --color-cert-gold: #B45309;
 
-  /* 4 màu xếp loại chuẩn Thông tư 22/2021/TT-BGDĐT (V5.1) */
+  /* 4 màu xếp loại chuẩn Thông tư 22/2021/TT-BGDĐT */
   --tt22-tot: #059669;
-  --tt22-kha: #1D4ED8;
+  --tt22-kha: #2563EB;
   --tt22-dat: #D97706;
   --tt22-chuadat: #DC2626;
-  --radius-base: 10px;
+  --radius-base: 14px;
 }
 
 .dark {
-  /* Chế độ Nền Tối (Obsidian Precision — phân tầng canvas → surface → elevated rõ ràng) */
-  --bg-canvas: #0D1017;
-  --bg-surface: #141923;
-  --bg-subtle: #1B2230;
-  --bg-elevated: #1B2230;
-  --bg-sidebar: #10141D;
-  --bg-login-showcase: #111723;
-  --border-default: #252E3F;
-  --border-subtle: #1D2432;
-  --text-primary: #F3F4F6;
-  --text-secondary: #9CA3AF;
-  --text-muted: #6B7280;
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.25);
-  --shadow-card-hover: 0 8px 20px -4px rgba(0, 0, 0, 0.45);
+  /* Cozy Midnight Studio — ấm áp, giữ nguyên độ dày tactile, không đen gắt lạnh lẽo */
+  --bg-canvas: #121622;
+  --bg-surface: #1A2030;
+  --bg-subtle: #232B3E;
+  --bg-elevated: #232B3E;
+  --bg-sidebar: #151A28;
+  --bg-login-showcase: #161C2C;
+  --border-default: #2B354C;
+  --border-strong: #394663;
+  --border-subtle: #21293B;
+  --text-primary: #F4F6FB;
+  --text-secondary: #A6B0C7;
+  --text-muted: #76829E;
+  --shadow-card: 0 2px 0 rgba(9, 12, 20, 0.7);
+  --shadow-card-hover: 0 4px 0 rgba(59, 130, 246, 0.25);
 
   --color-primary: #3B82F6;
   --color-primary-hover: #60A5FA;
-  --color-primary-soft: rgba(59, 130, 246, 0.14);
-  --color-accent: #F97316;
-  --color-accent-hover: #FB923C;
-  --color-accent-soft: rgba(249, 115, 22, 0.14);
+  --color-primary-lip: #1D4ED8;
+  --color-primary-soft: rgba(59, 130, 246, 0.16);
+
+  --color-accent: #FB923C;
+  --color-accent-hover: #FDBA74;
+  --color-accent-lip: #C2410C;
+  --color-accent-soft: rgba(251, 146, 60, 0.16);
 
   --btn-primary-bg: #2563EB;
-  --btn-primary-hover: #1D4ED8;
+  --btn-primary-hover: #3B82F6;
   --btn-accent-bg: #EA580C;
-  --btn-accent-hover: #C2410C;
+  --btn-accent-hover: #F97316;
 
-  --bg-accent-soft: rgba(251, 146, 60, 0.14);
-  --border-accent-soft: rgba(251, 146, 60, 0.35);
+  --bg-accent-soft: rgba(251, 146, 60, 0.16);
+  --border-accent-soft: rgba(251, 146, 60, 0.4);
+
+  --color-amber: #FBBF24;
+  --color-amber-lip: #B45309;
+  --color-amber-soft: rgba(245, 158, 11, 0.16);
+
   --color-ai: #FBBF24;
-  --bg-ai-soft: rgba(245, 158, 11, 0.14);
-  --border-ai-soft: rgba(251, 191, 36, 0.35);
+  --bg-ai-soft: rgba(245, 158, 11, 0.16);
+  --border-ai-soft: rgba(251, 191, 36, 0.38);
+
   --color-success: #34D399;
-  --bg-success-soft: rgba(16, 185, 129, 0.14);
-  --border-success-soft: rgba(52, 211, 153, 0.35);
+  --color-success-lip: #059669;
+  --color-success-soft: rgba(16, 185, 129, 0.15);
+  --bg-success-soft: rgba(16, 185, 129, 0.15);
+  --border-success-soft: rgba(52, 211, 153, 0.38);
+
   --color-danger: #F87171;
-  --bg-danger-soft: rgba(239, 68, 68, 0.15);
-  --border-danger-soft: rgba(248, 113, 113, 0.35);
+  --color-danger-lip: #B91C1C;
+  --bg-danger-soft: rgba(239, 68, 68, 0.16);
+  --border-danger-soft: rgba(248, 113, 113, 0.38);
 
   --stem-sci: #38BDF8;
   --stem-tech: #2DD4BF;
   --stem-eng: #FB923C;
   --stem-math: #FB7185;
 
-  --heat-0: #232836;
+  --heat-0: #232B3E;
   --heat-1: #1E3A5F;
   --heat-2: #2563EB;
   --heat-3: #60A5FA;
   --heat-4: #93C5FD;
-  --color-cert-gold: #F59E0B;
+  --color-cert-gold: #FBBF24;
 
-  /* 4 màu xếp loại Thông tư 22 nền tối Warm Graphite */
   --tt22-tot: #34D399;
   --tt22-kha: #60A5FA;
   --tt22-dat: #FBBF24;
@@ -137,7 +163,7 @@
 
 @layer base {
   html {
-    font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+    font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
     font-size: 16px;
     color: var(--text-primary);
     background-color: var(--bg-canvas);
@@ -157,8 +183,8 @@
   h3,
   h4,
   .font-heading {
-    font-family: 'Be Vietnam Pro', system-ui, sans-serif;
-    letter-spacing: -0.02em;
+    font-family: 'Nunito', 'Be Vietnam Pro', system-ui, sans-serif;
+    letter-spacing: -0.015em;
   }
 
   input,
@@ -188,26 +214,249 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Độ nổi vi điểm siêu nhẹ thay cho đổ bóng dày nặng nề */
+/* Thẻ nội dung chuẩn mực (bảng, văn bản, phân tích) — viền ấm 1.5px sắc nét */
 .card-paper {
   background-color: var(--bg-surface);
-  border: 1px solid var(--border-default);
-  border-radius: 10px;
+  border: 1.5px solid var(--border-default);
+  border-radius: var(--radius-base);
   box-shadow: var(--shadow-card);
 }
 
-/* Thẻ có thể bấm: nâng nhẹ 2px, đổi màu viền theo biến --card-accent (màu môn học) trong 180ms */
+/* Thẻ tương tác có độ dày tactile (viền 2px + gờ đáy chắc tay 3px) */
+.card-tactile {
+  background-color: var(--bg-surface);
+  border: 2px solid var(--border-default);
+  border-bottom-width: 4px;
+  border-bottom-color: var(--border-strong);
+  border-radius: var(--radius-base);
+  transition: transform 160ms ease-out, border-color 160ms ease-out, box-shadow 160ms ease-out;
+}
+
+/* Thẻ có thể bấm: nhấc nhẹ 2px, gờ đáy chuyển theo màu môn --card-accent */
 .card-interactive {
-  transition: transform 180ms ease-out, border-color 180ms ease-out, box-shadow 180ms ease-out;
+  transition: transform 160ms ease-out, border-color 160ms ease-out, box-shadow 160ms ease-out;
 }
 .card-interactive:hover {
   transform: translateY(-2px);
   border-color: var(--card-accent, var(--color-primary));
+  border-bottom-color: var(--card-accent, var(--color-primary-lip));
   box-shadow: var(--shadow-card-hover);
+}
+.card-interactive:active {
+  transform: translateY(0px);
 }
 .card-interactive:focus-visible {
   outline: 2px solid var(--card-accent, var(--color-primary));
   outline-offset: 2px;
+}
+
+/* ==========================================================================
+   HỆ NÚT BẤM TACTILE 3D (Cảm giác nhấn lún 2px không gây xô lệch bố cục)
+   ========================================================================== */
+.btn-tactile-primary,
+.btn-tactile-accent,
+.btn-tactile-success,
+.btn-tactile-amber,
+.btn-tactile-danger,
+.btn-tactile-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  font-family: 'Nunito', 'Be Vietnam Pro', system-ui, sans-serif;
+  font-weight: 800;
+  border-radius: 12px;
+  border-width: 2px;
+  border-style: solid;
+  line-height: 1.2;
+  cursor: pointer;
+  user-select: none;
+  transition: transform 120ms ease-out, box-shadow 120ms ease-out, filter 140ms ease-out, background-color 140ms ease-out;
+}
+
+.btn-tactile-primary {
+  background-color: var(--btn-primary-bg);
+  border-color: var(--color-primary-lip);
+  color: #ffffff;
+  box-shadow: 0 3px 0 0 var(--color-primary-lip);
+}
+.btn-tactile-primary:hover:not(:disabled) {
+  filter: brightness(1.05);
+}
+.btn-tactile-primary:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 0 var(--color-primary-lip);
+}
+
+.btn-tactile-accent {
+  background-color: var(--btn-accent-bg);
+  border-color: var(--color-accent-lip);
+  color: #ffffff;
+  box-shadow: 0 3px 0 0 var(--color-accent-lip);
+}
+.btn-tactile-accent:hover:not(:disabled) {
+  filter: brightness(1.05);
+}
+.btn-tactile-accent:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 0 var(--color-accent-lip);
+}
+
+.btn-tactile-success {
+  background-color: #10B981;
+  border-color: var(--color-success-lip);
+  color: #ffffff;
+  box-shadow: 0 3px 0 0 var(--color-success-lip);
+}
+.btn-tactile-success:hover:not(:disabled) {
+  filter: brightness(1.04);
+}
+.btn-tactile-success:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 0 var(--color-success-lip);
+}
+
+.btn-tactile-amber {
+  background-color: #F59E0B;
+  border-color: var(--color-amber-lip);
+  color: #1A1D26;
+  box-shadow: 0 3px 0 0 var(--color-amber-lip);
+}
+.btn-tactile-amber:hover:not(:disabled) {
+  filter: brightness(1.04);
+}
+.btn-tactile-amber:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 0 var(--color-amber-lip);
+}
+
+.btn-tactile-danger {
+  background-color: #EF4444;
+  border-color: var(--color-danger-lip);
+  color: #ffffff;
+  box-shadow: 0 3px 0 0 var(--color-danger-lip);
+}
+.btn-tactile-danger:hover:not(:disabled) {
+  filter: brightness(1.05);
+}
+.btn-tactile-danger:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 0 var(--color-danger-lip);
+}
+
+.btn-tactile-secondary {
+  background-color: var(--bg-surface);
+  border-color: var(--border-default);
+  color: var(--text-primary);
+  box-shadow: 0 3px 0 0 var(--border-strong);
+}
+.btn-tactile-secondary:hover:not(:disabled) {
+  background-color: var(--bg-elevated);
+  border-color: var(--border-strong);
+}
+.btn-tactile-secondary:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 0 var(--border-strong);
+}
+
+.btn-tactile-primary:disabled,
+.btn-tactile-accent:disabled,
+.btn-tactile-success:disabled,
+.btn-tactile-amber:disabled,
+.btn-tactile-danger:disabled,
+.btn-tactile-secondary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Thẻ chọn đáp án Tactile (MCQ, Đúng/Sai, Ghép câu) */
+.choice-tactile {
+  background-color: var(--bg-surface);
+  border: 2px solid var(--border-default);
+  box-shadow: 0 3px 0 0 var(--border-strong);
+  border-radius: 12px;
+  transition: transform 120ms ease-out, border-color 140ms ease-out, background-color 140ms ease-out, box-shadow 120ms ease-out;
+}
+.choice-tactile:hover:not(:disabled) {
+  background-color: var(--bg-elevated);
+  border-color: var(--border-strong);
+}
+.choice-tactile:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 0 var(--border-strong);
+}
+.choice-tactile-selected {
+  background-color: var(--color-primary-soft);
+  border-color: var(--color-primary);
+  box-shadow: 0 3px 0 0 var(--color-primary-lip);
+}
+.choice-tactile-correct {
+  background-color: var(--color-success-soft);
+  border-color: var(--color-success);
+  box-shadow: 0 3px 0 0 var(--color-success-lip);
+}
+.choice-tactile-wrong {
+  background-color: var(--bg-danger-soft);
+  border-color: var(--color-danger);
+  box-shadow: 0 3px 0 0 var(--color-danger-lip);
+}
+
+/* Viên thuốc chỉ số vui tươi (Streak, XP, Khối lớp) */
+.pill-playful {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-family: 'Nunito', 'Be Vietnam Pro', system-ui, sans-serif;
+  font-weight: 800;
+  border-radius: 9999px;
+  border-width: 1.5px;
+  border-style: solid;
+  border-bottom-width: 3px;
+  font-variant-numeric: tabular-nums;
+  transition: transform 120ms ease-out, filter 140ms ease-out;
+}
+.pill-playful:active {
+  transform: translateY(1px);
+}
+
+/* Thanh tiến độ dạng ống bo tròn dày 10px có dải sáng nhẹ phía trên */
+.progress-tactile-track {
+  position: relative;
+  height: 10px;
+  width: 100%;
+  border-radius: 9999px;
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-default);
+  overflow: hidden;
+}
+.progress-tactile-fill {
+  position: relative;
+  height: 100%;
+  border-radius: 9999px;
+  transition: width 220ms ease-out;
+}
+.progress-tactile-fill::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 6px;
+  right: 6px;
+  height: 3px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.34);
+  pointer-events: none;
+}
+
+/* Họa tiết Sổ tay chấm bi học thuật nhẹ nhàng cho Login Hero & Đấu trường 5 phút */
+.bg-dot-notebook {
+  background-color: var(--bg-login-showcase);
+  background-image: radial-gradient(circle, rgba(37, 99, 235, 0.24) 1.25px, transparent 1.25px);
+  background-size: 20px 20px;
+}
+.dark .bg-dot-notebook {
+  background-color: var(--bg-login-showcase);
+  background-image: radial-gradient(circle, rgba(147, 197, 253, 0.16) 1.25px, transparent 1.25px);
 }
 
 /* Hiệu ứng mở Modal 160ms ease-out (không bounce) */
@@ -230,7 +479,14 @@
     animation: none;
   }
   .card-interactive,
-  .card-interactive:hover {
+  .card-interactive:hover,
+  .btn-tactile-primary,
+  .btn-tactile-accent,
+  .btn-tactile-success,
+  .btn-tactile-amber,
+  .btn-tactile-danger,
+  .btn-tactile-secondary,
+  .choice-tactile {
     transition: none;
     transform: none;
   }
@@ -422,8 +678,28 @@
     print-color-adjust: exact;
   }
 
-  .no-print {
+  .no-print,
+  .mascot-no-print {
     display: none !important;
+  }
+  .card-paper,
+  .card-tactile,
+  .choice-tactile,
+  .pill-playful,
+  .btn-tactile-primary,
+  .btn-tactile-accent,
+  .btn-tactile-success,
+  .btn-tactile-secondary {
+    box-shadow: none !important;
+    border-bottom-width: 1px !important;
+    border-radius: 6px !important;
+    background-image: none !important;
+  }
+  .bg-dot-notebook,
+  .daylight-grid,
+  .blueprint-header {
+    background-image: none !important;
+    background-color: #ffffff !important;
   }
   .print-only {
     display: block !important;

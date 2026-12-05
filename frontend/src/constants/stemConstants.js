@@ -427,22 +427,29 @@ export const COMPETENCY_META = {
 
 export function getChartPalette(isDark) {
   return {
-    grid: isDark ? '#252E3F' : '#E9E6DD',
-    border: isDark ? '#252E3F' : '#E2DED4',
-    axis: isDark ? '#9CA3AF' : '#525560',
-    axisText: isDark ? '#9CA3AF' : '#525560',
-    tooltipBg: isDark ? '#1B2230' : '#FFFFFF',
-    tooltipBorder: isDark ? '#252E3F' : '#E2DED4',
-    tooltipText: isDark ? '#F3F4F6' : '#14151A',
-    primary: isDark ? '#60A5FA' : '#1D4ED8',
-    primaryBar: isDark ? '#60A5FA' : '#1D4ED8',
-    accent: isDark ? '#34D399' : '#059669',
-    accentBar: isDark ? '#34D399' : '#059669',
-    amber: isDark ? '#FB923C' : '#EA580C',
-    amberBar: isDark ? '#FB923C' : '#EA580C',
-    danger: isDark ? '#F87171' : '#DC2626',
-    success: isDark ? '#34D399' : '#059669',
+    grid: isDark ? '#2B354C' : '#E8E3D8',
+    border: isDark ? '#2B354C' : '#E4DFD3',
+    axis: isDark ? '#A6B0C7' : '#535A6E',
+    axisText: isDark ? '#A6B0C7' : '#535A6E',
+    tooltipBg: isDark ? '#1A2030' : '#FFFFFF',
+    tooltipBorder: isDark ? '#394663' : '#D2CBB9',
+    tooltipText: isDark ? '#F4F6FB' : '#1A1D26',
+    primary: isDark ? '#3B82F6' : '#2563EB',
+    primaryBar: isDark ? '#60A5FA' : '#2563EB',
+    accent: isDark ? '#34D399' : '#10B981',
+    accentBar: isDark ? '#34D399' : '#10B981',
+    amber: isDark ? '#FB923C' : '#F97316',
+    amberBar: isDark ? '#FB923C' : '#F97316',
+    danger: isDark ? '#F87171' : '#EF4444',
+    success: isDark ? '#34D399' : '#10B981',
   };
+}
+
+/** Kích hoạt hiệu ứng ăn mừng pháo giấy nhẹ toàn cục (ConfettiBurst trong AppShell) */
+export function triggerCelebration() {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('stem:celebrate'));
+  }
 }
 
 export const DISCIPLINE_META = {

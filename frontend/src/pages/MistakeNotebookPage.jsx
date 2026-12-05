@@ -22,6 +22,7 @@ import {
   QUESTION_TYPES,
   SUBJECT_META,
   formatDateTimeVN,
+  triggerCelebration,
 } from '../constants/stemConstants';
 
 export default function MistakeNotebookPage() {
@@ -109,6 +110,7 @@ export default function MistakeNotebookPage() {
       setPracticeFeedbacks((prev) => ({ ...prev, [String(qid)]: data }));
       if (data.is_correct && item.is_mastered === 0) {
         await api.patch(`/student/mistakes/${qid}/master`, { is_mastered: true });
+        triggerCelebration();
         setMistakes((prev) =>
           prev.map((m) => (m.question_id === qid ? { ...m, is_mastered: 1 } : m))
         );
@@ -178,9 +180,9 @@ export default function MistakeNotebookPage() {
             <button
               type="button"
               onClick={() => setPracticing(false)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-borderline bg-surface hover:bg-subtle text-[12.5px] font-semibold text-ink"
+              className="btn-tactile-secondary px-4 py-2 text-[12.5px]"
             >
-              <X size={15} strokeWidth={1.75} />
+              <X size={15} strokeWidth={2.1} />
               <span>Đóng phiên luyện tập</span>
             </button>
           ) : (
@@ -188,9 +190,9 @@ export default function MistakeNotebookPage() {
               <button
                 type="button"
                 onClick={startPracticeDrill}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-accent-solid hover:bg-accent-solidhover text-white text-[13px] font-semibold transition duration-150"
+                className="btn-tactile-accent px-4 py-2 text-[13px]"
               >
-                <Play size={15} strokeWidth={1.75} />
+                <Play size={15} strokeWidth={2.1} />
                 <span>Luyện lại {pendingItems.length} câu sai ngay</span>
               </button>
             )
