@@ -14,14 +14,14 @@ export default function ThemeToggle({ showLabel = true, className }) {
       aria-label={`Chuyển sang ${label} (Alt + T)`}
       title={`Chuyển sang ${label} (Phím tắt Alt + T)`}
       className={cn(
-        'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-borderline bg-subtle hover:bg-surface text-[12px] font-medium text-ink-secondary hover:text-ink transition duration-150 ease-out',
+        'inline-flex items-center gap-1.5 p-1.5 sm:px-2.5 sm:py-1.5 rounded-[10px] border-2 border-borderline bg-subtle/70 hover:bg-subtle text-[12px] font-medium text-ink-secondary hover:text-ink cursor-pointer transition duration-150 ease-out',
         className
       )}
     >
       {isDark ? (
-        <Sun size={15} strokeWidth={1.75} className="text-[#FBBF24] shrink-0" />
+        <Sun size={15} strokeWidth={2} className="text-[#FBBF24] shrink-0" aria-hidden="true" />
       ) : (
-        <Moon size={15} strokeWidth={1.75} className="text-primary shrink-0" />
+        <Moon size={15} strokeWidth={2} className="text-primary shrink-0" aria-hidden="true" />
       )}
       {showLabel && <span className="hidden sm:inline">{label}</span>}
     </button>

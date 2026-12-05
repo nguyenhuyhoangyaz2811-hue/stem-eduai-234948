@@ -48,6 +48,7 @@ import {
   THCS_MAX_GRADE,
   formatDateVN,
   getChartPalette,
+  getDisciplineColor,
   getEducationLevel,
   getGreetingByHour,
   getTextbookName,
@@ -78,7 +79,8 @@ const QUICK_JUMP_ITEMS = [
     sub: 'Python, C, C++, Java & Web',
     Icon: Code2,
     boxCls: 'bg-emerald-500 text-white border-emerald-700 shadow-[0_3px_0_0_#047857]',
-    accent: '#10B981',
+    accent: '#059669',
+    darkAccent: '#34D399',
   },
   {
     to: '/english',
@@ -86,7 +88,8 @@ const QUICK_JUMP_ITEMS = [
     sub: 'Lớp 1–12 · Giao tiếp · IELTS',
     Icon: Languages,
     boxCls: 'bg-orange-500 text-white border-orange-700 shadow-[0_3px_0_0_#C2410C]',
-    accent: '#F97316',
+    accent: '#EA580C',
+    darkAccent: '#FB923C',
   },
   {
     to: '/simulations',
@@ -95,6 +98,7 @@ const QUICK_JUMP_ITEMS = [
     Icon: FlaskConical,
     boxCls: 'bg-primary-solid text-white border-primary-lip shadow-[0_3px_0_0_var(--color-primary-lip)]',
     accent: '#2563EB',
+    darkAccent: '#60A5FA',
   },
   {
     to: '/documents',
@@ -102,7 +106,8 @@ const QUICK_JUMP_ITEMS = [
     sub: 'Tóm tắt & tạo thẻ SM-2',
     Icon: FileText,
     boxCls: 'bg-amber-400 text-[#1A1D26] border-amber-700 shadow-[0_3px_0_0_#B45309]',
-    accent: '#F59E0B',
+    accent: '#D97706',
+    darkAccent: '#FBBF24',
   },
 ];
 
@@ -227,7 +232,19 @@ export default function StudentHubPage() {
   };
   const tooltipCursor = { fill: chartPalette.grid, fillOpacity: 0.45 };
 
-  const xpRemaining = level ? Math.max(0, level.next_level_xp - (gamification?.total_xp || 0)) : 0;
+  const totalXp = Number(gamification?.total_xp ?? 0);
+  const levelFloorXp = Number(level?.current_level_xp ?? 0);
+  const levelCeilXp = Number(level?.next_level_xp ?? levelFloorXp + 120);
+  const levelSpanXp = Math.max(1, levelCeilXp - levelFloorXp);
+  const xpInCurrentLevel = Math.min(levelSpanXp, Math.max(0, totalXp - levelFloorXp));
+  const xpProgressPct = level
+    ? Math.max(
+        0,
+        Math.min(100, Number(level.progress_pct ?? Math.round((xpInCurrentLevel / levelSpanXp) * 100)))
+      )
+    : 0;
+  const xpRemaining = level ? Math.max(0, levelCeilXp - totalXp) : 0;
+  const xpBarWidth = xpProgressPct > 0 ? Math.max(3, xpProgressPct) : 0;
   const sprintScore = gamification?.today_sprint?.score ?? 0;
 
   const recentOrStarter =
@@ -241,7 +258,7 @@ export default function StudentHubPage() {
       <div className="hidden print-only mb-5 pb-3 border-b-2 border-primary">
         <div className="flex justify-between items-start text-[12px]">
           <div>
-            <p className="font-bold text-primary">STEM-EduAI V7.1 — HỒ SƠ TIẾN ĐỘ HỌC TẬP CÁ NHÂN</p>
+            <p className="font-bold text-primary">STEM-EduAI V7.2 — HỒ SƠ TIẾN ĐỘ HỌC TẬP CÁ NHÂN</p>
             <p className="text-ink-secondary">
               Học sinh: {user?.full_name} (@{user?.username}) •{' '}
               {gradeLevel ? `Lớp ${gradeLevel} • ${eduLevel} • SGK ${getTextbookName(textbookCode)}` : 'THCS/THPT'}
@@ -279,41 +296,42 @@ export default function StudentHubPage() {
         </div>
       ) : (
         <div className="space-y-7">
-          {/* HÀNG 1: HERO CHÀO MỪNG TACTILE PLAYFUL 2 CỘT (Linh vật Bíp + XP mật ong | Đấu trường 5 phút chấm bi) */}
+          {/* HÀNG 1: HERO CHÀO MỪNG TACTILE PLAYFUL 2 CỘT (Gấu trúc Pando + XP mật ong | Đấu trường 5 phút chấm bi) */}
           <section className="grid grid-cols-1 xl:grid-cols-12 gap-5">
-            <div className="xl:col-span-8 card-tactile p-6 flex flex-col justify-between gap-5">
+            <div className="xl:col-span-8 card-tactile p-4 sm:p-6 flex flex-col justify-between gap-5">
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center gap-2 text-[12px]">
                   {level && (
-                    <span className="pill-playful px-2.5 py-0.5 bg-primary-soft border-primary/40 text-primary">
-                      <Award size={13.5} strokeWidth={2.2} />
+                    <span className="pill-playful px-2.5 py-0.5 bg-primary-soft border-primary/45 text-primary">
+                      <Award size={13.5} strokeWidth={2.2} aria-hidden="true" />
                       <span>
                         Cấp {level.level_num} • {level.level_title}
                       </span>
                     </span>
                   )}
-                  <span className="pill-playful px-2.5 py-0.5 bg-accent-soft border-orange-300 dark:border-orange-500/40 text-accent">
-                    <Flame size={13.5} strokeWidth={2.2} />
-                    <span>Chuỗi {overview?.streak_days || 0} ngày</span>
-                  </span>
                   {gamification && (
-                    <span className="pill-playful px-2.5 py-0.5 bg-amberbrand-soft border-amber-400/70 dark:border-amber-500/40 text-ai">
-                      <Sparkles size={13} strokeWidth={2.2} />
-                      <span>{gamification.total_xp} XP</span>
+                    <span className="pill-playful px-2.5 py-0.5 bg-amberbrand-soft border-amber-400/70 dark:border-amber-500/45 text-ai">
+                      <Sparkles size={13} strokeWidth={2.2} aria-hidden="true" />
+                      <span>{totalXp} XP</span>
                     </span>
                   )}
+                  {/* Trên <lg Header ẩn pill Chuỗi ngày nên hiển thị gọn tại Hero; từ lg+ tránh lặp với Header */}
+                  <span className="pill-playful lg:hidden px-2.5 py-0.5 bg-accent-soft border-orange-300 dark:border-orange-500/45 text-accent">
+                    <Flame size={13.5} strokeWidth={2.2} aria-hidden="true" />
+                    <span>Chuỗi {overview?.streak_days || 0} ngày</span>
+                  </span>
                   {gradeLevel && (
                     <button
                       type="button"
                       onClick={openGradeModal}
-                      title="Đổi khối lớp và bộ SGK"
-                      className="no-print pill-playful pl-2.5 pr-3 py-0.5 border-borderline border-b-borderstrong bg-subtle hover:border-primary text-ink-secondary hover:text-primary"
+                      title="Đổi khối lớp và bộ sách giáo khoa"
+                      className="no-print inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-borderline bg-subtle/70 hover:bg-subtle hover:border-primary/60 text-[12px] font-medium text-ink-secondary hover:text-primary cursor-pointer transition duration-150"
                     >
-                      <GraduationCap size={13.5} strokeWidth={2.1} aria-hidden="true" />
-                      <span>
-                        Lớp {gradeLevel} • {getTextbookName(textbookCode)}
+                      <GraduationCap size={13.5} strokeWidth={2} className="text-primary shrink-0" aria-hidden="true" />
+                      <span className="truncate max-w-[180px] sm:max-w-none">
+                        SGK {getTextbookName(textbookCode)}
                       </span>
-                      <span className="text-primary">• Đổi</span>
+                      <span className="font-bold text-primary shrink-0">· Đổi lớp / SGK</span>
                     </button>
                   )}
                 </div>
@@ -325,7 +343,7 @@ export default function StudentHubPage() {
                     className="hidden sm:inline-flex shrink-0 mt-0.5"
                   />
                   <div className="min-w-0 flex-1">
-                    <h2 className="font-heading text-[24px] md:text-[27px] font-extrabold text-ink leading-[1.2]">
+                    <h2 className="font-heading text-[22px] sm:text-[24px] md:text-[27px] font-extrabold text-ink leading-[1.2]">
                       {greeting}, {user?.full_name || 'Học sinh'}!
                     </h2>
                     <p className="text-[14px] text-ink-secondary mt-1.5 leading-[1.6] max-w-2xl">
@@ -338,20 +356,29 @@ export default function StudentHubPage() {
 
                 {level && (
                   <div className="max-w-xl space-y-1.5">
-                    <div className="flex justify-between gap-3 text-[12px] text-ink-muted tabular-nums">
-                      <span className="font-medium">
-                        {xpRemaining > 0
-                          ? `Còn ${xpRemaining} XP để lên cấp tiếp theo`
-                          : 'Đã đạt mức XP của cấp cao nhất'}
-                      </span>
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-[12px] text-ink-secondary tabular-nums">
                       <span className="font-heading font-extrabold text-ink">
-                        {gamification.total_xp}/{level.next_level_xp} XP ({level.progress_pct}%)
+                        Tiến độ Cấp {level.level_num}: {xpProgressPct}%{' '}
+                        <span className="font-sans font-medium text-ink-muted">
+                          ({xpInCurrentLevel}/{levelSpanXp} XP chặng này)
+                        </span>
+                      </span>
+                      <span className="font-medium whitespace-nowrap">
+                        Tổng <b className="text-ink">{totalXp} / {levelCeilXp} XP</b>
+                        {xpRemaining > 0 ? ` · Còn ${xpRemaining} XP` : ''}
                       </span>
                     </div>
-                    <div className="progress-tactile-track">
+                    <div
+                      role="progressbar"
+                      aria-valuenow={xpProgressPct}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-label={`Tiến độ Cấp ${level.level_num}: đạt ${xpProgressPct}%, tức ${xpInCurrentLevel} trên ${levelSpanXp} XP chặng này, tổng ${totalXp} trên ${levelCeilXp} XP`}
+                      className="progress-tactile-track"
+                    >
                       <div
                         className="progress-tactile-fill bg-amber-500"
-                        style={{ width: `${Math.max(4, level.progress_pct)}%` }}
+                        style={{ width: `${xpBarWidth}%` }}
                       />
                     </div>
                   </div>
@@ -363,8 +390,8 @@ export default function StudentHubPage() {
                   to={dueCount > 0 ? '/student/review' : focusTask?.path || '/student/path'}
                   className="btn-tactile-primary px-4 py-2.5 text-[13.5px]"
                 >
-                  <Brain size={16} strokeWidth={2.1} />
-                  <span>{dueCount > 0 ? 'Ôn tập ngay' : focusTask?.action_label || 'Mở Cây Lộ trình Kỹ năng'}</span>
+                  <Brain size={16} strokeWidth={2.1} aria-hidden="true" />
+                  <span>{dueCount > 0 ? 'Ôn tập ngay' : focusTask?.action_label || 'Mở Lộ trình Kỹ năng'}</span>
                   {dueCount > 0 && (
                     <span className="px-1.5 py-0.5 rounded-md bg-white/25 text-[11.5px] tabular-nums">{dueCount} thẻ</span>
                   )}
@@ -373,21 +400,21 @@ export default function StudentHubPage() {
                   to="/student/path"
                   className="btn-tactile-secondary px-4 py-2.5 text-[13.5px]"
                 >
-                  <MapIcon size={16} strokeWidth={2.1} className="text-primary" />
+                  <MapIcon size={16} strokeWidth={2.1} className="text-primary" aria-hidden="true" />
                   <span>Xem Bản đồ Kỹ năng</span>
                 </Link>
               </div>
             </div>
 
             {/* Thẻ Daily STEM Sprint 5 Phút nền sổ tay chấm bi ấm + nút cam san hô tactile */}
-            <div className="no-print xl:col-span-4 card-tactile bg-dot-notebook p-6 flex flex-col gap-5">
+            <div className="no-print xl:col-span-4 card-tactile bg-dot-notebook p-4 sm:p-6 flex flex-col justify-between gap-4">
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="pill-playful px-2.5 py-0.5 bg-surface border-orange-300 dark:border-orange-500/40 text-accent text-[11.5px]">
-                    <Flame size={13.5} strokeWidth={2.2} />
+                  <span className="pill-playful px-2.5 py-0.5 bg-surface border-orange-300 dark:border-orange-500/45 text-accent text-[11.5px]">
+                    <Flame size={13.5} strokeWidth={2.2} aria-hidden="true" />
                     <span>Thử thách 5 phút</span>
                   </span>
-                  <span className="pill-playful px-2 py-0.5 bg-amberbrand-soft border-amber-400/70 text-ai font-mono text-[11.5px]">
+                  <span className="pill-playful px-2 py-0.5 bg-amberbrand-soft border-amber-400/70 dark:border-amber-500/45 text-ai font-mono text-[11.5px]">
                     +50 XP
                   </span>
                 </div>
@@ -403,14 +430,14 @@ export default function StudentHubPage() {
                 </p>
               </div>
 
-              <ol aria-label="5 câu hỏi liên môn hôm nay" className="grid grid-cols-5 gap-1.5">
+              <ol aria-label="5 câu hỏi liên môn hôm nay" className="grid grid-cols-5 gap-2">
                 {SPRINT_SLOTS.map((slot, idx) => {
-                  const color = DISCIPLINE_META[slot.code]?.color || '#2563EB';
+                  const color = getDisciplineColor(slot.code, isDark);
                   const answeredRight = sprintDoneToday && idx < sprintScore;
                   return (
                     <li
                       key={slot.code}
-                      className="flex flex-col items-center justify-center gap-1 py-2 rounded-[12px] border-2 border-borderline border-b-[3px] border-b-borderstrong bg-surface"
+                      className="flex flex-col items-center justify-center gap-1.5 py-2.5 px-1 rounded-[12px] border-2 border-borderline border-b-[3px] border-b-borderstrong bg-surface"
                     >
                       {sprintDoneToday ? (
                         <CheckCircle2
@@ -421,45 +448,50 @@ export default function StudentHubPage() {
                         />
                       ) : (
                         <span
-                          className="w-3 h-3 rounded-full border border-black/15"
+                          className="w-3 h-3 rounded-full border border-black/15 dark:border-white/25"
                           style={{ backgroundColor: color }}
                           aria-hidden="true"
                         />
                       )}
-                      <span className="font-heading text-[11.5px] font-extrabold text-ink">{slot.label}</span>
+                      <span className="font-heading text-[11.5px] font-extrabold text-ink leading-none">
+                        {slot.label}
+                      </span>
                     </li>
                   );
                 })}
               </ol>
 
-              <div className="mt-auto flex items-center justify-between gap-3 pt-1">
+              <div className="pt-3 border-t border-borderline/75 flex items-center justify-between gap-3">
                 <Link
                   to="/student/arena"
                   className="btn-tactile-accent px-4 py-2.5 text-[13.5px]"
                 >
-                  <Flame size={15.5} strokeWidth={2.2} />
+                  <Flame size={15.5} strokeWidth={2.2} aria-hidden="true" />
                   <span>{sprintDoneToday ? 'Xem Bảng xếp hạng' : 'Bắt đầu 5 phút'}</span>
-                  <ArrowRight size={15} strokeWidth={2.2} />
+                  <ArrowRight size={15} strokeWidth={2.2} aria-hidden="true" />
                 </Link>
-                <span className="text-[11.5px] font-heading font-bold text-ink-muted tabular-nums">
-                  {sprintDoneToday ? `${sprintScore}/5 đúng` : '5 câu • 5 phút'}
+                <span className="text-[12px] font-heading font-extrabold text-ink-secondary tabular-nums whitespace-nowrap">
+                  {sprintDoneToday ? `${sprintScore}/5 đúng` : '5 câu · 5 phút'}
                 </span>
               </div>
             </div>
           </section>
 
           {/* DẢI LỐI TẮT NHANH ĐA LĨNH VỰC (1 CÚ CLICK SANG LẬP TRÌNH · TIẾNG ANH · PHÒNG LAB · TÀI LIỆU AI) */}
-          <section aria-label="Lối tắt nhanh đa lĩnh vực" className="no-print grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <section aria-label="Lối tắt nhanh đa lĩnh vực" className="no-print grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
             {QUICK_JUMP_ITEMS.map((item) => {
               const IconComp = item.Icon;
+              const jumpAccent = isDark ? item.darkAccent : item.accent;
               return (
                 <Link
                   key={item.to}
                   to={item.to}
-                  style={{ '--card-accent': item.accent }}
-                  className="card-tactile card-interactive p-3.5 flex items-center gap-3"
+                  style={{ '--card-accent': jumpAccent }}
+                  className="card-tactile card-interactive group p-3.5 flex items-center gap-3"
                 >
-                  <span className={`w-10 h-10 rounded-[12px] border-2 flex items-center justify-center shrink-0 ${item.boxCls}`}>
+                  <span
+                    className={`w-10 h-10 rounded-[12px] border-2 flex items-center justify-center shrink-0 transition-transform duration-150 group-hover:scale-[1.03] ${item.boxCls}`}
+                  >
                     <IconComp size={19} strokeWidth={2.1} aria-hidden="true" />
                   </span>
                   <div className="min-w-0 flex-1">
@@ -476,13 +508,13 @@ export default function StudentHubPage() {
           {/* HÀNG 2: LƯỚI 8 MÔN HỌC STEM 4 CỘT × 2 HÀNG (TACTILE SUBJECT TILES) */}
           <section className="space-y-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2.5">
+              <div className="flex flex-wrap items-baseline gap-2.5">
                 <h2 className="font-heading text-[18px] font-extrabold text-ink leading-[1.3]">
                   Khám phá 8 Môn học STEM
                 </h2>
                 {gradeLevel && (
-                  <span className="pill-playful px-2.5 py-0.5 bg-subtle border-borderline text-[11.5px] text-ink-secondary">
-                    Lớp {gradeLevel} • {eduLevel}
+                  <span className="text-[12.5px] font-medium text-ink-muted">
+                    Chương trình Lớp {gradeLevel} • {eduLevel}
                   </span>
                 )}
               </div>
@@ -491,15 +523,16 @@ export default function StudentHubPage() {
                 className="no-print text-[13px] font-heading font-extrabold text-primary hover:underline inline-flex items-center gap-1"
               >
                 <span>Kho bài học 5E</span>
-                <ArrowRight size={14} strokeWidth={2.2} />
+                <ArrowRight size={14} strokeWidth={2.2} aria-hidden="true" />
               </Link>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {(disciplines.length > 0 ? disciplines : Object.values(DISCIPLINE_META)).map((d) => {
                 const meta = DISCIPLINE_META[d.code] || {};
-                const color = d.accent_color || meta.color || '#2563EB';
-                const softBg = meta.softBg || 'bg-primary-soft';
+                const color = getDisciplineColor(d.code, isDark, d.accent_color);
+                const iconBadgeClass = meta.iconBadgeClass || 'bg-primary-soft border-primary/50';
+                const iconLip = isDark ? meta.lipDark || color : meta.lipLight || color;
                 const shortLabel = meta.shortName || d.name;
                 const blurb = DISCIPLINE_BLURBS[d.code] || d.name;
                 const stat = disciplineStats[d.code];
@@ -514,24 +547,35 @@ export default function StudentHubPage() {
                 const pct =
                   totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : d.progress_pct ?? 0;
                 const isKhtnSub = isThcs && KHTN_DISCIPLINES.includes(d.code);
+                const statusBadge =
+                  pct >= 100
+                    ? { label: 'Hoàn thành', cls: 'bg-success-soft text-success border-emerald-400/70 dark:border-emerald-500/45' }
+                    : pct > 0
+                      ? { label: 'Đang học', cls: 'bg-primary-soft text-primary border-primary/45' }
+                      : { label: 'Sẵn sàng', cls: 'bg-subtle dark:bg-[#111624]/85 text-ink-secondary border-borderline' };
 
                 return (
                   <Link
                     key={d.code}
                     to={`/student/path?discipline=${d.code}`}
                     style={{ '--card-accent': color }}
-                    className="card-tactile card-interactive p-4 flex flex-col justify-between gap-3.5"
+                    className="card-tactile card-interactive subject-tile group p-4 flex flex-col justify-between gap-3.5"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <span
-                        className={`w-11 h-11 rounded-[12px] border-2 ${softBg} flex items-center justify-center shrink-0`}
-                        style={{ borderColor: `${color}55` }}
+                        className={`w-11 h-11 rounded-[12px] border-2 ${iconBadgeClass} flex items-center justify-center shrink-0 transition-transform duration-150 group-hover:scale-[1.04]`}
+                        style={{ boxShadow: `0 3px 0 0 ${iconLip}` }}
                       >
-                        <DisciplineArt code={d.code} color={color} size={26} />
+                        <DisciplineArt code={d.code} color={color} size={27} />
                       </span>
-                      <span className="px-2.5 py-0.5 rounded-full bg-subtle border border-borderline text-[11.5px] font-heading font-extrabold text-ink-secondary tabular-nums">
-                        {totalCount > 0 ? `${doneCount}/${totalCount} bài` : `${pct}%`}
-                      </span>
+                      <div className="flex flex-col items-end gap-1">
+                        <span className={`px-2 py-0.5 rounded-full border text-[10.5px] font-heading font-extrabold leading-none ${statusBadge.cls}`}>
+                          {statusBadge.label}
+                        </span>
+                        <span className="text-[11px] font-mono font-bold text-ink-muted tabular-nums">
+                          {totalCount > 0 ? `${doneCount}/${totalCount} bài` : `${pct}%`}
+                        </span>
+                      </div>
                     </div>
 
                     <div className="space-y-1 min-w-0">
@@ -540,7 +584,7 @@ export default function StudentHubPage() {
                           {shortLabel}
                         </p>
                         {isKhtnSub && (
-                          <span className="px-1.5 py-0.2 rounded-md bg-subtle border border-borderline text-[10.5px] font-bold text-ink-muted">
+                          <span className="px-1.5 py-0.5 rounded-md bg-subtle dark:bg-[#111624]/80 border border-borderline text-[10.5px] font-bold text-ink-secondary leading-none">
                             Thuộc KHTN
                           </span>
                         )}
@@ -555,7 +599,14 @@ export default function StudentHubPage() {
                         <span>Tiến độ</span>
                         <span className="font-heading font-extrabold text-ink">{pct}%</span>
                       </div>
-                      <div className="h-1.5 w-full rounded-full bg-subtle border border-bordersubtle overflow-hidden">
+                      <div
+                        role="progressbar"
+                        aria-valuenow={pct}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-label={`Tiến độ môn ${shortLabel}: ${pct}%`}
+                        className="h-2 w-full rounded-full bg-subtle dark:bg-[#111624] border border-borderline/80 overflow-hidden"
+                      >
                         <div
                           className="h-full rounded-full transition-all duration-200 ease-out"
                           style={{ width: `${pct > 0 ? Math.max(8, pct) : 0}%`, backgroundColor: color }}
@@ -571,11 +622,11 @@ export default function StudentHubPage() {
           {/* HÀNG 3: LƯỚI 12 CỘT (8 Trái 3-Tab | 4 Phải đúng 2 khối gọn) */}
           <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
             <section className="xl:col-span-8 card-paper overflow-hidden">
-              <div className="no-print px-5 pt-4 pb-3 border-b border-bordersubtle flex flex-wrap items-center justify-between gap-3">
+              <div className="no-print px-4 sm:px-5 pt-4 pb-3 border-b border-bordersubtle flex flex-wrap items-center justify-between gap-3">
                 <div
                   role="tablist"
                   aria-label="Phân tích năng lực và học liệu"
-                  className="inline-flex items-center p-1 rounded-[10px] bg-subtle border border-borderline"
+                  className="flex flex-wrap sm:inline-flex items-center gap-0.5 p-1 rounded-[10px] bg-subtle border border-borderline max-w-full"
                 >
                   {HUB_TABS.map((tab) => {
                     const active = activeTab === tab.id;
@@ -586,7 +637,7 @@ export default function StudentHubPage() {
                         role="tab"
                         aria-selected={active}
                         onClick={() => setActiveTab(tab.id)}
-                        className={`px-3 py-1.5 rounded-lg text-[12.5px] font-semibold transition duration-150 ${
+                        className={`px-3 py-1.5 rounded-lg text-[12.5px] font-semibold cursor-pointer transition duration-150 ${
                           active
                             ? 'bg-surface text-ink shadow-sm'
                             : 'text-ink-secondary hover:text-ink'

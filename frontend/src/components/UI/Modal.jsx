@@ -1,14 +1,23 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 
 export default function Modal({ open, title, ariaLabel, onClose, children, maxWidth = 'max-w-lg' }) {
+  const closeBtnRef = useRef(null);
+
   useEffect(() => {
     if (!open) return undefined;
+    const prevFocus = document.activeElement;
+    closeBtnRef.current?.focus();
     const handleKey = (e) => {
       if (e.key === 'Escape') onClose?.();
     };
     window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
+    return () => {
+      window.removeEventListener('keydown', handleKey);
+      if (prevFocus && typeof prevFocus.focus === 'function') {
+        prevFocus.focus();
+      }
+    };
   }, [open, onClose]);
 
   if (!open) return null;
@@ -22,18 +31,19 @@ export default function Modal({ open, title, ariaLabel, onClose, children, maxWi
       onClick={onClose}
     >
       <div
-        className={`modal-enter w-full ${maxWidth} max-h-[calc(100vh-1.5rem)] flex flex-col bg-surface border border-borderline rounded-[10px] shadow-xl overflow-hidden`}
+        className={`modal-enter w-full ${maxWidth} max-h-[calc(100vh-1.5rem)] flex flex-col bg-surface border-2 border-borderline rounded-[14px] shadow-xl overflow-hidden`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-4 py-3 border-b border-borderline bg-subtle shrink-0">
-          <h3 className="font-heading text-[15px] font-semibold text-primary">{title}</h3>
+        <div className="flex items-center justify-between px-4 py-3 border-b-2 border-borderline bg-subtle shrink-0">
+          <h3 className="font-heading text-[15px] font-extrabold text-primary">{title}</h3>
           <button
+            ref={closeBtnRef}
             type="button"
             onClick={onClose}
             aria-label="Đóng hộp thoại"
-            className="p-1 rounded-lg text-ink-secondary hover:text-ink hover:bg-surface transition duration-150"
+            className="p-1.5 rounded-lg text-ink-secondary hover:text-ink hover:bg-surface cursor-pointer transition duration-150"
           >
-            <X size={16} strokeWidth={1.75} />
+            <X size={16} strokeWidth={2} aria-hidden="true" />
           </button>
         </div>
         <div className="p-4 text-ink overflow-y-auto">{children}</div>

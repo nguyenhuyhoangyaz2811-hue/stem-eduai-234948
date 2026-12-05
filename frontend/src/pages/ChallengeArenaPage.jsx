@@ -110,6 +110,15 @@ export default function ChallengeArenaPage() {
   };
 
   const level = gamification?.level;
+  const totalXp = Number(gamification?.total_xp ?? 0);
+  const levelFloorXp = Number(level?.current_level_xp ?? 0);
+  const levelCeilXp = Number(level?.next_level_xp ?? levelFloorXp + 120);
+  const levelSpanXp = Math.max(1, levelCeilXp - levelFloorXp);
+  const xpInLevel = Math.min(levelSpanXp, Math.max(0, totalXp - levelFloorXp));
+  const xpProgressPct = level
+    ? Math.max(0, Math.min(100, Number(level.progress_pct ?? Math.round((xpInLevel / levelSpanXp) * 100))))
+    : 0;
+  const xpBarWidth = xpProgressPct > 0 ? Math.max(3, xpProgressPct) : 0;
   const questions = sprint?.questions || [];
   const answeredCount = questions.filter((q) => {
     const v = answers[String(q.question_id)];
@@ -128,16 +137,23 @@ export default function ChallengeArenaPage() {
                   Cấp {level.level_num} • {level.level_title}
                 </span>
                 <span className="font-mono text-[13px] font-bold text-ink tabular-nums">
-                  {gamification.total_xp} XP
+                  {totalXp} XP
                 </span>
-                <span className="text-[12px] text-ink-muted tabular-nums">
-                  (Mốc tiếp theo: {level.next_level_xp} XP)
+                <span className="text-[12px] text-ink-secondary tabular-nums">
+                  Tiến độ Cấp {level.level_num}: <b className="text-ink">{xpProgressPct}%</b> ({xpInLevel}/{levelSpanXp} XP chặng này) · Tổng <b className="text-ink">{totalXp} / {levelCeilXp} XP</b>
                 </span>
               </div>
-              <div className="progress-tactile-track max-w-md">
+              <div
+                role="progressbar"
+                aria-valuenow={xpProgressPct}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-label={`Tiến độ XP chặng Cấp ${level.level_num}: ${xpInLevel} trên ${levelSpanXp} XP (${xpProgressPct}%)`}
+                className="progress-tactile-track max-w-md"
+              >
                 <div
                   className="progress-tactile-fill bg-amber-500"
-                  style={{ width: `${Math.max(4, level.progress_pct)}%` }}
+                  style={{ width: `${xpBarWidth}%` }}
                 />
               </div>
             </div>
@@ -161,7 +177,7 @@ export default function ChallengeArenaPage() {
         )}
 
         {/* Thanh 3 Tab gọn gàng */}
-        <div className="flex flex-wrap items-center gap-2 border-b border-borderline pb-3">
+        <div role="tablist" aria-label="Phân mục Đấu trường STEM" className="flex flex-wrap items-center gap-2 border-b border-borderline pb-3">
           {ARENA_TABS.map((t) => {
             const IconComp = t.Icon;
             const active = tab === t.id;
@@ -169,14 +185,16 @@ export default function ChallengeArenaPage() {
               <button
                 key={t.id}
                 type="button"
+                role="tab"
+                aria-selected={active}
                 onClick={() => setTab(t.id)}
-                className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-[10px] border text-[13px] font-semibold transition duration-150 ${
+                className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-[10px] border text-[13px] font-semibold cursor-pointer transition duration-150 ${
                   active
                     ? 'bg-primary-solid text-white border-transparent'
                     : 'bg-surface text-ink-secondary border-borderline hover:text-ink hover:bg-subtle'
                 }`}
               >
-                <IconComp size={15} strokeWidth={1.75} />
+                <IconComp size={15} strokeWidth={1.75} aria-hidden="true" />
                 <span>{t.label}</span>
               </button>
             );

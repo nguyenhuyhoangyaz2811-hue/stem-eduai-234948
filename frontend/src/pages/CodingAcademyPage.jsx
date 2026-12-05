@@ -135,7 +135,7 @@ export default function CodingAcademyPage() {
   return (
     <AppShell title="Học Lập trình Từ Số 0 Đến Thành Thạo">
       <div className="space-y-6">
-        {/* Khối giới thiệu Tactile + tiến độ tổng + Linh vật Bíp tập trung */}
+        {/* Khối giới thiệu Tactile + tiến độ tổng + Gấu trúc Pando tập trung */}
         <PlayfulPageBanner
           icon={Code2}
           tone="success"

@@ -17,9 +17,12 @@ import CertificateModal from '../components/UI/CertificateModal';
 import DisciplineArt from '../components/UI/DisciplineArt';
 import { CardSkeleton } from '../components/UI/Skeleton';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import {
+  DISCIPLINE_META,
   TT22_RANK_META,
   formatDateTimeVN,
+  getDisciplineColor,
   getEducationLevel,
   getTextbookName,
 } from '../constants/stemConstants';
@@ -27,6 +30,7 @@ import api from '../services/api';
 
 export default function PortfolioPage() {
   const { user } = useAuth();
+  const { isDark } = useTheme();
   const [portfolio, setPortfolio] = useState(null);
   const [transcript, setTranscript] = useState(null);
   const [transcriptSem, setTranscriptSem] = useState('all');
@@ -286,12 +290,24 @@ export default function PortfolioPage() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
-              {portfolio.disciplines.map((d) => (
-                <article key={d.code} className="card-paper p-4 flex flex-col justify-between gap-4 print-break-inside-avoid">
+              {portfolio.disciplines.map((d) => {
+                const discColor = getDisciplineColor(d.code, isDark, d.accent_color);
+                const meta = DISCIPLINE_META[d.code] || {};
+                const pctWidth = d.progress_pct > 0 ? Math.max(4, d.progress_pct) : 0;
+                return (
+                <article
+                  key={d.code}
+                  style={{ '--card-accent': discColor }}
+                  className="card-tactile subject-tile p-4 flex flex-col justify-between gap-4 print-break-inside-avoid"
+                >
                   <div className="space-y-3">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <DisciplineArt code={d.code} color={d.accent_color} size={32} />
+                        <span
+                          className={`w-10 h-10 rounded-[11px] border-2 ${meta.iconBadgeClass || 'bg-subtle border-borderline'} flex items-center justify-center shrink-0`}
+                        >
+                          <DisciplineArt code={d.code} color={discColor} size={26} />
+                        </span>
                         <div className="min-w-0">
                           <h3 className="font-heading text-[14px] font-bold text-ink truncate">{d.name}</h3>
                           <p className="text-[11px] font-mono text-ink-muted">{d.subject_code}</p>
@@ -302,10 +318,17 @@ export default function PortfolioPage() {
                       </span>
                     </div>
 
-                    <div className="h-1.5 rounded-full bg-subtle overflow-hidden">
+                    <div
+                      role="progressbar"
+                      aria-valuenow={d.progress_pct}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-label={`Tiến độ môn ${d.name}: ${d.progress_pct}%`}
+                      className="h-2 rounded-full bg-subtle dark:bg-[#111624] border border-borderline/80 overflow-hidden"
+                    >
                       <div
-                        className="h-full rounded-full"
-                        style={{ width: `${Math.max(4, d.progress_pct)}%`, backgroundColor: d.accent_color }}
+                        className="h-full rounded-full transition-all duration-200"
+                        style={{ width: `${pctWidth}%`, backgroundColor: discColor }}
                       />
                     </div>
 
@@ -348,7 +371,8 @@ export default function PortfolioPage() {
                     </Link>
                   )}
                 </article>
-              ))}
+                );
+              })}
             </div>
           </section>
 

@@ -793,7 +793,7 @@ export default function EnglishLessonPage() {
                       <span>{checkingId === activeEx.exercise_id ? 'Đang kiểm tra...' : 'Kiểm tra đáp án'}</span>
                     </button>
 
-                    {/* Phản hồi giải thích chi tiết bằng tiếng Việt + linh vật Bíp */}
+                    {/* Phản hồi giải thích chi tiết bằng tiếng Việt + Gấu trúc Pando */}
                     {activeResult && (
                       <div
                         className={`p-4 rounded-[14px] border-2 space-y-2.5 ${

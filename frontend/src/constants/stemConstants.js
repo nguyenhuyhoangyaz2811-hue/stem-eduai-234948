@@ -459,7 +459,12 @@ export const DISCIPLINE_META = {
     shortName: 'Vật lý',
     subjectCode: 'SCI',
     color: '#0284C7',
-    softBg: 'bg-sky-50 dark:bg-sky-500/10',
+    darkColor: '#38BDF8',
+    lipLight: '#0369A1',
+    lipDark: '#0284C7',
+    softBg: 'bg-sky-50 dark:bg-sky-500/20',
+    iconBadgeClass:
+      'bg-sky-100/90 border-sky-400/90 dark:bg-sky-500/25 dark:border-sky-400/75',
   },
   CHEMISTRY: {
     code: 'CHEMISTRY',
@@ -467,7 +472,12 @@ export const DISCIPLINE_META = {
     shortName: 'Hóa học',
     subjectCode: 'SCI',
     color: '#059669',
-    softBg: 'bg-emerald-50 dark:bg-emerald-500/10',
+    darkColor: '#34D399',
+    lipLight: '#047857',
+    lipDark: '#059669',
+    softBg: 'bg-emerald-50 dark:bg-emerald-500/20',
+    iconBadgeClass:
+      'bg-emerald-100/90 border-emerald-400/90 dark:bg-emerald-500/25 dark:border-emerald-400/75',
   },
   BIOLOGY: {
     code: 'BIOLOGY',
@@ -475,15 +485,25 @@ export const DISCIPLINE_META = {
     shortName: 'Sinh học',
     subjectCode: 'SCI',
     color: '#16A34A',
-    softBg: 'bg-green-50 dark:bg-green-500/10',
+    darkColor: '#4ADE80',
+    lipLight: '#15803D',
+    lipDark: '#16A34A',
+    softBg: 'bg-green-50 dark:bg-green-500/20',
+    iconBadgeClass:
+      'bg-green-100/90 border-green-400/90 dark:bg-green-500/25 dark:border-green-400/75',
   },
   ASTRONOMY: {
     code: 'ASTRONOMY',
     name: 'Thiên văn & KHTĐ',
     shortName: 'Thiên văn',
     subjectCode: 'SCI',
-    color: '#1E3A8A',
-    softBg: 'bg-blue-50 dark:bg-blue-500/10',
+    color: '#4338CA',
+    darkColor: '#818CF8',
+    lipLight: '#3730A3',
+    lipDark: '#4F46E5',
+    softBg: 'bg-indigo-50 dark:bg-indigo-500/25',
+    iconBadgeClass:
+      'bg-indigo-100/90 border-indigo-400/90 dark:bg-indigo-500/25 dark:border-indigo-400/75',
   },
   COMPUTER_SCIENCE: {
     code: 'COMPUTER_SCIENCE',
@@ -491,7 +511,12 @@ export const DISCIPLINE_META = {
     shortName: 'Tin học',
     subjectCode: 'TECH',
     color: '#0F766E',
-    softBg: 'bg-teal-50 dark:bg-teal-500/10',
+    darkColor: '#2DD4BF',
+    lipLight: '#115E59',
+    lipDark: '#0D9488',
+    softBg: 'bg-teal-50 dark:bg-teal-500/20',
+    iconBadgeClass:
+      'bg-teal-100/90 border-teal-400/90 dark:bg-teal-500/25 dark:border-teal-400/75',
   },
   ELECTRICAL_ENG: {
     code: 'ELECTRICAL_ENG',
@@ -499,7 +524,12 @@ export const DISCIPLINE_META = {
     shortName: 'Điện – Điện tử',
     subjectCode: 'ENG',
     color: '#D97706',
-    softBg: 'bg-amber-50 dark:bg-amber-500/10',
+    darkColor: '#FBBF24',
+    lipLight: '#B45309',
+    lipDark: '#D97706',
+    softBg: 'bg-amber-50 dark:bg-amber-500/20',
+    iconBadgeClass:
+      'bg-amber-100/90 border-amber-400/90 dark:bg-amber-500/25 dark:border-amber-400/75',
   },
   MECHANICS_ROBOTICS: {
     code: 'MECHANICS_ROBOTICS',
@@ -507,7 +537,12 @@ export const DISCIPLINE_META = {
     shortName: 'Robotics',
     subjectCode: 'ENG',
     color: '#EA580C',
-    softBg: 'bg-orange-50 dark:bg-orange-500/10',
+    darkColor: '#FB923C',
+    lipLight: '#C2410C',
+    lipDark: '#EA580C',
+    softBg: 'bg-orange-50 dark:bg-orange-500/20',
+    iconBadgeClass:
+      'bg-orange-100/90 border-orange-400/90 dark:bg-orange-500/25 dark:border-orange-400/75',
   },
   APPLIED_MATH: {
     code: 'APPLIED_MATH',
@@ -515,9 +550,23 @@ export const DISCIPLINE_META = {
     shortName: 'Toán học',
     subjectCode: 'MATH',
     color: '#BE123C',
-    softBg: 'bg-rose-50 dark:bg-rose-500/10',
+    darkColor: '#FB7185',
+    lipLight: '#9F1239',
+    lipDark: '#E11D48',
+    softBg: 'bg-rose-50 dark:bg-rose-500/20',
+    iconBadgeClass:
+      'bg-rose-100/90 border-rose-400/90 dark:bg-rose-500/25 dark:border-rose-400/75',
   },
 };
+
+/** Trả về màu nhấn chuẩn tương phản cao theo chế độ Sáng (Playful Daylight) / Tối (Cozy Midnight) */
+export function getDisciplineColor(code, isDark = false, fallbackColor = '#2563EB') {
+  const meta = DISCIPLINE_META[code];
+  if (meta) {
+    return isDark ? meta.darkColor : meta.color;
+  }
+  return fallbackColor || (isDark ? '#60A5FA' : '#2563EB');
+}
 
 export const SCIENTIFIC_CONSTANTS = [
   { symbol: 'g', name: 'Gia tốc trọng trường chuẩn', value: '9.80665', unit: 'm/s²' },

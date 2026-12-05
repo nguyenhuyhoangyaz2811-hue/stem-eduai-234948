@@ -2833,6 +2833,21 @@ def _migration_v7_0_0_ml_docs_speaking(conn: sqlite3.Connection) -> None:
         raise RuntimeError(f"Vi phạm khóa ngoại sau migration v7.0.0: {[dict(r) for r in fk_issues]}")
 
 
+def _ensure_v7_3_demo_personas_seeded(conn: sqlite3.Connection) -> None:
+    """Nạp idempotent 6 hồ sơ học sinh demo đa học lực V7.3 sau khi đủ học liệu và lớp học NCT-10A1."""
+    from app.core.seed_v7_3_demo_personas import seed_demo_personas
+
+    seed_demo_personas(conn)
+
+
+def _migration_v7_3_0_demo_personas(conn: sqlite3.Connection) -> None:
+    """Migration V7.3: Bổ sung 6 tài khoản học sinh đa học lực gắn lớp NCT-10A1 và kiểm tra toàn vẹn FK."""
+    _ensure_v7_3_demo_personas_seeded(conn)
+    fk_issues = conn.execute("PRAGMA foreign_key_check;").fetchall()
+    if fk_issues:
+        raise RuntimeError(f"Vi phạm khóa ngoại sau migration v7.3.0: {[dict(r) for r in fk_issues]}")
+
+
 MIGRATIONS: List[Tuple[str, str, Callable[[sqlite3.Connection], None]]] = [
     (
         "v2.0.0_multi_format_and_learning",
@@ -2889,6 +2904,11 @@ MIGRATIONS: List[Tuple[str, str, Callable[[sqlite3.Connection], None]]] = [
         "Lõi Machine Learning tự huấn luyện (.joblib), Trợ lý đọc tài liệu PDF/DOCX và Luyện nói Tiếng Anh",
         _migration_v7_0_0_ml_docs_speaking,
     ),
+    (
+        "v7.3.0_demo_personas",
+        "Bổ sung 6 hồ sơ học sinh demo đa học lực (Xuất sắc, Khá, Trung bình, Yếu cảnh báo ML, Chuyên Code, Đầu cấp)",
+        _migration_v7_3_0_demo_personas,
+    ),
 ]
 
 
@@ -2929,6 +2949,7 @@ def run_migrations(conn: sqlite3.Connection) -> List[str]:
     _ensure_v5_1_gdpt2018_seeded(conn)
     _ensure_v6_0_coding_seeded(conn)
     _ensure_v6_1_english_seeded(conn)
+    _ensure_v7_3_demo_personas_seeded(conn)
     conn.commit()
     return newly_applied
 

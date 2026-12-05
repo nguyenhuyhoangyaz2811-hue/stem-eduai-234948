@@ -432,7 +432,7 @@ export default function CodingLessonPage() {
                       </div>
                     )}
 
-                    {/* Phản hồi chi tiết sau khi chấm: Đúng/Sai + Linh vật Bíp + Tại sao làm vậy */}
+                    {/* Phản hồi chi tiết sau khi chấm: Đúng/Sai + Gấu trúc Pando + Tại sao làm vậy */}
                     {activeResult && (
                       <div
                         className={`p-4 rounded-[14px] border-2 space-y-3 ${

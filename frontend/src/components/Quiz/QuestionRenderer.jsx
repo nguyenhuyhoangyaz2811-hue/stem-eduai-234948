@@ -185,7 +185,7 @@ export default function QuestionRenderer({
           <div className="flex items-center gap-2.5">
             <StemMascot size="sm" mood="thinking" />
             <p className="font-heading text-[12.5px] font-extrabold text-ai">
-              Bíp gợi ý tư duy theo phương pháp Socratic (không lộ đáp án trực tiếp)
+              Pando gợi ý tư duy theo phương pháp Socratic (không lộ đáp án trực tiếp)
             </p>
           </div>
           {socraticHints.map((h) => (

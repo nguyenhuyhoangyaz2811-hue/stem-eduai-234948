@@ -3,7 +3,8 @@
 @tailwind utilities;
 
 :root {
-  /* Tactile Playful Craft V7.1 — Playful Daylight (Sáng kem ấm, viền rõ, tương phản cao) */
+  color-scheme: light;
+  /* Tactile Playful Craft V7.1 — Playful Daylight (Sáng kem ấm, viền rõ, tương phản WCAG AA) */
   --bg-canvas: #FAF8F3;
   --bg-surface: #FFFFFF;
   --bg-subtle: #F3EFE6;
@@ -11,29 +12,29 @@
   --bg-sidebar: #FFFFFF;
   --bg-login-showcase: #F5F1E6;
   --border-default: #E4DFD3;
-  --border-strong: #D2CBB9;
+  --border-strong: #CFC7B4;
   --border-subtle: #EFECE3;
   --text-primary: #1A1D26;
-  --text-secondary: #535A6E;
-  --text-muted: #7C8499;
-  --shadow-card: 0 2px 0 rgba(210, 203, 185, 0.55);
-  --shadow-card-hover: 0 4px 0 rgba(30, 64, 175, 0.16);
+  --text-secondary: #474F63;
+  --text-muted: #596175;
+  --shadow-card: 0 2px 0 rgba(207, 199, 180, 0.58);
+  --shadow-card-hover: 0 4px 0 rgba(30, 64, 175, 0.18);
 
-  /* Bảng màu tươi sáng có kỷ luật (Xanh Trời · Cam San hô · Xanh Ngọc · Vàng Mật ong) */
+  /* Bảng màu tươi sáng có kỷ luật (Xanh Trời · Cam San hô · Xanh Ngọc · Vàng Mật ong — chuẩn WCAG AA ≥ 4.5:1) */
   --color-primary: #2563EB;
   --color-primary-hover: #1D4ED8;
   --color-primary-lip: #1E40AF;
   --color-primary-soft: #EFF6FF;
 
-  --color-accent: #F97316;
-  --color-accent-hover: #EA580C;
-  --color-accent-lip: #C2410C;
+  --color-accent: #C2410C;
+  --color-accent-hover: #9A3412;
+  --color-accent-lip: #9A3412;
   --color-accent-soft: #FFF7ED;
 
   --btn-primary-bg: #2563EB;
   --btn-primary-hover: #1D4ED8;
-  --btn-accent-bg: #F97316;
-  --btn-accent-hover: #EA580C;
+  --btn-accent-bg: #C2410C;
+  --btn-accent-hover: #9A3412;
 
   --bg-accent-soft: #FFF7ED;
   --border-accent-soft: #FDBA74;
@@ -42,36 +43,36 @@
   --color-amber-lip: #B45309;
   --color-amber-soft: #FFFBEB;
 
-  --color-ai: #D97706;
+  --color-ai: #B45309;
   --bg-ai-soft: #FFFBEB;
   --border-ai-soft: #FCD34D;
 
-  --color-success: #10B981;
-  --color-success-lip: #047857;
+  --color-success: #047857;
+  --color-success-lip: #065F46;
   --color-success-soft: #ECFDF5;
   --bg-success-soft: #ECFDF5;
   --border-success-soft: #6EE7B7;
 
-  --color-danger: #EF4444;
-  --color-danger-lip: #B91C1C;
+  --color-danger: #C81E1E;
+  --color-danger-lip: #991B1B;
   --bg-danger-soft: #FEF2F2;
   --border-danger-soft: #FCA5A5;
 
   /* 4 Màu phân môn STEM gốc */
   --stem-sci: #0284C7;
   --stem-tech: #0F766E;
-  --stem-eng: #F97316;
+  --stem-eng: #EA580C;
   --stem-math: #E11D48;
 
   /* 8 Màu riêng cho 8 Môn học Chuyên sâu */
   --disc-physics: #0284C7;
-  --disc-chemistry: #10B981;
+  --disc-chemistry: #059669;
   --disc-biology: #16A34A;
-  --disc-astronomy: #1D4ED8;
-  --disc-cs: #0D9488;
-  --disc-electrical: #F59E0B;
-  --disc-robotics: #F97316;
-  --disc-math: #E11D48;
+  --disc-astronomy: #4338CA;
+  --disc-cs: #0F766E;
+  --disc-electrical: #D97706;
+  --disc-robotics: #EA580C;
+  --disc-math: #BE123C;
 
   /* Bản đồ nhiệt chuyên cần 12 tuần & Vàng Chứng nhận A4 */
   --heat-0: #EAE6DC;
@@ -90,63 +91,74 @@
 }
 
 .dark {
-  /* Cozy Midnight Studio — ấm áp, giữ nguyên độ dày tactile, không đen gắt lạnh lẽo */
+  color-scheme: dark;
+  /* Cozy Midnight Studio — ấm áp, viền tactile sắc nét, tương phản WCAG AA ≥ 4.5:1 */
   --bg-canvas: #121622;
   --bg-surface: #1A2030;
   --bg-subtle: #232B3E;
   --bg-elevated: #232B3E;
   --bg-sidebar: #151A28;
   --bg-login-showcase: #161C2C;
-  --border-default: #2B354C;
-  --border-strong: #394663;
-  --border-subtle: #21293B;
+  --border-default: #313E59;
+  --border-strong: #465678;
+  --border-subtle: #273249;
   --text-primary: #F4F6FB;
-  --text-secondary: #A6B0C7;
-  --text-muted: #76829E;
-  --shadow-card: 0 2px 0 rgba(9, 12, 20, 0.7);
-  --shadow-card-hover: 0 4px 0 rgba(59, 130, 246, 0.25);
+  --text-secondary: #B6C0D6;
+  --text-muted: #94A3BE;
+  --shadow-card: 0 2px 0 rgba(7, 10, 18, 0.8);
+  --shadow-card-hover: 0 6px 18px -6px rgba(96, 165, 250, 0.28), 0 4px 0 rgba(9, 12, 22, 0.78);
 
-  --color-primary: #3B82F6;
-  --color-primary-hover: #60A5FA;
+  --color-primary: #60A5FA;
+  --color-primary-hover: #93C5FD;
   --color-primary-lip: #1D4ED8;
-  --color-primary-soft: rgba(59, 130, 246, 0.16);
+  --color-primary-soft: rgba(59, 130, 246, 0.18);
 
   --color-accent: #FB923C;
   --color-accent-hover: #FDBA74;
   --color-accent-lip: #C2410C;
-  --color-accent-soft: rgba(251, 146, 60, 0.16);
+  --color-accent-soft: rgba(251, 146, 60, 0.18);
 
   --btn-primary-bg: #2563EB;
   --btn-primary-hover: #3B82F6;
-  --btn-accent-bg: #EA580C;
-  --btn-accent-hover: #F97316;
+  --btn-accent-bg: #C2410C;
+  --btn-accent-hover: #D4470E;
 
-  --bg-accent-soft: rgba(251, 146, 60, 0.16);
-  --border-accent-soft: rgba(251, 146, 60, 0.4);
+  --bg-accent-soft: rgba(251, 146, 60, 0.18);
+  --border-accent-soft: rgba(251, 146, 60, 0.45);
 
   --color-amber: #FBBF24;
   --color-amber-lip: #B45309;
-  --color-amber-soft: rgba(245, 158, 11, 0.16);
+  --color-amber-soft: rgba(245, 158, 11, 0.18);
 
   --color-ai: #FBBF24;
-  --bg-ai-soft: rgba(245, 158, 11, 0.16);
-  --border-ai-soft: rgba(251, 191, 36, 0.38);
+  --bg-ai-soft: rgba(245, 158, 11, 0.18);
+  --border-ai-soft: rgba(251, 191, 36, 0.42);
 
   --color-success: #34D399;
   --color-success-lip: #059669;
-  --color-success-soft: rgba(16, 185, 129, 0.15);
-  --bg-success-soft: rgba(16, 185, 129, 0.15);
-  --border-success-soft: rgba(52, 211, 153, 0.38);
+  --color-success-soft: rgba(16, 185, 129, 0.18);
+  --bg-success-soft: rgba(16, 185, 129, 0.18);
+  --border-success-soft: rgba(52, 211, 153, 0.42);
 
   --color-danger: #F87171;
   --color-danger-lip: #B91C1C;
-  --bg-danger-soft: rgba(239, 68, 68, 0.16);
-  --border-danger-soft: rgba(248, 113, 113, 0.38);
+  --bg-danger-soft: rgba(239, 68, 68, 0.18);
+  --border-danger-soft: rgba(248, 113, 113, 0.42);
 
   --stem-sci: #38BDF8;
   --stem-tech: #2DD4BF;
   --stem-eng: #FB923C;
   --stem-math: #FB7185;
+
+  /* 8 Màu sáng tươi tương phản cao (5.4:1–9.7:1) trên nền Cozy Midnight */
+  --disc-physics: #38BDF8;
+  --disc-chemistry: #34D399;
+  --disc-biology: #4ADE80;
+  --disc-astronomy: #818CF8;
+  --disc-cs: #2DD4BF;
+  --disc-electrical: #FBBF24;
+  --disc-robotics: #FB923C;
+  --disc-math: #FB7185;
 
   --heat-0: #232B3E;
   --heat-1: #1E3A5F;
@@ -167,6 +179,7 @@
     font-size: 16px;
     color: var(--text-primary);
     background-color: var(--bg-canvas);
+    scroll-padding-top: 4.5rem;
     -webkit-font-smoothing: antialiased;
   }
 
@@ -204,9 +217,13 @@
   a:focus-visible,
   input:focus-visible,
   select:focus-visible,
-  textarea:focus-visible {
+  textarea:focus-visible,
+  summary:focus-visible,
+  [role='button']:focus-visible,
+  [role='tab']:focus-visible,
+  [tabindex]:not([tabindex='-1']):focus-visible {
     outline: 2px solid var(--color-primary);
-    outline-offset: 1px;
+    outline-offset: 2px;
   }
 }
 
@@ -234,7 +251,8 @@
 
 /* Thẻ có thể bấm: nhấc nhẹ 2px, gờ đáy chuyển theo màu môn --card-accent */
 .card-interactive {
-  transition: transform 160ms ease-out, border-color 160ms ease-out, box-shadow 160ms ease-out;
+  cursor: pointer;
+  transition: transform 160ms ease-out, border-color 160ms ease-out, box-shadow 160ms ease-out, background-color 160ms ease-out;
 }
 .card-interactive:hover {
   transform: translateY(-2px);
@@ -242,12 +260,41 @@
   border-bottom-color: var(--card-accent, var(--color-primary-lip));
   box-shadow: var(--shadow-card-hover);
 }
+.dark .card-interactive:hover {
+  box-shadow:
+    0 8px 22px -8px color-mix(in srgb, var(--card-accent, var(--color-primary)) 40%, transparent),
+    0 4px 0 0 color-mix(in srgb, var(--card-accent, var(--color-primary)) 55%, #090c14);
+}
 .card-interactive:active {
   transform: translateY(0px);
 }
 .card-interactive:focus-visible {
   outline: 2px solid var(--card-accent, var(--color-primary));
   outline-offset: 2px;
+}
+
+/* Thẻ Môn học STEM 8 ô: chiều sâu viền + ánh màu đồng bộ cả Sáng (Playful Daylight) & Tối (Cozy Midnight) */
+.subject-tile {
+  position: relative;
+  border-color: color-mix(in srgb, var(--card-accent, var(--border-default)) 24%, var(--border-default));
+  border-bottom-color: color-mix(in srgb, var(--card-accent, var(--border-strong)) 38%, var(--border-strong));
+}
+.dark .subject-tile {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--card-accent, var(--color-primary)) 9%, var(--bg-surface)) 0%,
+    var(--bg-surface) 58%
+  );
+  border-color: color-mix(in srgb, var(--card-accent, var(--border-default)) 38%, var(--border-default));
+  border-bottom-color: color-mix(in srgb, var(--card-accent, var(--border-strong)) 62%, #0c101b);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--card-accent, #ffffff) 22%, transparent);
+}
+.dark .subject-tile:hover {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--card-accent, var(--color-primary)) 14%, var(--bg-surface)) 0%,
+    var(--bg-surface) 64%
+  );
 }
 
 /* ==========================================================================
@@ -303,7 +350,7 @@
 }
 
 .btn-tactile-success {
-  background-color: #10B981;
+  background-color: #047857;
   border-color: var(--color-success-lip);
   color: #ffffff;
   box-shadow: 0 3px 0 0 var(--color-success-lip);
@@ -331,7 +378,7 @@
 }
 
 .btn-tactile-danger {
-  background-color: #EF4444;
+  background-color: #DC2626;
   border-color: var(--color-danger-lip);
   color: #ffffff;
   box-shadow: 0 3px 0 0 var(--color-danger-lip);
@@ -414,9 +461,15 @@
   border-style: solid;
   border-bottom-width: 3px;
   font-variant-numeric: tabular-nums;
-  transition: transform 120ms ease-out, filter 140ms ease-out;
+  white-space: nowrap;
+  transition: transform 120ms ease-out, filter 140ms ease-out, border-color 140ms ease-out;
 }
-.pill-playful:active {
+button.pill-playful,
+a.pill-playful {
+  cursor: pointer;
+}
+button.pill-playful:active,
+a.pill-playful:active {
   transform: translateY(1px);
 }
 
@@ -474,12 +527,280 @@
   animation: modal-enter 160ms ease-out;
 }
 
+/* ==========================================================================
+   HỆ CHUYỂN ĐỘNG CSS KEYFRAMES CHO LINH VẬT GẤU TRÚC PANDO (V7.2)
+   Nhẹ nhàng, mượt mà, tôn trọng prefers-reduced-motion và tự ẩn khi in A4
+   ========================================================================== */
+@keyframes panda-breathe {
+  0%,
+  100% {
+    transform: translateY(0px) scaleY(1);
+  }
+  50% {
+    transform: translateY(-1.6px) scaleY(1.016);
+  }
+}
+
+@keyframes panda-blink {
+  0%,
+  90%,
+  100% {
+    transform: scaleY(1);
+  }
+  94% {
+    transform: scaleY(0.1);
+  }
+}
+
+@keyframes panda-ear-wiggle-l {
+  0%,
+  78%,
+  100% {
+    transform: rotate(0deg);
+  }
+  83% {
+    transform: rotate(-7deg);
+  }
+  88% {
+    transform: rotate(3deg);
+  }
+  93% {
+    transform: rotate(-3deg);
+  }
+}
+
+@keyframes panda-ear-wiggle-r {
+  0%,
+  80%,
+  100% {
+    transform: rotate(0deg);
+  }
+  85% {
+    transform: rotate(7deg);
+  }
+  90% {
+    transform: rotate(-3deg);
+  }
+  95% {
+    transform: rotate(3deg);
+  }
+}
+
+@keyframes panda-wave {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  20% {
+    transform: rotate(-11deg);
+  }
+  40% {
+    transform: rotate(10deg);
+  }
+  60% {
+    transform: rotate(-9deg);
+  }
+  80% {
+    transform: rotate(6deg);
+  }
+}
+
+@keyframes panda-cheer {
+  0%,
+  100% {
+    transform: translateY(0px) scale(1);
+  }
+  30% {
+    transform: translateY(-5.5px) scale(1.025);
+  }
+  55% {
+    transform: translateY(0px) scale(0.985);
+  }
+  75% {
+    transform: translateY(-3px) scale(1.01);
+  }
+}
+
+@keyframes panda-shadow-cheer {
+  0%,
+  100% {
+    transform: scaleX(1);
+    opacity: 0.16;
+  }
+  30% {
+    transform: scaleX(0.82);
+    opacity: 0.1;
+  }
+  75% {
+    transform: scaleX(0.9);
+    opacity: 0.13;
+  }
+}
+
+@keyframes panda-tilt {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  45% {
+    transform: rotate(-5deg);
+  }
+  75% {
+    transform: rotate(4deg);
+  }
+}
+
+@keyframes panda-nod {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  25% {
+    transform: translateY(1.8px) rotate(2.5deg);
+  }
+  50% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  72% {
+    transform: translateY(1.4px) rotate(2deg);
+  }
+}
+
+@keyframes panda-sparkle {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes panda-hop {
+  0% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  35% {
+    transform: translateY(-7px) rotate(-4deg) scale(1.04);
+  }
+  70% {
+    transform: translateY(1px) rotate(2deg) scale(0.98);
+  }
+  100% {
+    transform: translateY(0px) rotate(0deg) scale(1);
+  }
+}
+
+.panda-body {
+  transform-box: fill-box;
+  transform-origin: 50% 88%;
+  animation: panda-breathe 3.2s ease-in-out infinite;
+}
+
+.panda-body.panda-mood-cheer {
+  animation: panda-cheer 1.7s ease-in-out infinite;
+}
+
+.panda-shadow-cheer {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: panda-shadow-cheer 1.7s ease-in-out infinite;
+}
+
+.panda-eyes-blink {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: panda-blink 4.5s ease-in-out infinite;
+}
+
+.panda-ear-wiggle-l {
+  transform-box: fill-box;
+  transform-origin: 75% 75%;
+  animation: panda-ear-wiggle-l 5.2s ease-in-out infinite;
+}
+
+.panda-ear-wiggle-r {
+  transform-box: fill-box;
+  transform-origin: 25% 75%;
+  animation: panda-ear-wiggle-r 5.2s ease-in-out infinite;
+}
+
+.panda-ear-focus-l {
+  transform-box: fill-box;
+  transform-origin: 75% 75%;
+  animation: panda-ear-wiggle-l 7s ease-in-out infinite;
+}
+
+.panda-ear-focus-r {
+  transform-box: fill-box;
+  transform-origin: 25% 75%;
+  animation: panda-ear-wiggle-r 7s ease-in-out infinite;
+}
+
+.panda-paw-wave {
+  transform-box: fill-box;
+  transform-origin: 18% 85%;
+  animation: panda-wave 1.85s ease-in-out infinite;
+}
+
+.panda-head-tilt {
+  transform-box: fill-box;
+  transform-origin: 50% 72%;
+  animation: panda-tilt 3.8s ease-in-out infinite;
+}
+
+.panda-head-nod {
+  transform-box: fill-box;
+  transform-origin: 50% 72%;
+  animation: panda-nod 2.8s ease-in-out infinite;
+}
+
+.panda-sparkle,
+.panda-thought {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: panda-sparkle 1.9s ease-in-out infinite;
+}
+
+.panda-hop {
+  animation: panda-hop 460ms ease-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  body,
   .modal-enter {
     animation: none;
+    transition: none;
   }
+  .panda-body,
+  .panda-body.panda-mood-cheer,
+  .panda-shadow-cheer,
+  .panda-eyes-blink,
+  .panda-ear-wiggle-l,
+  .panda-ear-wiggle-r,
+  .panda-ear-focus-l,
+  .panda-ear-focus-r,
+  .panda-paw-wave,
+  .panda-head-tilt,
+  .panda-head-nod,
+  .panda-sparkle,
+  .panda-thought,
+  .panda-hop,
+  .panda-interactive,
+  .panda-interactive:hover {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+  .card-tactile,
   .card-interactive,
   .card-interactive:hover,
+  .subject-tile,
+  .subject-tile:hover,
+  .pill-playful,
+  .progress-tactile-fill,
   .btn-tactile-primary,
   .btn-tactile-accent,
   .btn-tactile-success,

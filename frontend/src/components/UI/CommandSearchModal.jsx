@@ -131,10 +131,11 @@ export default function CommandSearchModal({ open, onClose }) {
         onClick={(e) => e.stopPropagation()}
         onKeyDown={handleKeyDown}
       >
-        <div className="flex items-center gap-2.5 px-3.5 py-2.5 border-b border-borderline bg-subtle/60">
-          <Search size={18} strokeWidth={1.75} className="text-ink-muted shrink-0" />
+        <div className="flex items-center gap-2.5 px-3.5 py-2.5 border-b border-borderline bg-subtle/60 focus-within:ring-2 focus-within:ring-inset focus-within:ring-primary/60">
+          <Search size={18} strokeWidth={1.75} className="text-ink-muted shrink-0" aria-hidden="true" />
           <input
             ref={inputRef}
+            aria-label="Tìm nhanh bài học, chủ đề, đề kiểm tra, phòng mô phỏng"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Tìm nhanh bài học, chủ đề, đề kiểm tra, phòng mô phỏng..."
@@ -147,9 +148,9 @@ export default function CommandSearchModal({ open, onClose }) {
             type="button"
             onClick={onClose}
             aria-label="Đóng tìm kiếm"
-            className="p-1 rounded-lg text-ink-muted hover:text-ink hover:bg-subtle transition duration-150"
+            className="p-1 rounded-lg text-ink-muted hover:text-ink hover:bg-subtle cursor-pointer transition duration-150"
           >
-            <X size={16} strokeWidth={1.75} />
+            <X size={16} strokeWidth={1.75} aria-hidden="true" />
           </button>
         </div>
 

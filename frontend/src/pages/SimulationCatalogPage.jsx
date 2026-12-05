@@ -18,7 +18,8 @@ import DisciplineArt from '../components/UI/DisciplineArt';
 import PlayfulPageBanner from '../components/UI/PlayfulPageBanner';
 import { CardSkeleton } from '../components/UI/Skeleton';
 import { useAuth } from '../context/AuthContext';
-import { DISCIPLINE_META, THCS_MAX_GRADE, getEducationLevel } from '../constants/stemConstants';
+import { useTheme } from '../context/ThemeContext';
+import { DISCIPLINE_META, THCS_MAX_GRADE, getDisciplineColor, getEducationLevel } from '../constants/stemConstants';
 import api from '../services/api';
 
 const PILLAR_PILLS = [
@@ -31,6 +32,7 @@ const PILLAR_PILLS = [
 
 export default function SimulationCatalogPage() {
   const { user } = useAuth();
+  const { isDark } = useTheme();
   const studentGrade = user?.role === 'STUDENT' && user?.grade_level ? Number(user.grade_level) : null;
   const studentEduLevel = studentGrade ? getEducationLevel(studentGrade) : null;
 
@@ -250,21 +252,23 @@ export default function SimulationCatalogPage() {
             <div className="flex flex-wrap items-center gap-1.5">
               {disciplines.map((disc) => {
                 const active = activeDisc === disc.code;
+                const discColor = getDisciplineColor(disc.code, isDark, disc.accent_color);
                 return (
                   <button
                     key={disc.code}
                     type="button"
+                    aria-pressed={active}
                     onClick={() => {
                       setActiveDisc(active ? '' : disc.code);
                       setActivePillar('ALL');
                     }}
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[12px] font-medium transition duration-150 ${
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[12px] font-medium cursor-pointer transition duration-150 ${
                       active
                         ? 'bg-primary-soft border-primary text-primary font-semibold'
                         : 'bg-surface border-borderline text-ink-secondary hover:bg-subtle hover:text-ink'
                     }`}
                   >
-                    <DisciplineArt code={disc.code} color={disc.accent_color} size={18} />
+                    <DisciplineArt code={disc.code} color={discColor} size={18} />
                     <span>{DISCIPLINE_META[disc.code]?.shortName || disc.name}</span>
                     <span className="text-[10.5px] font-mono text-ink-muted">({disc.sim_count})</span>
                   </button>
@@ -310,13 +314,14 @@ export default function SimulationCatalogPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
             {filtered.map((sim) => {
               const discMeta = DISCIPLINE_META[sim.discipline_code] || DISCIPLINE_META.PHYSICS;
+              const simColor = getDisciplineColor(sim.discipline_code, isDark, sim.discipline_color || discMeta.color);
               const spec = getSimulationSpec(sim.sim_type);
               const sessions = practiceCounts[sim.sim_id] || 0;
 
               return (
                 <article
                   key={sim.sim_id}
-                  style={{ '--card-accent': sim.discipline_color || discMeta.color }}
+                  style={{ '--card-accent': simColor }}
                   className="card-tactile card-interactive overflow-hidden flex flex-col"
                 >
                   <Link to={`/simulations/${sim.sim_id}`} className="block">
@@ -328,8 +333,8 @@ export default function SimulationCatalogPage() {
                       <div className="flex items-center justify-between gap-2 text-[11.5px]">
                         <span className="inline-flex items-center gap-1.5 font-semibold text-ink-secondary">
                           <span
-                            className="w-2 h-2 rounded-full"
-                            style={{ backgroundColor: sim.discipline_color || discMeta.color }}
+                            className="w-2.5 h-2.5 rounded-full"
+                            style={{ backgroundColor: simColor }}
                           />
                           <span>{sim.discipline_name || discMeta.name}</span>
                           {sim.grade_level && (

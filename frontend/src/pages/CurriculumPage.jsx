@@ -23,6 +23,7 @@ import { CardSkeleton, TableSkeleton } from '../components/UI/Skeleton';
 import StudyCompanionDrawer from '../components/UI/StudyCompanionDrawer';
 import { useToast } from '../components/UI/Toast';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import api from '../services/api';
 import {
   CURRICULUM_TRACK_META,
@@ -31,6 +32,7 @@ import {
   GRADE_LEVELS,
   SUBJECT_META,
   TEXTBOOKS,
+  getDisciplineColor,
   getStoredTextbook,
   setStoredTextbook,
 } from '../constants/stemConstants';
@@ -44,6 +46,7 @@ const THCS_SUBJECT_CARDS = [
 
 export default function CurriculumPage() {
   const { user, openGradeModal } = useAuth();
+  const { isDark } = useTheme();
   const { showToast } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
   const canEdit = Boolean(user && ['TEACHER', 'ADMIN'].includes(user.role));
@@ -567,20 +570,27 @@ export default function CurriculumPage() {
 
       {/* DẢI MÔN HỌC THÍCH ỨNG THEO CẤP: THCS GOM KHTN | THPT TÁCH MÔN CHUYÊN SÂU */}
       {effectiveEduLevel === 'THCS' ? (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 mb-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 mb-5">
           {THCS_SUBJECT_CARDS.map((card) => {
             const active = selectedDiscipline === card.code;
+            const accentColor = getDisciplineColor(card.artCode, isDark, card.color);
+            const meta = DISCIPLINE_META[card.artCode] || {};
             return (
               <button
                 key={card.code}
                 type="button"
+                aria-pressed={active}
                 onClick={() => handleSelectDiscipline(card.code)}
-                style={{ '--card-accent': card.color }}
-                className={`card-tactile card-interactive p-3 text-left flex items-center gap-2.5 ${
-                  active ? 'border-primary border-b-primary bg-primary-soft/40 text-primary' : 'text-ink'
+                style={{ '--card-accent': accentColor }}
+                className={`card-tactile card-interactive subject-tile p-3 text-left flex items-center gap-2.5 ${
+                  active ? 'border-primary border-b-primary bg-primary-soft/50 text-primary' : 'text-ink'
                 }`}
               >
-                <DisciplineArt code={card.artCode} color={card.color} size={26} />
+                <span
+                  className={`w-9 h-9 rounded-[10px] border-2 ${meta.iconBadgeClass || 'bg-subtle border-borderline'} flex items-center justify-center shrink-0`}
+                >
+                  <DisciplineArt code={card.artCode} color={accentColor} size={22} />
+                </span>
                 <div className="min-w-0">
                   <p className="text-[12.5px] font-bold truncate">{card.label}</p>
                   <p className="text-[11px] text-ink-muted truncate">{card.sub}</p>
@@ -591,27 +601,29 @@ export default function CurriculumPage() {
         </div>
       ) : (
         disciplines.length > 0 && (
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 mb-5">
             {disciplines.map((d) => {
               const active = selectedDiscipline === d.code;
               const meta = DISCIPLINE_META[d.code] || {};
+              const accentColor = getDisciplineColor(d.code, isDark, d.accent_color);
               return (
                 <button
                   type="button"
                   key={d.code}
+                  aria-pressed={active}
                   onClick={() => handleSelectDiscipline(d.code)}
-                  style={{ '--card-accent': d.accent_color }}
-                  className={`card-tactile card-interactive p-3 text-left flex items-center gap-2.5 ${
-                    active ? 'border-primary border-b-primary bg-primary-soft/40 text-primary' : 'text-ink'
+                  style={{ '--card-accent': accentColor }}
+                  className={`card-tactile card-interactive subject-tile p-3 text-left flex items-center gap-2.5 ${
+                    active ? 'border-primary border-b-primary bg-primary-soft/50 text-primary' : 'text-ink'
                   }`}
                 >
                   <span
-                    className={`w-8 h-8 rounded-lg ${meta.softBg || 'bg-subtle'} flex items-center justify-center shrink-0`}
+                    className={`w-9 h-9 rounded-[10px] border-2 ${meta.iconBadgeClass || meta.softBg || 'bg-subtle border-borderline'} flex items-center justify-center shrink-0`}
                   >
-                    <DisciplineArt code={d.code} color={d.accent_color} size={20} />
+                    <DisciplineArt code={d.code} color={accentColor} size={20} />
                   </span>
                   <div className="min-w-0">
-                    <p className="font-heading text-[13px] font-semibold truncate">
+                    <p className="font-heading text-[13px] font-bold truncate">
                       {meta.shortName || d.name}
                     </p>
                     <p className="text-[11px] font-mono text-ink-muted tabular-nums">

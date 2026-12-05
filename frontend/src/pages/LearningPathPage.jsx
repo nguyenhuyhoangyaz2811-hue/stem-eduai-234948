@@ -16,11 +16,13 @@ import AppShell from '../components/Layout/AppShell';
 import DisciplineArt from '../components/UI/DisciplineArt';
 import { CardSkeleton } from '../components/UI/Skeleton';
 import { useAuth } from '../context/AuthContext';
-import { DIFFICULTY_META, getEducationLevel } from '../constants/stemConstants';
+import { useTheme } from '../context/ThemeContext';
+import { DIFFICULTY_META, getDisciplineColor, getEducationLevel } from '../constants/stemConstants';
 import api from '../services/api';
 
 export default function LearningPathPage() {
   const { user } = useAuth();
+  const { isDark } = useTheme();
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedDisc = searchParams.get('discipline') || '';
 
@@ -92,8 +94,9 @@ export default function LearningPathPage() {
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
+              aria-pressed={!selectedDisc}
               onClick={() => handleSelectDiscipline('')}
-              className={`px-3 py-2 rounded-[10px] border text-[12.5px] font-semibold transition duration-150 ${
+              className={`px-3 py-2 rounded-[10px] border text-[12.5px] font-semibold cursor-pointer transition duration-150 ${
                 !selectedDisc
                   ? 'bg-primary-solid text-white border-transparent'
                   : 'bg-surface text-ink-secondary border-borderline hover:text-ink hover:bg-subtle'
@@ -103,18 +106,20 @@ export default function LearningPathPage() {
             </button>
             {(data?.disciplines || []).map((disc) => {
               const active = selectedDisc === disc.code;
+              const discColor = getDisciplineColor(disc.code, isDark, disc.accent_color);
               return (
                 <button
                   key={disc.code}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => handleSelectDiscipline(disc.code)}
-                  className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-[10px] border text-[12.5px] font-semibold transition duration-150 ${
+                  className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-[10px] border text-[12.5px] font-semibold cursor-pointer transition duration-150 ${
                     active
                       ? 'bg-primary-soft text-primary border-primary'
                       : 'bg-surface text-ink-secondary border-borderline hover:text-ink hover:bg-subtle'
                   }`}
                 >
-                  <DisciplineArt code={disc.code} color={disc.accent_color} size={20} />
+                  <DisciplineArt code={disc.code} color={discColor} size={20} />
                   <span>{disc.name}</span>
                   <span className="text-[11px] font-mono text-ink-muted tabular-nums">
                     {disc.completed_lessons}/{disc.lesson_count}
@@ -216,8 +221,9 @@ export default function LearningPathPage() {
 
                       <button
                         type="button"
+                        aria-pressed={isSelected}
                         onClick={() => setSelectedNodeId(node.lesson_id)}
-                        className={`choice-tactile w-full text-left p-4 ${
+                        className={`choice-tactile w-full text-left p-4 cursor-pointer ${
                           isSelected
                             ? 'choice-tactile-selected'
                             : isRec
@@ -228,8 +234,8 @@ export default function LearningPathPage() {
                         <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
                           <div className="flex items-center gap-2 text-[11.5px]">
                             <span
-                              className="w-2 h-2 rounded-full"
-                              style={{ backgroundColor: node.discipline_color }}
+                              className="w-2.5 h-2.5 rounded-full"
+                              style={{ backgroundColor: getDisciplineColor(node.discipline_code, isDark, node.discipline_color) }}
                             />
                             <span className="font-semibold text-ink-secondary">
                               {node.discipline_name}
@@ -298,10 +304,10 @@ export default function LearningPathPage() {
               {activeNode ? (
                 <>
                   <div className="flex items-start gap-3.5 pb-4 border-b border-bordersubtle">
-                    <div className="p-2.5 rounded-[10px] bg-subtle border border-borderline">
+                    <div className="p-2.5 rounded-[10px] bg-subtle border-2 border-borderline">
                       <DisciplineArt
                         code={activeNode.discipline_code}
-                        color={activeNode.discipline_color}
+                        color={getDisciplineColor(activeNode.discipline_code, isDark, activeNode.discipline_color)}
                         size={34}
                       />
                     </div>

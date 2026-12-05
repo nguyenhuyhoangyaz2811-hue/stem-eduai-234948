@@ -82,7 +82,20 @@ npm run dev
 - Ứng dụng web: **http://localhost:5173**
 - Deep Health Check: **http://localhost:8000/api/health/deep** (`version: "7.0.0"`, `migrations_applied: 11`, `db_integrity: "ok"`, `foreign_key_issues: 0`, `ml_model_loaded: true`, `ml_accuracy: 0.9125`)
 - Swagger UI: **http://localhost:8000/docs**
-- Tài khoản mẫu (mật khẩu chung `123456`): Học sinh THCS `hs_nhu` (Khối 8), Học sinh THPT `hs_khang` (Khối 10), `hs_khanh` (Khối 11), Giáo viên `gv_phuc`, Quản trị `admin_hoang`. Mã lớp mẫu: `NCT-10A1`.
+- Tài khoản mẫu (mật khẩu chung `123456`, lớp mẫu `NCT-10A1` của `gv_phuc`):
+
+| Tài khoản | Họ tên | Vai trò / Khối & SGK | Nhãn hồ sơ Demo (TT22 & ML `.joblib`) |
+| :--- | :--- | :--- | :--- |
+| `hs_xuatsac` | Trần Minh Khôi | Học sinh • Lớp 12 (`KNTT`) | **Xuất sắc** • TT22: **Tốt** • ML: `LOW_RISK` (~9.3đ), chuỗi 18 ngày, 1.520 XP |
+| `hs_kha` | Lê Ngọc Bảo Trâm | Học sinh • Lớp 10 (`CTST`) | **Khá** • TT22: **Khá** • ML: `MEDIUM_RISK` (~7.8đ), mạnh Sinh/Hóa/Tiếng Anh |
+| `hs_trungbinh` | Phạm Gia Huy | Học sinh • Lớp 9 (`CD`) | **Trung bình** • TT22: **Đạt** • ML: `MEDIUM_RISK` (~6.5đ), 5 câu sai & 6 thẻ SM-2 đến hạn |
+| `hs_yeu` | Đặng Quốc Bảo | Học sinh • Lớp 11 (`KNTT`) | **Yếu — Cảnh báo ML** • TT22: **Chưa đạt** • ML: `HIGH_RISK` (~2.6đ), 9 câu sai tồn đọng |
+| `hs_chuyencode` | Võ Thanh Tùng | Học sinh • Lớp 12 (`CTST`) | **Lệch môn (Chuyên Code)** • 75% Coding Academy, giỏi Tin/Toán/Robotics, yếu Hóa/Sinh & TA mất gốc |
+| `hs_lop6` | Nguyễn Minh Anh | Học sinh • Lớp 6 (`KNTT`) | **Đầu cấp Khá** • TT22: **Khá** • Lập trình `PRIMARY`/`MIDDLE`, Tiếng Anh Lớp 6 + Cambridge |
+| `hs_nhu` | Nguyễn Thị Huỳnh Như | Học sinh • Lớp 8 (`KNTT`) | Tài khoản học sinh THCS mặc định gốc |
+| `hs_khang` / `hs_khanh` | Võ Hoàng Khang / Lê Quốc Khánh | Học sinh • Lớp 10 / 11 (`KNTT`) | Tài khoản học sinh THPT gốc |
+| `gv_phuc` | ThS. Võ Văn Phúc | Giáo viên STEM | Chủ nhiệm lớp `NCT-10A1`, Sổ điểm Thông tư 22 & Cảnh báo sớm ML |
+| `admin_hoang` | Nguyễn Huy Hoàng | Quản trị viên | Quản trị Hệ thống & Phòng Lab AI/ML (`/ai-lab`) |
 
 ---
 
