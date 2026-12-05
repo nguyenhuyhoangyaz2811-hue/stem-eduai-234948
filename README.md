@@ -1,31 +1,31 @@
-# STEM-EduAI V8.2 (Mastery + Pando AI Tutor PRO Edition) — Hệ thống Học tập STEM, Lập trình, Tiếng Anh & AI Machine Learning (Đề tài 125)
+# STEM-EduAI V8.3 (Mastery + Pando AI Tutor & Teacher Copilot Edition) — Hệ thống Học tập STEM, Lập trình, Tiếng Anh & AI Machine Learning (Đề tài 125)
 
 > **Đồ án Cơ sở 2 — Ngành Công nghệ Thông tin**  
 > **Trường Đại học Nam Cần Thơ — Khoa Công nghệ Thông tin**  
 > - **Sinh viên thực hiện:** Nguyễn Huy Hoàng (MSSV: `234948` — Lớp: `DH23TIN05`)  
 > - **Giảng viên hướng dẫn:** ThS. Võ Văn Phúc  
-> - **Phiên bản hoàn thiện:** **`V8.2`** (*Siêu Gia sư AI Agentic "Pando AI Tutor PRO" (`pando_intent_bundle.joblib`, 12 ý định VN · 2.463 mẫu · đối chứng 4 thuật toán NLP · Accuracy 96.06% · Macro-F1 96.03%, Multi-Turn Memory 5 lượt, Mini-Quiz tương tác, 1-Tap SM-2/Pomodoro Tools, Active Learning Human-in-the-Loop & Reasoning Trace) · Hybrid Dense-Sparse Chunked RAG (130 học liệu → 426 chunks · 96-dim TruncatedSVD LSA + TF-IDF · RRF < 25ms) · AutoML 4 Phân loại + 3 Hồi quy `.joblib` · Explainable AI SHAP · 50 Bài học 5E cân bằng 8 môn · 20 Lab Canvas 60 FPS · 21 Đề thi 2025 / 126 câu · 30 Bài Coding / 66 bài tập · 30 Bài English / 90 bài tập + AI Speaking & Writing Coach · Tài liệu AI PDF/DOCX · Phòng Tập trung Pomodoro + Web Audio API*)
+> - **Phiên bản hoàn thiện:** **`V8.3`** (*Trợ lý AI Nhận diện Vai trò "Pando AI Tutor & Teacher Copilot" (`pando_intent_bundle.joblib`, 16 ý định VN = 12 Học sinh + 4 Giáo viên · 3.279 mẫu · đối chứng 4 thuật toán NLP · Accuracy 94.81% · Macro-F1 94.82%, AI RBAC Guard chống rò rỉ dữ liệu lớp học, Phân tích lớp TT22/ML, Kèm cặp 1-1 SHAP, Soạn Giáo án 5E & Ma trận Đề 2025, Kho Bản nháp Sư phạm, Giao bài 1 chạm, Multi-Turn Memory 5 lượt, Mini-Quiz & Active Learning) · Hybrid Dense-Sparse Chunked RAG (130 học liệu → 426 chunks · 96-dim TruncatedSVD LSA + TF-IDF · RRF < 25ms) · AutoML 4 Phân loại + 3 Hồi quy `.joblib` · Explainable AI SHAP · 50 Bài học 5E cân bằng 8 môn · 20 Lab Canvas 60 FPS · 21 Đề thi 2025 / 126 câu · 30 Bài Coding / 66 bài tập · 30 Bài English / 90 bài tập + AI Speaking & Writing Coach · Tài liệu AI PDF/DOCX · Phòng Tập trung Pomodoro + Web Audio API*)
 
 ---
 
-## 1. Kiến trúc Tổng thể & Quy mô Hệ thống V8.2
+## 1. Kiến trúc Tổng thể & Quy mô Hệ thống V8.3
 
 ```text
-React 18 + Vite 6 + Tailwind CSS (Tactile Playful Craft · Pando AI Tutor PRO 420↔680px + Voice vi-VN · Web Audio API · Canvas 60 FPS)
-        │  JWT Bearer Token · REST JSON · 0 eval() · 0 dangerouslySetInnerHTML
+React 18 + Vite 6 + Tailwind CSS (Tactile Playful Craft · Pando Dual-Role Copilot 420↔680px + Voice vi-VN · Web Audio API · Canvas 60 FPS)
+        │  JWT Bearer Token · REST JSON · AI RBAC Guard · 0 eval() · 0 dangerouslySetInnerHTML
         ▼
 FastAPI 3-Layer Architecture (Routers → Services → BaseRepository, 100% SQL Parameterized Query '?')
-        ├── SQLite WAL 3NF (47 bảng · 17 migrations idempotent v2.0.0 → v8.2.0_pando_agentic_active_learning · 0 lỗi FK)
+        ├── SQLite WAL 3NF (48 bảng · 18 migrations idempotent v2.0.0 → v8.3.0_teacher_ai_copilot · 0 lỗi FK)
         ├── AutoML & Explainable AI (Scikit-learn .joblib · 3.000 mẫu · 4 Classifiers + 3 Regressors · SHAP-style)
-        ├── Pando NLP 12-Intent + Slot Extractor (pando_intent_bundle.joblib · 2.463 mẫu · 4 thuật toán · Acc 96.06% · Active Learning)
+        ├── Pando NLP 16-Intent + Slot Extractor (pando_intent_bundle.joblib · 3.279 mẫu · 4 thuật toán · Acc 94.81% · Active Learning)
         ├── Hybrid Dense-Sparse Chunked RAG (426 chunks · Sparse TF-IDF + Dense 96-dim LSA · RRF < 25ms) & System KB (20 phân hệ)
-        └── Agentic Tool-Calling & Hybrid AI Coach (Multi-Turn Memory, Mini-Quiz, SM-2/Pomodoro Tools, Groq LLM + 100% Offline Engine)
+        └── Dual-Role Agentic Engine (Học sinh: Memory/Mini-Quiz/SM-2 · Giáo viên: TT22/ML Class Analytics, Kèm cặp 1-1, 5E/Đề 2025, Giao bài 1 chạm)
 ```
 
-| Hạng mục | Quy mô thực tế V8.2 | Ghi chú kiểm chứng |
+| Hạng mục | Quy mô thực tế V8.3 | Ghi chú kiểm chứng |
 | :--- | :--- | :--- |
-| **Cơ sở dữ liệu SQLite 3NF** | **47 bảng** · **17 migrations** | 11 bảng lõi + 36 bảng mở rộng (`tutor_messages`, `tutor_study_plans`, `tutor_plan_items`, `tutor_feedback`, `tutor_active_samples`) · `PRAGMA foreign_key_check = 0` |
-| **Siêu Gia sư Pando PRO (`Alt+P`)** | **12 ý định NLP `.joblib`** · **4 thuật toán đối chứng** · **Active Learning** | **Accuracy 96.06% · Macro-F1 96.03% · GroupKFold CV 93.63%** (2.463 mẫu); Multi-Turn Memory, Mini-Quiz (+10 XP), 1-Tap SM-2/Pomodoro, Giọng nói `vi-VN`, Reasoning Trace |
+| **Cơ sở dữ liệu SQLite 3NF** | **48 bảng** · **18 migrations** | 11 bảng lõi + 37 bảng mở rộng (`tutor_messages`, `tutor_study_plans`, `tutor_plan_items`, `tutor_feedback`, `tutor_active_samples`, `tutor_teacher_drafts`) · `PRAGMA foreign_key_check = 0` |
+| **Pando Dual-Role Copilot (`Alt+P`)** | **16 ý định NLP `.joblib`** (12 HS + 4 GV) · **AI RBAC Guard** · **Active Learning** | **Accuracy 94.81% · Macro-F1 94.82% · GroupKFold CV 91.82%** (3.279 mẫu); HS: Multi-Turn Memory, Mini-Quiz (+10 XP), 1-Tap SM-2/Pomodoro · GV/Admin: Phân tích lớp TT22/ML, Kèm cặp 1-1 SHAP, Giáo án 5E/Đề 2025, Kho Bản nháp & Giao bài 1 chạm |
 | **Hybrid Dense-Sparse Chunked RAG** | **130 học liệu → 426 semantic chunks** · **96-dim LSA + TF-IDF · RRF** | Lưu `rag_semantic_bundle.joblib`, bảo toàn khối KaTeX `$$...$$`, truy xuất < 25ms ngoại tuyến + tài liệu cá nhân bảo vệ IDOR |
 | **Kho bài học STEM 5E (GDPT 2018)** | **50 bài học** (8 môn cân bằng `6–7` bài/môn) | Phủ đủ THCS (Lớp 6–9) & THPT (Lớp 10–12), YCCĐ, 3 bộ SGK (`KNTT` / `CTST` / `CD`), CV 3089 |
 | **Phòng Thí nghiệm Ảo** | **20 Phòng Lab Canvas 2D (60 FPS)** | Bao phủ đủ 8 môn STEM, lưu vết thực nghiệm `sim_interactions` |
@@ -59,19 +59,21 @@ Pipeline `backend/app/ai_engine/ml_trainer.py` huấn luyện đối chứng tr�
 | `GradientBoostingRegressor` | 0.1964 | 0.2475 | 98.71% | Đối chứng |
 | `RandomForestRegressor` | 0.2279 | 0.2843 | 98.30% | Đối chứng |
 
-### C. Đối chứng 4 Thuật toán NLP 12 Ý định cho Siêu Gia sư AI Pando PRO (`pando_intent_bundle.joblib` — V8.2)
+### C. Đối chứng 4 Thuật toán NLP 16 Ý định (12 Học sinh + 4 Giáo viên Copilot) (`pando_intent_bundle.joblib` — V8.3)
 
-Huấn luyện trên **2.463 mẫu câu tiếng Việt có dấu, không dấu & văn nói/teencode học sinh** (`1.956` Train / `507` Test chia nghiêm ngặt theo nhóm bằng `GroupShuffleSplit` 80/20 + `5-Fold GroupKFold` không rò rỉ dữ liệu, 12 nhóm ý định), đặc trưng lai `FeatureUnion(Word TF-IDF 1–2g + Char-wb TF-IDF 3–5g)` tích hợp học tăng cường **Active Learning**:
+Huấn luyện trên **3.279 mẫu câu tiếng Việt có dấu, không dấu & văn nói học sinh/giáo viên** (`2.604` Train / `675` Test chia nghiêm ngặt theo nhóm bằng `GroupShuffleSplit` 80/20 + `5-Fold GroupKFold` không rò rỉ dữ liệu, 16 nhóm ý định), đặc trưng lai `FeatureUnion(Word TF-IDF 1–2g + Char-wb TF-IDF 3–5g)` tích hợp **Active Learning**:
 
 | Thuật toán NLP | Accuracy (Test) | Macro-F1 (Test) | 5-Fold GroupKFold CV | Thời gian train | Trạng thái |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| **`CalibratedLinearSVC`** | **96.06%** | **96.03%** | **93.63%** | **4.00s** | **Được chọn (`.joblib`)** |
-| `LogisticRegression` | 95.27% | 95.26% | 94.24% | 5.90s | Đối chứng |
-| `SGDClassifier` | 93.49% | 93.48% | 90.94% | 1.75s | Đối chứng |
-| `ComplementNB` | 89.94% | 89.55% | 88.30% | 1.38s | Đối chứng |
+| **`CalibratedLinearSVC`** | **94.81%** | **94.82%** | **91.82%** | **5.89s** | **Được chọn (`.joblib`)** |
+| `LogisticRegression` | 94.07% | 94.02% | 92.40% | 9.04s | Đối chứng |
+| `SGDClassifier` | 93.78% | 93.80% | 91.41% | 2.77s | Đối chứng |
+| `ComplementNB` | 86.37% | 85.95% | 84.51% | 1.92s | Đối chứng |
 
-- **12 nhóm ý định + Slot Extractor:** 8 ý định nền (`SYSTEM_HOWTO`, `LESSON_CONCEPT_QA`, `STUDY_PLAN_CREATE`, `DAILY_REMINDER_NEXT`, `MISTAKE_EXAM_COACH`, `CODING_ENGLISH_COACH`, `FOCUS_MOTIVATION`, `GREETING_META`) + **4 ý định Agentic V8.2** (`QUIZ_ME_PRACTICE`, `COMPARE_DEEP_DIVE`, `FOLLOWUP_ELABORATE`, `QUICK_ACTION_TOOL`), kết hợp trích xuất thực thể tự động (`môn học`, `khối 6–12`, `số ngày`, `phút Pomodoro`, `bậc Bloom`, `cặp khái niệm so sánh`, `đại từ nối tiếp`).
-- **Chatbox Pando PRO (`Alt + P`, mở rộng `420px ↔ 680px`):** Nhớ hội thoại 5 lượt (`Multi-Turn Memory`), làm **Mini-Quiz ngay trong khung chat** (`+10 XP`, không rò rỉ đáp án trước khi nộp), bảng so sánh kiến thức, **1-Tap Tools** (*Lưu thành thẻ SM-2*, *Mở Phòng Tập trung*), nhập/đọc giọng nói `vi-VN`, chấm điểm phản hồi `Hữu ích / Chưa chính xác` đẩy vào hàng đợi **Active Learning** (`/ai-lab`) và hộp giải thích **`Cách Pando suy luận` (`reasoning_trace`)**.
+- **16 nhóm ý định + Slot Extractor Dual-Role:**
+  - *12 ý định Học sinh (V8.1–V8.2):* `SYSTEM_HOWTO`, `LESSON_CONCEPT_QA`, `STUDY_PLAN_CREATE`, `DAILY_REMINDER_NEXT`, `MISTAKE_EXAM_COACH`, `CODING_ENGLISH_COACH`, `FOCUS_MOTIVATION`, `GREETING_META`, `QUIZ_ME_PRACTICE`, `COMPARE_DEEP_DIVE`, `FOLLOWUP_ELABORATE`, `QUICK_ACTION_TOOL`.
+  - *4 ý định Giáo viên Copilot (V8.3):* `TEACHER_CLASS_ANALYTICS` (phổ điểm TT22, `HIGH_RISK`, nhóm lỗi Bloom), `TEACHER_INTERVENTION_PLAN` (khớp tên HS trong lớp, chẩn đoán SHAP & lộ trình kèm 1-1 3 bước), `TEACHER_LESSON_EXAM_DRAFT` (soạn khung Giáo án 5E CV 3089 & Ma trận Đề thi 2025 qua Hybrid RAG 426 chunks), `TEACHER_ASSIGNMENT_TOOL` (giao bài 1 chạm vào `class_assignments`, rà soát diễn đàn & Active Learning).
+- **AI RBAC Guard & Dual-Role UI (`Alt + P`, `420px ↔ 680px`):** Tự chuyển giao diện giữa **Gia sư AI Pando Pro** (Học sinh) và **Trợ lý Sư phạm / Quản trị Pando** (Giáo viên/Admin với tab **Bản nháp & Giáo án** + nút **Lưu bản nháp** / **Sao chép Markdown** / **Giao ngay cho lớp**); chặn tuyệt đối `STUDENT` truy vấn dữ liệu lớp hoặc điểm học sinh khác (`rbac_guarded=true` trong chat & `403` + `BLOCK_403` trên REST API).
 
 - **Explainable AI cá nhân hóa (SHAP-style Waterfall):** Phân tích đóng góp dương/âm của từng đặc trưng trong 8 yếu tố học tập và ước lượng mức tăng điểm khả thi (*Actionable Gain*) khi cải thiện từng thói quen.
 - **Lộ trình Gợi ý Cá nhân hóa Đa lĩnh vực (`/api/ml/recommendations/me`):** Top 5 hành động ưu tiên liên thông STEM 5E, SM-2, Sổ tay câu sai, Coding, English và Phòng Tập trung.
@@ -86,7 +88,7 @@ Huấn luyện trên **2.463 mẫu câu tiếng Việt có dấu, không dấu &
 4. **English Studio + AI Speaking & Writing Coach (`/english`):** 30 bài / 90 bài tập (K12 1–12, Giao tiếp, Chứng chỉ IELTS/TOEIC/VSTEP/Cambridge), chấm phát âm từng từ bằng DP/Levenshtein và chấm viết luận 4 tiêu chí IELTS/VSTEP/THPT (`+20 XP`, tối đa 3 lần/ngày).
 5. **Trợ lý Tài liệu AI (`/documents`) & Gia sư RAG (`StudyCompanionDrawer`):** Phân tích PDF/DOCX/TXT/MD trong RAM (giới hạn 5 MB + kiểm Magic Bytes), tóm tắt + Flashcard SM-2 + 5 câu trắc nghiệm; tìm kiếm toàn cục `Ctrl+K` xuyên suốt 6 phân hệ.
 6. **Phòng Tập trung Tự học Pomodoro (`/student/focus`):** 3 chế độ (`25/5 Chuẩn`, `50/10 Ôn sâu`, `15/3 Nhanh`), âm thanh nền tổng hợp 100% bằng **Web Audio API** (`Im lặng` / `Mưa nhẹ` / `Thư viện ấm` + chuông kết thúc), Checklist công việc, trần chống spam 4 lượt XP/ngày và liên thông trực tiếp Bản đồ nhiệt 12 tuần.
-7. **Lớp học STEM, Sổ điểm Thông tư 22, Học bạ A4 & Phòng Lab AI (`/classrooms`, `/student/portfolio`, `/teacher/dashboard`, `/ai-lab`, `/admin/system`):** Nhiệm vụ lớp, Diễn đàn KaTeX, công thức $ĐTB_{mhk}$ Thông tư 22, xuất CSV chống Formula Injection, bảng Cảnh báo sớm ML, What-If 8 thanh trượt, đối chứng 4 mô hình NLP + hàng đợi Active Learning duyệt nhãn & huấn luyện lại `.joblib`, và sao lưu 47 bảng JSON.
+7. **Lớp học STEM, Sổ điểm Thông tư 22, Học bạ A4 & Phòng Lab AI (`/classrooms`, `/student/portfolio`, `/teacher/dashboard`, `/ai-lab`, `/admin/system`):** Nhiệm vụ lớp, Diễn đàn KaTeX, công thức $ĐTB_{mhk}$ Thông tư 22, xuất CSV chống Formula Injection, bảng Cảnh báo sớm ML, What-If 8 thanh trượt, đối chứng 4 mô hình NLP 16 ý định + hàng đợi Active Learning duyệt nhãn & huấn luyện lại `.joblib`, Kho Bản nháp Sư phạm Giáo viên và sao lưu 48 bảng JSON.
 
 ---
 
@@ -122,7 +124,7 @@ npm run dev
 ```
 
 - **Ứng dụng web:** `http://localhost:5173`
-- **Deep Health Check:** `http://localhost:8000/api/health/deep` (`db_integrity: "ok"`, `foreign_key_issues: 0`, `tables_count: 47`, `migrations_applied: 17`, `ml_model_loaded: true`, `ml_accuracy: 0.9517`, `ml_roc_auc_ovr: 0.9956`, `rag_indexed_docs: 130`, `rag_indexed_chunks: 426`, `tutor_intent_loaded: true`, `tutor_intent_accuracy: 0.9606`)
+- **Deep Health Check:** `http://localhost:8000/api/health/deep` (`db_integrity: "ok"`, `foreign_key_issues: 0`, `tables_count: 48`, `migrations_applied: 18`, `ml_model_loaded: true`, `ml_accuracy: 0.9517`, `ml_roc_auc_ovr: 0.9956`, `rag_indexed_docs: 130`, `rag_indexed_chunks: 426`, `tutor_intent_loaded: true`, `tutor_intent_accuracy: 0.9481`)
 - **Swagger API Docs:** `http://localhost:8000/docs`
 
 ---
@@ -142,14 +144,14 @@ npm run dev
 | 9 | `hs_khanh` | Lê Quốc Khánh | Học sinh • Lớp 11 (`KNTT`) | Tài khoản học sinh THPT gốc |
 | 10 | `gv_phuc` | ThS. Võ Văn Phúc | Giáo viên STEM | Chủ nhiệm lớp `NCT-10A1`, Sổ điểm Thông tư 22, Cảnh báo sớm ML & Phòng Lab AI |
 | 11 | `gv_minhanh` | Cô Trần Minh Anh | Giáo viên STEM | Giáo viên phụ trách học liệu & soạn đề 3 Phần 2025 |
-| 12 | `admin_hoang` | Nguyễn Huy Hoàng | Quản trị viên (`ADMIN`) | Toàn quyền Quản trị Hệ thống, Sao lưu 47 bảng, Duyệt Active Learning & Huấn luyện lại AutoML/NLP (`/ai-lab`) |
+| 12 | `admin_hoang` | Nguyễn Huy Hoàng | Quản trị viên (`ADMIN`) | Toàn quyền Quản trị Hệ thống, Sao lưu 48 bảng, Duyệt Active Learning & Huấn luyện lại AutoML/NLP (`/ai-lab`) |
 
 ---
 
 ## 6. Kiểm thử Tự động & Build Production
 
 ```powershell
-# Chạy toàn bộ 18 bộ kiểm thử tự động (442 Test Case: G4.1 → V8.2, 100% PASS, 0 warnings)
+# Chạy toàn bộ 19 bộ kiểm thử tự động (470 Test Case: G4.1 → V8.3, 100% PASS, 0 warnings)
 .\backend\.venv\Scripts\pytest.exe -v backend\tests
 
 # Kiểm tra ESLint (0 lỗi, 0 cảnh báo) và đóng gói Production

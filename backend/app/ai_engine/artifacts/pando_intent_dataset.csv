@@ -1955,6 +1955,654 @@ luu the on sm-2 1 cham cho dinh luat vua hoc di nha,QUICK_ACTION_TOOL,casual,820
 Đặt Pomodoro 25 phút kèm mục tiêu ôn tập ngay bây giờ,QUICK_ACTION_TOOL,accented,821,curated,train
 Dat Pomodoro 25 phut kem muc tieu on tap ngay bay gio,QUICK_ACTION_TOOL,unaccented,821,curated,train
 dat pomodoro 25 phut kem muc tieu on tap ngay bay gio nha,QUICK_ACTION_TOOL,casual,821,curated,train
+Phân tích tình hình học tập và phổ điểm Thông tư 22 lớp NCT-10A1,TEACHER_CLASS_ANALYTICS,accented,823,curated,train
+Phan tich tinh hinh hoc tap va pho diem Thong tu 22 lop NCT-10A1,TEACHER_CLASS_ANALYTICS,unaccented,823,curated,train
+phan tich tinh hinh hoc tap va pho diem thong tu 22 lop nct-10a1 nha,TEACHER_CLASS_ANALYTICS,casual,823,curated,train
+Ai trong lớp đang bị cảnh báo đỏ ML cần chú ý gấp?,TEACHER_CLASS_ANALYTICS,accented,824,curated,train
+Ai trong lop dang bi canh bao do ML can chu y gap?,TEACHER_CLASS_ANALYTICS,unaccented,824,curated,train
+ai trong lop dang bi canh bao do ml can chu y gap,TEACHER_CLASS_ANALYTICS,casual,824,curated,train
+Thống kê xếp loại Tốt Khá Đạt Chưa đạt theo Thông tư 22 của lớp tôi,TEACHER_CLASS_ANALYTICS,accented,825,curated,train
+Thong ke xep loai Tot Kha Dat Chua dat theo Thong tu 22 cua lop toi,TEACHER_CLASS_ANALYTICS,unaccented,825,curated,train
+thong ke xep loai tot kha dat chua dat theo thong tu 22 cua lop tui,TEACHER_CLASS_ANALYTICS,casual,825,curated,train
+Cho tôi xem báo cáo tổng quan sĩ số và điểm trung bình lớp NCT-10A1,TEACHER_CLASS_ANALYTICS,accented,828,curated,train
+Cho toi xem bao cao tong quan si so va diem trung binh lop NCT-10A1,TEACHER_CLASS_ANALYTICS,unaccented,828,curated,train
+cho tui xem bao cao tong quan si so va diem trung binh lop nct-10a1,TEACHER_CLASS_ANALYTICS,casual,828,curated,train
+Lớp tôi hiện có bao nhiêu học sinh đang ở mức HIGH_RISK?,TEACHER_CLASS_ANALYTICS,accented,829,curated,train
+Lop toi hien co bao nhieu hoc sinh dang o muc HIGH_RISK?,TEACHER_CLASS_ANALYTICS,unaccented,829,curated,train
+lop tui hien co bao nhieu hoc sinh dang o muc high_risk,TEACHER_CLASS_ANALYTICS,casual,829,curated,train
+Tỷ lệ học sinh xếp loại Chưa đạt và Đạt của lớp 10A1 là bao nhiêu?,TEACHER_CLASS_ANALYTICS,accented,830,curated,train
+Ty le hoc sinh xep loai Chua dat va Dat cua lop 10A1 la bao nhieu?,TEACHER_CLASS_ANALYTICS,unaccented,830,curated,train
+ty le hoc sinh xep loai chua dat va dat cua lop 10a1 la bao nhieu,TEACHER_CLASS_ANALYTICS,casual,830,curated,train
+Báo cáo nhanh chất lượng học kỳ 1 của lớp tôi theo Thông tư 22,TEACHER_CLASS_ANALYTICS,accented,832,curated,train
+Bao cao nhanh chat luong hoc ky 1 cua lop toi theo Thong tu 22,TEACHER_CLASS_ANALYTICS,unaccented,832,curated,train
+bao cao nhanh chat luong hoc ky 1 cua lop tui theo thong tu 22,TEACHER_CLASS_ANALYTICS,casual,832,curated,train
+Trong lớp NCT-10A1 những em nào có điểm dự báo cuối kỳ thấp nhất?,TEACHER_CLASS_ANALYTICS,accented,833,curated,train
+Trong lop NCT-10A1 nhung em nao co diem du bao cuoi ky thap nhat?,TEACHER_CLASS_ANALYTICS,unaccented,833,curated,train
+trong lop nct-10a1 nhung em nao co diem du bao cuoi ky thap nhat,TEACHER_CLASS_ANALYTICS,casual,833,curated,train
+Phổ điểm của lớp tôi đang nghiêng về nhóm Khá hay Trung bình?,TEACHER_CLASS_ANALYTICS,accented,835,curated,train
+Pho diem cua lop toi dang nghieng ve nhom Kha hay Trung binh?,TEACHER_CLASS_ANALYTICS,unaccented,835,curated,train
+pho diem cua lop tui dang nghieng ve nhom kha hay trung binh,TEACHER_CLASS_ANALYTICS,casual,835,curated,train
+Liệt kê top học sinh có nguy cơ hổng kiến thức cao nhất trong lớp,TEACHER_CLASS_ANALYTICS,accented,836,curated,train
+Liet ke top hoc sinh co nguy co hong kien thuc cao nhat trong lop,TEACHER_CLASS_ANALYTICS,unaccented,836,curated,train
+liet ke top hoc sinh co nguy co hong kien thuc cao nhat trong lop nha,TEACHER_CLASS_ANALYTICS,casual,836,curated,train
+Xem tổng hợp dữ liệu lớp học và cảnh báo ML cho giáo viên,TEACHER_CLASS_ANALYTICS,accented,837,curated,train
+Xem tong hop du lieu lop hoc va canh bao ML cho giao vien,TEACHER_CLASS_ANALYTICS,unaccented,837,curated,train
+xem tong hop du lieu lop hoc va canh bao ml cho giao vien nha,TEACHER_CLASS_ANALYTICS,casual,837,curated,train
+Điểm trung bình môn học kỳ của cả lớp NCT-10A1 hiện đạt mấy phẩy?,TEACHER_CLASS_ANALYTICS,accented,839,curated,train
+Diem trung binh mon hoc ky cua ca lop NCT-10A1 hien dat may phay?,TEACHER_CLASS_ANALYTICS,unaccented,839,curated,train
+diem trung binh mon hoc ky cua ca lop nct-10a1 hien dat may phay,TEACHER_CLASS_ANALYTICS,casual,839,curated,train
+Ai đang yếu nhất lớp và có nhiều câu sai tồn đọng nhất?,TEACHER_CLASS_ANALYTICS,accented,840,curated,train
+Ai dang yeu nhat lop va co nhieu cau sai ton dong nhat?,TEACHER_CLASS_ANALYTICS,unaccented,840,curated,train
+ai dang yeu nhat lop va co nhieu cau sai ton dong nhat,TEACHER_CLASS_ANALYTICS,casual,840,curated,train
+Soát nhanh xem lớp 10A1 có bao nhiêu em cần phụ đạo khẩn cấp,TEACHER_CLASS_ANALYTICS,accented,841,curated,train
+Soat nhanh xem lop 10A1 co bao nhieu em can phu dao khan cap,TEACHER_CLASS_ANALYTICS,unaccented,841,curated,train
+soat nhanh xem lop 10a1 co bao nhieu em can phu dao khan cap nha,TEACHER_CLASS_ANALYTICS,casual,841,curated,train
+Đánh giá mặt bằng chung năng lực STEM của học sinh trong lớp tôi,TEACHER_CLASS_ANALYTICS,accented,842,curated,train
+Danh gia mat bang chung nang luc STEM cua hoc sinh trong lop toi,TEACHER_CLASS_ANALYTICS,unaccented,842,curated,train
+danh gia mat bang chung nang luc stem cua hoc sinh trong lop tui,TEACHER_CLASS_ANALYTICS,casual,842,curated,train
+Tóm tắt chỉ số xếp loại học lực Thông tư 22 cho buổi họp phụ huynh,TEACHER_CLASS_ANALYTICS,accented,843,curated,train
+Tom tat chi so xep loai hoc luc Thong tu 22 cho buoi hop phu huynh,TEACHER_CLASS_ANALYTICS,unaccented,843,curated,train
+tom tat chi so xep loai hoc luc thong tu 22 cho buoi hop phu huynh nha,TEACHER_CLASS_ANALYTICS,casual,843,curated,train
+Cả lớp NCT-10A1 đang làm tốt môn nào và hổng mảng kiến thức nào?,TEACHER_CLASS_ANALYTICS,accented,844,curated,train
+Ca lop NCT-10A1 dang lam tot mon nao va hong mang kien thuc nao?,TEACHER_CLASS_ANALYTICS,unaccented,844,curated,train
+ca lop nct-10a1 dang lam tot mon nao va hong mang kien thuc nao,TEACHER_CLASS_ANALYTICS,casual,844,curated,train
+"Thống kê số học sinh đạt mức Tốt, Khá, Đạt, Chưa đạt lớp tôi",TEACHER_CLASS_ANALYTICS,accented,845,curated,train
+"Thong ke so hoc sinh dat muc Tot, Kha, Dat, Chua dat lop toi",TEACHER_CLASS_ANALYTICS,unaccented,845,curated,train
+"thong ke so hoc sinh dat muc tot, kha, dat, chua dat lop tui",TEACHER_CLASS_ANALYTICS,casual,845,curated,train
+Cho cô xem bảng phân bố học lực lớp chủ nhiệm hiện tại,TEACHER_CLASS_ANALYTICS,accented,846,curated,train
+Cho co xem bang phan bo hoc luc lop chu nhiem hien tai,TEACHER_CLASS_ANALYTICS,unaccented,846,curated,train
+cho co xem bang phan bo hoc luc lop chu nhiem hien tai nha,TEACHER_CLASS_ANALYTICS,casual,846,curated,train
+Phân tích dữ liệu sổ điểm Thông tư 22 của lớp tôi phụ trách,TEACHER_CLASS_ANALYTICS,accented,848,curated,train
+Phan tich du lieu so diem Thong tu 22 cua lop toi phu trach,TEACHER_CLASS_ANALYTICS,unaccented,848,curated,train
+phan tich du lieu so diem thong tu 22 cua lop tui phu trach,TEACHER_CLASS_ANALYTICS,casual,848,curated,train
+Các em học sinh nhóm nguy cơ trung bình và cao trong lớp gồm những ai?,TEACHER_CLASS_ANALYTICS,accented,849,curated,train
+Cac em hoc sinh nhom nguy co trung binh va cao trong lop gom nhung ai?,TEACHER_CLASS_ANALYTICS,unaccented,849,curated,train
+cac em hoc sinh nhom nguy co trung binh va cao trong lop gom nhung ai,TEACHER_CLASS_ANALYTICS,casual,849,curated,train
+Thống kê nhóm câu sai phổ biến nhất toàn lớp trong tháng này,TEACHER_CLASS_ANALYTICS,accented,851,curated,train
+Thong ke nhom cau sai pho bien nhat toan lop trong thang nay,TEACHER_CLASS_ANALYTICS,unaccented,851,curated,train
+thong ke nhom cau sai pho bien nhat toan lop trong thang nay nha,TEACHER_CLASS_ANALYTICS,casual,851,curated,train
+Tổng hợp nhanh tình hình học tập của toàn bộ thành viên lớp NCT-10A1,TEACHER_CLASS_ANALYTICS,accented,852,curated,train
+Tong hop nhanh tinh hinh hoc tap cua toan bo thanh vien lop NCT-10A1,TEACHER_CLASS_ANALYTICS,unaccented,852,curated,train
+tong hop nhanh tinh hinh hoc tap cua toan bo thanh vien lop nct-10a1 nha,TEACHER_CLASS_ANALYTICS,casual,852,curated,train
+Có bao nhiêu học sinh trong lớp đang dưới 5.0 điểm dự báo ML?,TEACHER_CLASS_ANALYTICS,accented,853,curated,train
+Co bao nhieu hoc sinh trong lop dang duoi 5.0 diem du bao ML?,TEACHER_CLASS_ANALYTICS,unaccented,853,curated,train
+co bao nhieu hoc sinh trong lop dang duoi 5.0 diem du bao ml,TEACHER_CLASS_ANALYTICS,casual,853,curated,train
+Phân tích phổ điểm kiểm tra thường xuyên và giữa kỳ của lớp tôi,TEACHER_CLASS_ANALYTICS,accented,854,curated,train
+Phan tich pho diem kiem tra thuong xuyen va giua ky cua lop toi,TEACHER_CLASS_ANALYTICS,unaccented,854,curated,train
+phan tich pho diem kiem tra thuong xuyen va giua ky cua lop tui,TEACHER_CLASS_ANALYTICS,casual,854,curated,train
+Xem nhanh nhóm học sinh xuất sắc và nhóm học sinh yếu của lớp,TEACHER_CLASS_ANALYTICS,accented,855,curated,train
+Xem nhanh nhom hoc sinh xuat sac va nhom hoc sinh yeu cua lop,TEACHER_CLASS_ANALYTICS,unaccented,855,curated,train
+xem nhanh nhom hoc sinh xuat sac va nhom hoc sinh yeu cua lop nha,TEACHER_CLASS_ANALYTICS,casual,855,curated,train
+Bức tranh tổng thể lớp 10A1 trước kỳ kiểm tra cuối kỳ thế nào?,TEACHER_CLASS_ANALYTICS,accented,856,curated,train
+Buc tranh tong the lop 10A1 truoc ky kiem tra cuoi ky the nao?,TEACHER_CLASS_ANALYTICS,unaccented,856,curated,train
+buc tranh tong the lop 10a1 truoc ky kiem tra cuoi ky the nao,TEACHER_CLASS_ANALYTICS,casual,856,curated,train
+Thống kê tỷ lệ phần trăm xếp loại Tốt và Khá của lớp chủ nhiệm,TEACHER_CLASS_ANALYTICS,accented,857,curated,train
+Thong ke ty le phan tram xep loai Tot va Kha cua lop chu nhiem,TEACHER_CLASS_ANALYTICS,unaccented,857,curated,train
+thong ke ty le phan tram xep loai tot va kha cua lop chu nhiem nha,TEACHER_CLASS_ANALYTICS,casual,857,curated,train
+Lớp tôi đang có những học sinh nào thuộc diện cảnh báo đỏ?,TEACHER_CLASS_ANALYTICS,accented,858,curated,train
+Lop toi dang co nhung hoc sinh nao thuoc dien canh bao do?,TEACHER_CLASS_ANALYTICS,unaccented,858,curated,train
+lop tui dang co nhung hoc sinh nao thuoc dien canh bao do,TEACHER_CLASS_ANALYTICS,casual,858,curated,train
+Kiểm tra nhanh dữ liệu học lực toàn lớp NCT-10A1 giúp thầy,TEACHER_CLASS_ANALYTICS,accented,859,curated,train
+Kiem tra nhanh du lieu hoc luc toan lop NCT-10A1 giup thay,TEACHER_CLASS_ANALYTICS,unaccented,859,curated,train
+kiem tra nhanh du lieu hoc luc toan lop nct-10a1 giup thay nha,TEACHER_CLASS_ANALYTICS,casual,859,curated,train
+Tình hình học tập chung của học sinh lớp tôi tuần này có tiến bộ không?,TEACHER_CLASS_ANALYTICS,accented,860,curated,train
+Tinh hinh hoc tap chung cua hoc sinh lop toi tuan nay co tien bo khong?,TEACHER_CLASS_ANALYTICS,unaccented,860,curated,train
+tinh hinh hoc tap chung cua hoc sinh lop tui tuan nay co tien bo ko,TEACHER_CLASS_ANALYTICS,casual,860,curated,train
+Xem báo cáo phân tầng học lực cả lớp dựa trên mô hình ML,TEACHER_CLASS_ANALYTICS,accented,861,curated,train
+Xem bao cao phan tang hoc luc ca lop dua tren mo hinh ML,TEACHER_CLASS_ANALYTICS,unaccented,861,curated,train
+xem bao cao phan tang hoc luc ca lop dua tren mo hinh ml nha,TEACHER_CLASS_ANALYTICS,casual,861,curated,train
+Cho biết những học sinh có điểm dự báo dưới trung bình trong lớp,TEACHER_CLASS_ANALYTICS,accented,862,curated,train
+Cho biet nhung hoc sinh co diem du bao duoi trung binh trong lop,TEACHER_CLASS_ANALYTICS,unaccented,862,curated,train
+cho bt nhung hoc sinh co diem du bao duoi trung binh trong lop,TEACHER_CLASS_ANALYTICS,casual,862,curated,train
+Đọc nhanh số liệu cảnh báo sớm của tất cả học sinh lớp tôi,TEACHER_CLASS_ANALYTICS,accented,864,curated,train
+Doc nhanh so lieu canh bao som cua tat ca hoc sinh lop toi,TEACHER_CLASS_ANALYTICS,unaccented,864,curated,train
+doc nhanh so lieu canh bao som cua tat ca hoc sinh lop tui,TEACHER_CLASS_ANALYTICS,casual,864,curated,train
+Tổng kết phân bố xếp loại Thông tư 22 và rủi ro hổng kiến thức lớp,TEACHER_CLASS_ANALYTICS,accented,865,curated,train
+Tong ket phan bo xep loai Thong tu 22 va rui ro hong kien thuc lop,TEACHER_CLASS_ANALYTICS,unaccented,865,curated,train
+tong ket phan bo xep loai thong tu 22 va rui ro hong kien thuc lop nha,TEACHER_CLASS_ANALYTICS,casual,865,curated,train
+Học sinh trong lớp hay mất điểm ở phần kiến thức và bậc Bloom nào?,TEACHER_CLASS_ANALYTICS,accented,866,curated,train
+Hoc sinh trong lop hay mat diem o phan kien thuc va bac Bloom nao?,TEACHER_CLASS_ANALYTICS,unaccented,866,curated,train
+hoc sinh trong lop hay mat diem o phan kien thuc va bac bloom nao,TEACHER_CLASS_ANALYTICS,casual,866,curated,train
+Xem tỷ lệ học sinh đạt yêu cầu và chưa đạt yêu cầu của lớp,TEACHER_CLASS_ANALYTICS,accented,867,curated,train
+Xem ty le hoc sinh dat yeu cau va chua dat yeu cau cua lop,TEACHER_CLASS_ANALYTICS,unaccented,867,curated,train
+xem ty le hoc sinh dat yeu cau va chua dat yeu cau cua lop nha,TEACHER_CLASS_ANALYTICS,casual,867,curated,train
+Liệt kê các học sinh nhóm HIGH_RISK cần ưu tiên gọi trao đổi,TEACHER_CLASS_ANALYTICS,accented,870,curated,train
+Liet ke cac hoc sinh nhom HIGH_RISK can uu tien goi trao doi,TEACHER_CLASS_ANALYTICS,unaccented,870,curated,train
+liet ke cac hoc sinh nhom high_risk can uu tien goi trao doi nha,TEACHER_CLASS_ANALYTICS,casual,870,curated,train
+Cho tôi xem bảng tổng hợp xếp loại Thông tư 22 của lớp chủ nhiệm,TEACHER_CLASS_ANALYTICS,accented,871,curated,train
+Cho toi xem bang tong hop xep loai Thong tu 22 cua lop chu nhiem,TEACHER_CLASS_ANALYTICS,unaccented,871,curated,train
+cho tui xem bang tong hop xep loai thong tu 22 cua lop chu nhiem,TEACHER_CLASS_ANALYTICS,casual,871,curated,train
+Mặt bằng điểm số cả lớp dạo này tăng hay giảm vậy Pando?,TEACHER_CLASS_ANALYTICS,accented,872,curated,train
+Mat bang diem so ca lop dao nay tang hay giam vay Pando?,TEACHER_CLASS_ANALYTICS,unaccented,872,curated,train
+mat bang diem so ca lop dao nay tang hay giam vay pando,TEACHER_CLASS_ANALYTICS,casual,872,curated,train
+"Thống kê nhanh số lượng học sinh giỏi, khá, trung bình, yếu của lớp",TEACHER_CLASS_ANALYTICS,accented,873,curated,train
+"Thong ke nhanh so luong hoc sinh gioi, kha, trung binh, yeu cua lop",TEACHER_CLASS_ANALYTICS,unaccented,873,curated,train
+"thong ke nhanh so luong hoc sinh gioi, kha, trung binh, yeu cua lop nha",TEACHER_CLASS_ANALYTICS,casual,873,curated,train
+Những lỗi sai mang tính hệ thống của cả lớp 10A1 là gì?,TEACHER_CLASS_ANALYTICS,accented,874,curated,train
+Nhung loi sai mang tinh he thong cua ca lop 10A1 la gi?,TEACHER_CLASS_ANALYTICS,unaccented,874,curated,train
+nhung loi sai mang tinh he thong cua ca lop 10a1 la gi,TEACHER_CLASS_ANALYTICS,casual,874,curated,train
+Báo cáo ngắn gọn về học lực và mức độ rủi ro của lớp tôi,TEACHER_CLASS_ANALYTICS,accented,875,curated,train
+Bao cao ngan gon ve hoc luc va muc do rui ro cua lop toi,TEACHER_CLASS_ANALYTICS,unaccented,875,curated,train
+bao cao ngan gon ve hoc luc va muc do rui ro cua lop tui,TEACHER_CLASS_ANALYTICS,casual,875,curated,train
+Xem tổng số câu sai tồn đọng trung bình của học sinh trong lớp,TEACHER_CLASS_ANALYTICS,accented,876,curated,train
+Xem tong so cau sai ton dong trung binh cua hoc sinh trong lop,TEACHER_CLASS_ANALYTICS,unaccented,876,curated,train
+xem tong so cau sai ton dong trung binh cua hoc sinh trong lop nha,TEACHER_CLASS_ANALYTICS,casual,876,curated,train
+Nhìn chung lớp NCT-10A1 có bao nhiêu em đang an toàn LOW_RISK?,TEACHER_CLASS_ANALYTICS,accented,877,curated,train
+Nhin chung lop NCT-10A1 co bao nhieu em dang an toan LOW_RISK?,TEACHER_CLASS_ANALYTICS,unaccented,877,curated,train
+nhin chung lop nct-10a1 co bao nhieu em dang an toan low_risk,TEACHER_CLASS_ANALYTICS,casual,877,curated,train
+Cập nhật giúp cô tình hình điểm số và cảnh báo sớm cả lớp,TEACHER_CLASS_ANALYTICS,accented,878,curated,train
+Cap nhat giup co tinh hinh diem so va canh bao som ca lop,TEACHER_CLASS_ANALYTICS,unaccented,878,curated,train
+cap nhat giup co tinh hinh diem so va canh bao som ca lop nha,TEACHER_CLASS_ANALYTICS,casual,878,curated,train
+Đánh giá nhanh chất lượng đầu ra của lớp theo khung Thông tư 22,TEACHER_CLASS_ANALYTICS,accented,879,curated,train
+Danh gia nhanh chat luong dau ra cua lop theo khung Thong tu 22,TEACHER_CLASS_ANALYTICS,unaccented,879,curated,train
+danh gia nhanh chat luong dau ra cua lop theo khung thong tu 22 nha,TEACHER_CLASS_ANALYTICS,casual,879,curated,train
+Cho thầy biết tổng quan lớp học và nhóm học sinh cần lưu tâm nhất,TEACHER_CLASS_ANALYTICS,accented,881,curated,train
+Cho thay biet tong quan lop hoc va nhom hoc sinh can luu tam nhat,TEACHER_CLASS_ANALYTICS,unaccented,881,curated,train
+cho thay bt tong quan lop hoc va nhom hoc sinh can luu tam nhat,TEACHER_CLASS_ANALYTICS,casual,881,curated,train
+Phân tích dữ liệu toàn lớp để chuẩn bị kế hoạch ôn tập cuối kỳ,TEACHER_CLASS_ANALYTICS,accented,882,curated,train
+Phan tich du lieu toan lop de chuan bi ke hoach on tap cuoi ky,TEACHER_CLASS_ANALYTICS,unaccented,882,curated,train
+phan tich du lieu toan lop de chuan bi ke hoach on tap cuoi ky nha,TEACHER_CLASS_ANALYTICS,casual,882,curated,train
+Lớp chủ nhiệm hiện có em nào bị xếp loại Chưa đạt không?,TEACHER_CLASS_ANALYTICS,accented,884,curated,train
+Lop chu nhiem hien co em nao bi xep loai Chua dat khong?,TEACHER_CLASS_ANALYTICS,unaccented,884,curated,train
+lop chu nhiem hien co em nao bi xep loai chua dat ko,TEACHER_CLASS_ANALYTICS,casual,884,curated,train
+Tóm tắt nhanh tình hình lớp học cho giáo viên trước giờ lên lớp,TEACHER_CLASS_ANALYTICS,accented,885,curated,train
+Tom tat nhanh tinh hinh lop hoc cho giao vien truoc gio len lop,TEACHER_CLASS_ANALYTICS,unaccented,885,curated,train
+tom tat nhanh tinh hinh lop hoc cho giao vien truoc gio len lop nha,TEACHER_CLASS_ANALYTICS,casual,885,curated,train
+Thống kê nhanh các học sinh có rủi ro cao trong lớp tôi đang dạy,TEACHER_CLASS_ANALYTICS,accented,886,curated,train
+Thong ke nhanh cac hoc sinh co rui ro cao trong lop toi dang day,TEACHER_CLASS_ANALYTICS,unaccented,886,curated,train
+thong ke nhanh cac hoc sinh co rui ro cao trong lop tui dang day,TEACHER_CLASS_ANALYTICS,casual,886,curated,train
+Lớp 10A1 hiện có mấy học sinh đạt loại Tốt theo Thông tư 22?,TEACHER_CLASS_ANALYTICS,accented,888,curated,train
+Lop 10A1 hien co may hoc sinh dat loai Tot theo Thong tu 22?,TEACHER_CLASS_ANALYTICS,unaccented,888,curated,train
+lop 10a1 hien co may hoc sinh dat loai tot theo thong tu 22,TEACHER_CLASS_ANALYTICS,casual,888,curated,train
+Cho xem danh sách các em thuộc nhóm nguy cơ cao cần kèm riêng,TEACHER_CLASS_ANALYTICS,accented,889,curated,train
+Cho xem danh sach cac em thuoc nhom nguy co cao can kem rieng,TEACHER_CLASS_ANALYTICS,unaccented,889,curated,train
+cho xem danh sach cac em thuoc nhom nguy co cao can kem rieng nha,TEACHER_CLASS_ANALYTICS,casual,889,curated,train
+Em Đặng Quốc Bảo đang yếu ở những chỗ nào và cần hỗ trợ ra sao?,TEACHER_INTERVENTION_PLAN,accented,891,curated,train
+Em Dang Quoc Bao dang yeu o nhung cho nao va can ho tro ra sao?,TEACHER_INTERVENTION_PLAN,unaccented,891,curated,train
+em dang quoc bao dang yeu o nhung cho nao va can ho tro ra sao,TEACHER_INTERVENTION_PLAN,casual,891,curated,train
+Tư vấn phương án phụ đạo cá nhân hóa cho em Quốc Bảo giúp thầy,TEACHER_INTERVENTION_PLAN,accented,892,curated,train
+Tu van phuong an phu dao ca nhan hoa cho em Quoc Bao giup thay,TEACHER_INTERVENTION_PLAN,unaccented,892,curated,train
+tu van phuong an phu dao ca nhan hoa cho em quoc bao giup thay nha,TEACHER_INTERVENTION_PLAN,casual,892,curated,train
+Phân tích chi tiết năng lực và yếu tố SHAP kéo giảm điểm của Đặng Quốc Bảo,TEACHER_INTERVENTION_PLAN,accented,893,curated,train
+Phan tich chi tiet nang luc va yeu to SHAP keo giam diem cua Dang Quoc Bao,TEACHER_INTERVENTION_PLAN,unaccented,893,curated,train
+phan tich chi tiet nang luc va yeu to shap keo giam diem cua dang quoc bao nha,TEACHER_INTERVENTION_PLAN,casual,893,curated,train
+Phân tích hồ sơ học tập của học sinh Phạm Gia Huy lớp NCT-10A1,TEACHER_INTERVENTION_PLAN,accented,896,curated,train
+Phan tich ho so hoc tap cua hoc sinh Pham Gia Huy lop NCT-10A1,TEACHER_INTERVENTION_PLAN,unaccented,896,curated,train
+phan tich ho so hoc tap cua hoc sinh pham gia huy lop nct-10a1 nha,TEACHER_INTERVENTION_PLAN,casual,896,curated,train
+Lên kế hoạch phụ đạo riêng cho em Phạm Gia Huy trong 2 tuần tới,TEACHER_INTERVENTION_PLAN,accented,897,curated,train
+Len ke hoach phu dao rieng cho em Pham Gia Huy trong 2 tuan toi,TEACHER_INTERVENTION_PLAN,unaccented,897,curated,train
+len ke hoach phu dao rieng cho em pham gia huy trong 2 tuan toi nha,TEACHER_INTERVENTION_PLAN,casual,897,curated,train
+Chẩn đoán điểm yếu kiến thức của học sinh Lê Ngọc Bảo Trâm,TEACHER_INTERVENTION_PLAN,accented,898,curated,train
+Chan doan diem yeu kien thuc cua hoc sinh Le Ngoc Bao Tram,TEACHER_INTERVENTION_PLAN,unaccented,898,curated,train
+chan doan diem yeu kien thuc cua hoc sinh le ngoc bao tram nha,TEACHER_INTERVENTION_PLAN,casual,898,curated,train
+Xây dựng phương án kèm cặp cho học sinh nguy cơ cao nhất lớp tôi,TEACHER_INTERVENTION_PLAN,accented,900,curated,train
+Xay dung phuong an kem cap cho hoc sinh nguy co cao nhat lop toi,TEACHER_INTERVENTION_PLAN,unaccented,900,curated,train
+xay dung phuong an kem cap cho hoc sinh nguy co cao nhat lop tui,TEACHER_INTERVENTION_PLAN,casual,900,curated,train
+Tư vấn biện pháp sư phạm can thiệp sớm cho học sinh HIGH_RISK,TEACHER_INTERVENTION_PLAN,accented,901,curated,train
+Tu van bien phap su pham can thiep som cho hoc sinh HIGH_RISK,TEACHER_INTERVENTION_PLAN,unaccented,901,curated,train
+tu van bien phap su pham can thiep som cho hoc sinh high_risk nha,TEACHER_INTERVENTION_PLAN,casual,901,curated,train
+Phân tích nguyên nhân tụt điểm của học sinh Đặng Quốc Bảo theo mô hình ML,TEACHER_INTERVENTION_PLAN,accented,903,curated,train
+Phan tich nguyen nhan tut diem cua hoc sinh Dang Quoc Bao theo mo hinh ML,TEACHER_INTERVENTION_PLAN,unaccented,903,curated,train
+phan tich nguyen nhan tut diem cua hoc sinh dang quoc bao theo mo hinh ml nha,TEACHER_INTERVENTION_PLAN,casual,903,curated,train
+Đề xuất lộ trình phụ đạo cá nhân cho học sinh yếu kém nhất lớp,TEACHER_INTERVENTION_PLAN,accented,904,curated,train
+De xuat lo trinh phu dao ca nhan cho hoc sinh yeu kem nhat lop,TEACHER_INTERVENTION_PLAN,unaccented,904,curated,train
+de xuat lo trinh phu dao ca nhan cho hoc sinh yeu kem nhat lop nha,TEACHER_INTERVENTION_PLAN,casual,904,curated,train
+Cho cô hồ sơ chẩn đoán 1-1 và hướng dẫn kèm cặp cho em Quốc Bảo,TEACHER_INTERVENTION_PLAN,accented,905,curated,train
+Cho co ho so chan doan 1-1 va huong dan kem cap cho em Quoc Bao,TEACHER_INTERVENTION_PLAN,unaccented,905,curated,train
+cho co ho so chan doan 1-1 va huong dan kem cap cho em quoc bao nha,TEACHER_INTERVENTION_PLAN,casual,905,curated,train
+Lập phương án bồi dưỡng riêng cho em Nguyễn Minh Anh lớp 6,TEACHER_INTERVENTION_PLAN,accented,907,curated,train
+Lap phuong an boi duong rieng cho em Nguyen Minh Anh lop 6,TEACHER_INTERVENTION_PLAN,unaccented,907,curated,train
+lap phuong an boi duong rieng cho em nguyen minh anh lop 6 nha,TEACHER_INTERVENTION_PLAN,casual,907,curated,train
+Làm sao để kèm cặp học sinh bị tồn đọng nhiều câu sai và thẻ SM-2 quá hạn?,TEACHER_INTERVENTION_PLAN,accented,908,curated,train
+Lam sao de kem cap hoc sinh bi ton dong nhieu cau sai va the SM-2 qua han?,TEACHER_INTERVENTION_PLAN,unaccented,908,curated,train
+lam sao de kem cap hoc sinh bi ton dong nhieu cau sai va the sm-2 qua han,TEACHER_INTERVENTION_PLAN,casual,908,curated,train
+Phân tích 3 yếu tố SHAP âm lớn nhất của em Đặng Quốc Bảo,TEACHER_INTERVENTION_PLAN,accented,909,curated,train
+Phan tich 3 yeu to SHAP am lon nhat cua em Dang Quoc Bao,TEACHER_INTERVENTION_PLAN,unaccented,909,curated,train
+phan tich 3 yeu to shap am lon nhat cua em dang quoc bao nha,TEACHER_INTERVENTION_PLAN,casual,909,curated,train
+Gợi ý kế hoạch kèm riêng ngoài giờ cho nhóm học sinh Chưa đạt,TEACHER_INTERVENTION_PLAN,accented,910,curated,train
+Goi y ke hoach kem rieng ngoai gio cho nhom hoc sinh Chua dat,TEACHER_INTERVENTION_PLAN,unaccented,910,curated,train
+goi y ke hoach kem rieng ngoai gio cho nhom hoc sinh chua dat nha,TEACHER_INTERVENTION_PLAN,casual,910,curated,train
+Chẩn đoán lỗ hổng cá nhân của học sinh Trần Minh Khôi giúp tôi,TEACHER_INTERVENTION_PLAN,accented,911,curated,train
+Chan doan lo hong ca nhan cua hoc sinh Tran Minh Khoi giup toi,TEACHER_INTERVENTION_PLAN,unaccented,911,curated,train
+chan doan lo hong ca nhan cua hoc sinh tran minh khoi giup tui,TEACHER_INTERVENTION_PLAN,casual,911,curated,train
+Tư vấn chiến lược nâng điểm từ Chưa đạt lên Đạt cho em Bảo,TEACHER_INTERVENTION_PLAN,accented,912,curated,train
+Tu van chien luoc nang diem tu Chua dat len Dat cho em Bao,TEACHER_INTERVENTION_PLAN,unaccented,912,curated,train
+tu van chien luoc nang diem tu chua dat len dat cho em bao nha,TEACHER_INTERVENTION_PLAN,casual,912,curated,train
+Hãy phân tích chi tiết tình trạng học tập của học sinh hs_yeu,TEACHER_INTERVENTION_PLAN,accented,913,curated,train
+Hay phan tich chi tiet tinh trang hoc tap cua hoc sinh hs_yeu,TEACHER_INTERVENTION_PLAN,unaccented,913,curated,train
+hay phan tich chi tiet tinh trang hoc tap cua hoc sinh hs_yeu nha,TEACHER_INTERVENTION_PLAN,casual,913,curated,train
+Thiết kế lộ trình can thiệp 3 bước khắc phục điểm yếu cho Phạm Gia Huy,TEACHER_INTERVENTION_PLAN,accented,914,curated,train
+Thiet ke lo trinh can thiep 3 buoc khac phuc diem yeu cho Pham Gia Huy,TEACHER_INTERVENTION_PLAN,unaccented,914,curated,train
+thiet ke lo trinh can thiep 3 buoc khac phuc diem yeu cho pham gia huy nha,TEACHER_INTERVENTION_PLAN,casual,914,curated,train
+Cho thầy kế hoạch hỗ trợ học sinh yếu đang có dự báo dưới 5 điểm,TEACHER_INTERVENTION_PLAN,accented,916,curated,train
+Cho thay ke hoach ho tro hoc sinh yeu dang co du bao duoi 5 diem,TEACHER_INTERVENTION_PLAN,unaccented,916,curated,train
+cho thay ke hoach ho tro hoc sinh yeu dang co du bao duoi 5 diem nha,TEACHER_INTERVENTION_PLAN,casual,916,curated,train
+Phân tích hồ sơ cá nhân em Nguyễn Thị Huỳnh Như và đề xuất kèm cặp,TEACHER_INTERVENTION_PLAN,accented,917,curated,train
+Phan tich ho so ca nhan em Nguyen Thi Huynh Nhu va de xuat kem cap,TEACHER_INTERVENTION_PLAN,unaccented,917,curated,train
+phan tich ho so ca nhan em nguyen thi huynh nhu va de xuat kem cap nha,TEACHER_INTERVENTION_PLAN,casual,917,curated,train
+Tư vấn kèm cặp 1 kèm 1 cho học sinh Lê Quốc Khánh giúp cô,TEACHER_INTERVENTION_PLAN,accented,919,curated,train
+Tu van kem cap 1 kem 1 cho hoc sinh Le Quoc Khanh giup co,TEACHER_INTERVENTION_PLAN,unaccented,919,curated,train
+tu van kem cap 1 kem 1 cho hoc sinh le quoc khanh giup co nha,TEACHER_INTERVENTION_PLAN,casual,919,curated,train
+Vì sao mô hình AI dự báo em Đặng Quốc Bảo ở mức nguy cơ cao?,TEACHER_INTERVENTION_PLAN,accented,920,curated,train
+Vi sao mo hinh AI du bao em Dang Quoc Bao o muc nguy co cao?,TEACHER_INTERVENTION_PLAN,unaccented,920,curated,train
+vi sao mo hinh ai du bao em dang quoc bao o muc nguy co cao,TEACHER_INTERVENTION_PLAN,casual,920,curated,train
+Chỉ rõ những lỗ hổng kiến thức và thói quen học cần sửa của Quốc Bảo,TEACHER_INTERVENTION_PLAN,accented,921,curated,train
+Chi ro nhung lo hong kien thuc va thoi quen hoc can sua cua Quoc Bao,TEACHER_INTERVENTION_PLAN,unaccented,921,curated,train
+chi ro nhung lo hong kien thuc va thoi quen hoc can sua cua quoc bao nha,TEACHER_INTERVENTION_PLAN,casual,921,curated,train
+Soạn kế hoạch phụ đạo cá nhân hóa cho học sinh đứng cuối lớp,TEACHER_INTERVENTION_PLAN,accented,922,curated,train
+Soan ke hoach phu dao ca nhan hoa cho hoc sinh dung cuoi lop,TEACHER_INTERVENTION_PLAN,unaccented,922,curated,train
+soan ke hoach phu dao ca nhan hoa cho hoc sinh dung cuoi lop nha,TEACHER_INTERVENTION_PLAN,casual,922,curated,train
+Hướng dẫn giáo viên cách kèm em Bảo gỡ dần các câu sai tồn đọng,TEACHER_INTERVENTION_PLAN,accented,923,curated,train
+Huong dan giao vien cach kem em Bao go dan cac cau sai ton dong,TEACHER_INTERVENTION_PLAN,unaccented,923,curated,train
+huong dan giao vien cach kem em bao go dan cac cau sai ton dong nha,TEACHER_INTERVENTION_PLAN,casual,923,curated,train
+Phân tích dữ liệu học tập riêng của học sinh hs_kha và gợi ý bồi dưỡng,TEACHER_INTERVENTION_PLAN,accented,924,curated,train
+Phan tich du lieu hoc tap rieng cua hoc sinh hs_kha va goi y boi duong,TEACHER_INTERVENTION_PLAN,unaccented,924,curated,train
+phan tich du lieu hoc tap rieng cua hoc sinh hs_kha va goi y boi duong nha,TEACHER_INTERVENTION_PLAN,casual,924,curated,train
+Lập kế hoạch can thiệp sư phạm cho học sinh yếu trong lớp NCT-10A1,TEACHER_INTERVENTION_PLAN,accented,925,curated,train
+Lap ke hoach can thiep su pham cho hoc sinh yeu trong lop NCT-10A1,TEACHER_INTERVENTION_PLAN,unaccented,925,curated,train
+lap ke hoach can thiep su pham cho hoc sinh yeu trong lop nct-10a1 nha,TEACHER_INTERVENTION_PLAN,casual,925,curated,train
+Em nào yếu nhất thì lập ngay hồ sơ chẩn đoán kèm cặp 3 bước cho em đó,TEACHER_INTERVENTION_PLAN,accented,926,curated,train
+Em nao yeu nhat thi lap ngay ho so chan doan kem cap 3 buoc cho em do,TEACHER_INTERVENTION_PLAN,unaccented,926,curated,train
+em nao yeu nhat thi lap ngay ho so chan doan kem cap 3 buoc cho em do nha,TEACHER_INTERVENTION_PLAN,casual,926,curated,train
+Cần giao lộ trình ôn tập riêng như thế nào cho học sinh bị cảnh báo ML?,TEACHER_INTERVENTION_PLAN,accented,927,curated,train
+Can giao lo trinh on tap rieng nhu the nao cho hoc sinh bi canh bao ML?,TEACHER_INTERVENTION_PLAN,unaccented,927,curated,train
+can giao lo trinh on tap rieng ntn cho hoc sinh bi canh bao ml,TEACHER_INTERVENTION_PLAN,casual,927,curated,train
+Đọc chỉ số SHAP và số câu sai tồn đọng của học sinh Đặng Quốc Bảo,TEACHER_INTERVENTION_PLAN,accented,928,curated,train
+Doc chi so SHAP va so cau sai ton dong cua hoc sinh Dang Quoc Bao,TEACHER_INTERVENTION_PLAN,unaccented,928,curated,train
+doc chi so shap va so cau sai ton dong cua hoc sinh dang quoc bao nha,TEACHER_INTERVENTION_PLAN,casual,928,curated,train
+Phân tích từng yếu tố làm giảm điểm dự báo của em Phạm Gia Huy,TEACHER_INTERVENTION_PLAN,accented,929,curated,train
+Phan tich tung yeu to lam giam diem du bao cua em Pham Gia Huy,TEACHER_INTERVENTION_PLAN,unaccented,929,curated,train
+phan tich tung yeu to lam giam diem du bao cua em pham gia huy nha,TEACHER_INTERVENTION_PLAN,casual,929,curated,train
+Lên phương án hỗ trợ sát sao cho học sinh đang có nguy cơ ở lại lớp,TEACHER_INTERVENTION_PLAN,accented,930,curated,train
+Len phuong an ho tro sat sao cho hoc sinh dang co nguy co o lai lop,TEACHER_INTERVENTION_PLAN,unaccented,930,curated,train
+len phuong an ho tro sat sao cho hoc sinh dang co nguy co o lai lop nha,TEACHER_INTERVENTION_PLAN,casual,930,curated,train
+Tư vấn cách phối hợp gia đình và giáo viên kèm cặp em Quốc Bảo,TEACHER_INTERVENTION_PLAN,accented,932,curated,train
+Tu van cach phoi hop gia dinh va giao vien kem cap em Quoc Bao,TEACHER_INTERVENTION_PLAN,unaccented,932,curated,train
+tu van cach phoi hop gia dinh va giao vien kem cap em quoc bao nha,TEACHER_INTERVENTION_PLAN,casual,932,curated,train
+"Em Quốc Bảo còn bao nhiêu câu sai và thẻ SM-2 chưa ôn, xử lý ra sao?",TEACHER_INTERVENTION_PLAN,accented,933,curated,train
+"Em Quoc Bao con bao nhieu cau sai va the SM-2 chua on, xu ly ra sao?",TEACHER_INTERVENTION_PLAN,unaccented,933,curated,train
+"em quoc bao con bao nhieu cau sai va the sm-2 chua on, xu ly ra sao",TEACHER_INTERVENTION_PLAN,casual,933,curated,train
+Lập phiếu theo dõi phụ đạo 1-1 cho học sinh nhóm chưa đạt,TEACHER_INTERVENTION_PLAN,accented,934,curated,train
+Lap phieu theo doi phu dao 1-1 cho hoc sinh nhom chua dat,TEACHER_INTERVENTION_PLAN,unaccented,934,curated,train
+lap phieu theo doi phu dao 1-1 cho hoc sinh nhom chua dat nha,TEACHER_INTERVENTION_PLAN,casual,934,curated,train
+Đánh giá điểm mạnh điểm yếu cá nhân của học sinh hs_chuyencode,TEACHER_INTERVENTION_PLAN,accented,935,curated,train
+Danh gia diem manh diem yeu ca nhan cua hoc sinh hs_chuyencode,TEACHER_INTERVENTION_PLAN,unaccented,935,curated,train
+danh gia diem manh diem yeu ca nhan cua hoc sinh hs_chuyencode nha,TEACHER_INTERVENTION_PLAN,casual,935,curated,train
+Tạo bản kế hoạch kèm cặp cá nhân hóa cho học sinh cần trợ giúp gấp,TEACHER_INTERVENTION_PLAN,accented,938,curated,train
+Tao ban ke hoach kem cap ca nhan hoa cho hoc sinh can tro giup gap,TEACHER_INTERVENTION_PLAN,unaccented,938,curated,train
+tao ban ke hoach kem cap ca nhan hoa cho hoc sinh can tro giup gap nha,TEACHER_INTERVENTION_PLAN,casual,938,curated,train
+Em Bảo đang hụt hơi ở môn nào và cần ôn công thức nào trước?,TEACHER_INTERVENTION_PLAN,accented,939,curated,train
+Em Bao dang hut hoi o mon nao va can on cong thuc nao truoc?,TEACHER_INTERVENTION_PLAN,unaccented,939,curated,train
+em bao dang hut hoi o mon nao va can on cong thuc nao truoc,TEACHER_INTERVENTION_PLAN,casual,939,curated,train
+Chẩn đoán toàn diện học sinh nguy cơ cao để giáo viên lập lịch phụ đạo,TEACHER_INTERVENTION_PLAN,accented,940,curated,train
+Chan doan toan dien hoc sinh nguy co cao de giao vien lap lich phu dao,TEACHER_INTERVENTION_PLAN,unaccented,940,curated,train
+chan doan toan dien hoc sinh nguy co cao de giao vien lap lich phu dao nha,TEACHER_INTERVENTION_PLAN,casual,940,curated,train
+Lập kế hoạch bồi dưỡng khắc phục lỗ hổng cho em Phạm Gia Huy,TEACHER_INTERVENTION_PLAN,accented,941,curated,train
+Lap ke hoach boi duong khac phuc lo hong cho em Pham Gia Huy,TEACHER_INTERVENTION_PLAN,unaccented,941,curated,train
+lap ke hoach boi duong khac phuc lo hong cho em pham gia huy nha,TEACHER_INTERVENTION_PLAN,casual,941,curated,train
+Phân tích mức độ rủi ro và hành động ưu tiên cho học sinh hs_yeu,TEACHER_INTERVENTION_PLAN,accented,942,curated,train
+Phan tich muc do rui ro va hanh dong uu tien cho hoc sinh hs_yeu,TEACHER_INTERVENTION_PLAN,unaccented,942,curated,train
+phan tich muc do rui ro va hanh dong uu tien cho hoc sinh hs_yeu nha,TEACHER_INTERVENTION_PLAN,casual,942,curated,train
+Làm thế nào để kéo điểm dự báo ML của em Đặng Quốc Bảo lên trên 6.0?,TEACHER_INTERVENTION_PLAN,accented,943,curated,train
+Lam the nao de keo diem du bao ML cua em Dang Quoc Bao len tren 6.0?,TEACHER_INTERVENTION_PLAN,unaccented,943,curated,train
+lam the nao de keo diem du bao ml cua em dang quoc bao len tren 6.0,TEACHER_INTERVENTION_PLAN,casual,943,curated,train
+Xuất hồ sơ tư vấn kèm cặp cá nhân cho học sinh yếu nhất lớp NCT-10A1,TEACHER_INTERVENTION_PLAN,accented,944,curated,train
+Xuat ho so tu van kem cap ca nhan cho hoc sinh yeu nhat lop NCT-10A1,TEACHER_INTERVENTION_PLAN,unaccented,944,curated,train
+xuat ho so tu van kem cap ca nhan cho hoc sinh yeu nhat lop nct-10a1 nha,TEACHER_INTERVENTION_PLAN,casual,944,curated,train
+Đề xuất lộ trình học lại căn bản cho học sinh bị mất gốc STEM,TEACHER_INTERVENTION_PLAN,accented,945,curated,train
+De xuat lo trinh hoc lai can ban cho hoc sinh bi mat goc STEM,TEACHER_INTERVENTION_PLAN,unaccented,945,curated,train
+de xuat lo trinh hoc lai can ban cho hoc sinh bi mat goc stem nha,TEACHER_INTERVENTION_PLAN,casual,945,curated,train
+Phân tích lý do học sinh chưa đạt và đưa ra giải pháp kèm 1-1 cụ thể,TEACHER_INTERVENTION_PLAN,accented,946,curated,train
+Phan tich ly do hoc sinh chua dat va dua ra giai phap kem 1-1 cu the,TEACHER_INTERVENTION_PLAN,unaccented,946,curated,train
+phan tich ly do hoc sinh chua dat va dua ra giai phap kem 1-1 cu the nha,TEACHER_INTERVENTION_PLAN,casual,946,curated,train
+Tư vấn giáo viên cách phân hóa bài tập kèm riêng cho em Gia Huy,TEACHER_INTERVENTION_PLAN,accented,947,curated,train
+Tu van giao vien cach phan hoa bai tap kem rieng cho em Gia Huy,TEACHER_INTERVENTION_PLAN,unaccented,947,curated,train
+tu van giao vien cach phan hoa bai tap kem rieng cho em gia huy nha,TEACHER_INTERVENTION_PLAN,casual,947,curated,train
+Cho cô biết chi tiết điểm yếu và giải pháp kèm cặp em Quốc Bảo,TEACHER_INTERVENTION_PLAN,accented,949,curated,train
+Cho co biet chi tiet diem yeu va giai phap kem cap em Quoc Bao,TEACHER_INTERVENTION_PLAN,unaccented,949,curated,train
+cho co bt chi tiet diem yeu va giai phap kem cap em quoc bao,TEACHER_INTERVENTION_PLAN,casual,949,curated,train
+Xây dựng kịch bản trao đổi 1-1 và giao bài củng cố cho em hs_yeu,TEACHER_INTERVENTION_PLAN,accented,950,curated,train
+Xay dung kich ban trao doi 1-1 va giao bai cung co cho em hs_yeu,TEACHER_INTERVENTION_PLAN,unaccented,950,curated,train
+xay dung kich ban trao doi 1-1 va giao bai cung co cho em hs_yeu nha,TEACHER_INTERVENTION_PLAN,casual,950,curated,train
+Gợi ý bước 1 bước 2 bước 3 kèm cặp học sinh bị cảnh báo đỏ ML,TEACHER_INTERVENTION_PLAN,accented,952,curated,train
+Goi y buoc 1 buoc 2 buoc 3 kem cap hoc sinh bi canh bao do ML,TEACHER_INTERVENTION_PLAN,unaccented,952,curated,train
+goi y buoc 1 buoc 2 buoc 3 kem cap hoc sinh bi canh bao do ml nha,TEACHER_INTERVENTION_PLAN,casual,952,curated,train
+Phân tích sâu hồ sơ cá nhân của Đặng Quốc Bảo để thiết kế bài ôn riêng,TEACHER_INTERVENTION_PLAN,accented,953,curated,train
+Phan tich sau ho so ca nhan cua Dang Quoc Bao de thiet ke bai on rieng,TEACHER_INTERVENTION_PLAN,unaccented,953,curated,train
+phan tich sau ho so ca nhan cua dang quoc bao de thiet ke bai on rieng nha,TEACHER_INTERVENTION_PLAN,casual,953,curated,train
+Giúp thầy lập kế hoạch phụ đạo cho em học sinh yếu điểm nhất lớp,TEACHER_INTERVENTION_PLAN,accented,954,curated,train
+Giup thay lap ke hoach phu dao cho em hoc sinh yeu diem nhat lop,TEACHER_INTERVENTION_PLAN,unaccented,954,curated,train
+giup thay lap ke hoach phu dao cho em hoc sinh yeu diem nhat lop nha,TEACHER_INTERVENTION_PLAN,casual,954,curated,train
+Chẩn đoán nhanh học sinh hs_yeu đang thiếu hụt kỹ năng gì nhất,TEACHER_INTERVENTION_PLAN,accented,956,curated,train
+Chan doan nhanh hoc sinh hs_yeu dang thieu hut ky nang gi nhat,TEACHER_INTERVENTION_PLAN,unaccented,956,curated,train
+chan doan nhanh hoc sinh hs_yeu dang thieu hut ky nang gi nhat nha,TEACHER_INTERVENTION_PLAN,casual,956,curated,train
+Thiết lập kế hoạch hỗ trợ riêng cho học sinh có điểm TT22 chưa đạt,TEACHER_INTERVENTION_PLAN,accented,957,curated,train
+Thiet lap ke hoach ho tro rieng cho hoc sinh co diem TT22 chua dat,TEACHER_INTERVENTION_PLAN,unaccented,957,curated,train
+thiet lap ke hoach ho tro rieng cho hoc sinh co diem tt22 chua dat nha,TEACHER_INTERVENTION_PLAN,casual,957,curated,train
+Tạo ma trận đặc tả đề thi chuẩn 2025 môn Vật lý lớp 10,TEACHER_LESSON_EXAM_DRAFT,accented,959,curated,train
+Tao ma tran dac ta de thi chuan 2025 mon Vat ly lop 10,TEACHER_LESSON_EXAM_DRAFT,unaccented,959,curated,train
+tao ma tran dac ta de thi chuan 2025 mon vat ly lop 10 nha,TEACHER_LESSON_EXAM_DRAFT,casual,959,curated,train
+Soạn kế hoạch bài dạy STEM theo Công văn 3089 chủ đề Quang hợp lớp 11,TEACHER_LESSON_EXAM_DRAFT,accented,960,curated,train
+Soan ke hoach bai day STEM theo Cong van 3089 chu de Quang hop lop 11,TEACHER_LESSON_EXAM_DRAFT,unaccented,960,curated,train
+soan ke hoach bai day stem theo cong van 3089 chu de quang hop lop 11 nha,TEACHER_LESSON_EXAM_DRAFT,casual,960,curated,train
+Lập ma trận đề kiểm tra giữa kỳ 3 phần chuẩn 2025 môn Hóa học lớp 10,TEACHER_LESSON_EXAM_DRAFT,accented,961,curated,train
+Lap ma tran de kiem tra giua ky 3 phan chuan 2025 mon Hoa hoc lop 10,TEACHER_LESSON_EXAM_DRAFT,unaccented,961,curated,train
+lap ma tran de kiem tra giua ky 3 phan chuan 2025 mon hoa hoc lop 10 nha,TEACHER_LESSON_EXAM_DRAFT,casual,961,curated,train
+Thiết kế khung bài giảng 5E môn Sinh học bài Quy luật phân ly Mendel,TEACHER_LESSON_EXAM_DRAFT,accented,964,curated,train
+Thiet ke khung bai giang 5E mon Sinh hoc bai Quy luat phan ly Mendel,TEACHER_LESSON_EXAM_DRAFT,unaccented,964,curated,train
+thiet ke khung bai giang 5e mon sinh hoc bai quy luat phan ly mendel nha,TEACHER_LESSON_EXAM_DRAFT,casual,964,curated,train
+Tạo ma trận đề thi cuối kỳ chuẩn 2025 đủ 4 mức tư duy Bloom môn Toán,TEACHER_LESSON_EXAM_DRAFT,accented,965,curated,train
+Tao ma tran de thi cuoi ky chuan 2025 du 4 muc tu duy Bloom mon Toan,TEACHER_LESSON_EXAM_DRAFT,unaccented,965,curated,train
+tao ma tran de thi cuoi ky chuan 2025 du 4 muc tu duy bloom mon toan nha,TEACHER_LESSON_EXAM_DRAFT,casual,965,curated,train
+Soạn giáo án 5E chủ đề Mạch điện nối tiếp và song song cho lớp 9,TEACHER_LESSON_EXAM_DRAFT,accented,966,curated,train
+Soan giao an 5E chu de Mach dien noi tiep va song song cho lop 9,TEACHER_LESSON_EXAM_DRAFT,unaccented,966,curated,train
+soan giao an 5e chu de mach dien noi tiep va song song cho lop 9 nha,TEACHER_LESSON_EXAM_DRAFT,casual,966,curated,train
+Soạn nhanh giáo án 5E bài Chuẩn độ Axit Bazơ và thang đo pH môn Hóa,TEACHER_LESSON_EXAM_DRAFT,accented,968,curated,train
+Soan nhanh giao an 5E bai Chuan do Axit Bazo va thang do pH mon Hoa,TEACHER_LESSON_EXAM_DRAFT,unaccented,968,curated,train
+soan nhanh giao an 5e bai chuan do axit bazo va thang do ph mon hoa nha,TEACHER_LESSON_EXAM_DRAFT,casual,968,curated,train
+Lập khung bài dạy STEM Robotics về bộ điều khiển PID cho học sinh THPT,TEACHER_LESSON_EXAM_DRAFT,accented,969,curated,train
+Lap khung bai day STEM Robotics ve bo dieu khien PID cho hoc sinh THPT,TEACHER_LESSON_EXAM_DRAFT,unaccented,969,curated,train
+lap khung bai day stem robotics ve bo dieu khien pid cho hoc sinh thpt nha,TEACHER_LESSON_EXAM_DRAFT,casual,969,curated,train
+Soạn giáo án 5E bài Thuật toán tìm kiếm nhị phân môn Tin học lớp 10,TEACHER_LESSON_EXAM_DRAFT,accented,971,curated,train
+Soan giao an 5E bai Thuat toan tim kiem nhi phan mon Tin hoc lop 10,TEACHER_LESSON_EXAM_DRAFT,unaccented,971,curated,train
+soan giao an 5e bai thuat toan tim kiem nhi phan mon tin hoc lop 10 nha,TEACHER_LESSON_EXAM_DRAFT,casual,971,curated,train
+Thiết kế ma trận đề thi học kỳ 1 môn Khoa học Tự nhiên lớp 8 chuẩn 2025,TEACHER_LESSON_EXAM_DRAFT,accented,972,curated,train
+Thiet ke ma tran de thi hoc ky 1 mon Khoa hoc Tu nhien lop 8 chuan 2025,TEACHER_LESSON_EXAM_DRAFT,unaccented,972,curated,train
+thiet ke ma tran de thi hoc ky 1 mon khoa hoc tu nhien lop 8 chuan 2025 nha,TEACHER_LESSON_EXAM_DRAFT,casual,972,curated,train
+Tạo khung giáo án 5E bài Định luật II Newton có tích hợp công thức KaTeX,TEACHER_LESSON_EXAM_DRAFT,accented,973,curated,train
+Tao khung giao an 5E bai Dinh luat II Newton co tich hop cong thuc KaTeX,TEACHER_LESSON_EXAM_DRAFT,unaccented,973,curated,train
+tao khung giao an 5e bai dinh luat ii newton co tich hop cong thuc katex nha,TEACHER_LESSON_EXAM_DRAFT,casual,973,curated,train
+Lập kế hoạch bài dạy 5E bài Con lắc đơn và dao động điều hòa lớp 11,TEACHER_LESSON_EXAM_DRAFT,accented,975,curated,train
+Lap ke hoach bai day 5E bai Con lac don va dao dong dieu hoa lop 11,TEACHER_LESSON_EXAM_DRAFT,unaccented,975,curated,train
+lap ke hoach bai day 5e bai con lac don va dao dong dieu hoa lop 11 nha,TEACHER_LESSON_EXAM_DRAFT,casual,975,curated,train
+Thiết kế đề kiểm tra đánh giá định kỳ 2025 môn Tin học lớp 11,TEACHER_LESSON_EXAM_DRAFT,accented,976,curated,train
+Thiet ke de kiem tra danh gia dinh ky 2025 mon Tin hoc lop 11,TEACHER_LESSON_EXAM_DRAFT,unaccented,976,curated,train
+thiet ke de kiem tra danh gia dinh ky 2025 mon tin hoc lop 11 nha,TEACHER_LESSON_EXAM_DRAFT,casual,976,curated,train
+Soạn giáo án 5E môn Thiên văn học bài Định luật Kepler và quỹ đạo hành tinh,TEACHER_LESSON_EXAM_DRAFT,accented,977,curated,train
+Soan giao an 5E mon Thien van hoc bai Dinh luat Kepler va quy dao hanh tinh,TEACHER_LESSON_EXAM_DRAFT,unaccented,977,curated,train
+soan giao an 5e mon thien van hoc bai dinh luat kepler va quy dao hanh tinh nha,TEACHER_LESSON_EXAM_DRAFT,casual,977,curated,train
+Xây dựng ma trận đặc tả 4 bậc Bloom cho đề thi cuối kỳ môn Hóa học lớp 11,TEACHER_LESSON_EXAM_DRAFT,accented,978,curated,train
+Xay dung ma tran dac ta 4 bac Bloom cho de thi cuoi ky mon Hoa hoc lop 11,TEACHER_LESSON_EXAM_DRAFT,unaccented,978,curated,train
+xay dung ma tran dac ta 4 bac bloom cho de thi cuoi ky mon hoa hoc lop 11 nha,TEACHER_LESSON_EXAM_DRAFT,casual,978,curated,train
+Gợi ý hoạt động Gắn kết và Khám phá trong giáo án 5E bài Thấu kính mỏng,TEACHER_LESSON_EXAM_DRAFT,accented,979,curated,train
+Goi y hoat dong Gan ket va Kham pha trong giao an 5E bai Thau kinh mong,TEACHER_LESSON_EXAM_DRAFT,unaccented,979,curated,train
+goi y hoat dong gan ket va kham pha trong giao an 5e bai thau kinh mong nha,TEACHER_LESSON_EXAM_DRAFT,casual,979,curated,train
+Soạn khung bài giảng STEM Kỹ thuật Điện bài Cổng logic và Đại số Boole,TEACHER_LESSON_EXAM_DRAFT,accented,980,curated,train
+Soan khung bai giang STEM Ky thuat Dien bai Cong logic va Dai so Boole,TEACHER_LESSON_EXAM_DRAFT,unaccented,980,curated,train
+soan khung bai giang stem ky thuat dien bai cong logic va dai so boole nha,TEACHER_LESSON_EXAM_DRAFT,casual,980,curated,train
+Tạo mẫu đề kiểm tra 2025 có câu trả lời ngắn tính toán số học môn Vật lý,TEACHER_LESSON_EXAM_DRAFT,accented,981,curated,train
+Tao mau de kiem tra 2025 co cau tra loi ngan tinh toan so hoc mon Vat ly,TEACHER_LESSON_EXAM_DRAFT,unaccented,981,curated,train
+tao mau de kiem tra 2025 co cau tra loi ngan tinh toan so hoc mon vat ly nha,TEACHER_LESSON_EXAM_DRAFT,casual,981,curated,train
+Soạn giáo án 5E môn Toán ứng dụng bài Hàm số bậc hai và đồ thị Parabol,TEACHER_LESSON_EXAM_DRAFT,accented,982,curated,train
+Soan giao an 5E mon Toan ung dung bai Ham so bac hai va do thi Parabol,TEACHER_LESSON_EXAM_DRAFT,unaccented,982,curated,train
+soan giao an 5e mon toan ung dung bai ham so bac hai va do thi parabol nha,TEACHER_LESSON_EXAM_DRAFT,casual,982,curated,train
+Thiết kế giáo án 5E theo định hướng GDPT 2018 bài Nguyên phân và Giảm phân,TEACHER_LESSON_EXAM_DRAFT,accented,984,curated,train
+Thiet ke giao an 5E theo dinh huong GDPT 2018 bai Nguyen phan va Giam phan,TEACHER_LESSON_EXAM_DRAFT,unaccented,984,curated,train
+thiet ke giao an 5e theo dinh huong gdpt 2018 bai nguyen phan va giam phan nha,TEACHER_LESSON_EXAM_DRAFT,casual,984,curated,train
+Soạn ngân hàng câu hỏi nhỏ chuẩn 2025 chủ đề Dòng điện không đổi,TEACHER_LESSON_EXAM_DRAFT,accented,985,curated,train
+Soan ngan hang cau hoi nho chuan 2025 chu de Dong dien khong doi,TEACHER_LESSON_EXAM_DRAFT,unaccented,985,curated,train
+soan ngan hang cau hoi nho chuan 2025 chu de dong dien ko doi,TEACHER_LESSON_EXAM_DRAFT,casual,985,curated,train
+Tạo bảng ma trận đề kiểm tra 15 phút và 45 phút chuẩn Thông tư 22,TEACHER_LESSON_EXAM_DRAFT,accented,987,curated,train
+Tao bang ma tran de kiem tra 15 phut va 45 phut chuan Thong tu 22,TEACHER_LESSON_EXAM_DRAFT,unaccented,987,curated,train
+tao bang ma tran de kiem tra 15 phut va 45 phut chuan thong tu 22 nha,TEACHER_LESSON_EXAM_DRAFT,casual,987,curated,train
+Soạn kịch bản tiết dạy 5E bài Cầu phân áp và mạch Transistor lớp 12,TEACHER_LESSON_EXAM_DRAFT,accented,988,curated,train
+Soan kich ban tiet day 5E bai Cau phan ap va mach Transistor lop 12,TEACHER_LESSON_EXAM_DRAFT,unaccented,988,curated,train
+soan kich ban tiet day 5e bai cau phan ap va mach transistor lop 12 nha,TEACHER_LESSON_EXAM_DRAFT,casual,988,curated,train
+Gợi ý thiết kế câu hỏi Đúng Sai 4 mệnh đề phân hóa học sinh môn Sinh học,TEACHER_LESSON_EXAM_DRAFT,accented,989,curated,train
+Goi y thiet ke cau hoi Dung Sai 4 menh de phan hoa hoc sinh mon Sinh hoc,TEACHER_LESSON_EXAM_DRAFT,unaccented,989,curated,train
+goi y thiet ke cau hoi dung sai 4 menh de phan hoa hoc sinh mon sinh hoc nha,TEACHER_LESSON_EXAM_DRAFT,casual,989,curated,train
+Soạn khung giáo án 5E chủ đề Cân bằng hóa học cho học sinh lớp 11,TEACHER_LESSON_EXAM_DRAFT,accented,990,curated,train
+Soan khung giao an 5E chu de Can bang hoa hoc cho hoc sinh lop 11,TEACHER_LESSON_EXAM_DRAFT,unaccented,990,curated,train
+soan khung giao an 5e chu de can bang hoa hoc cho hoc sinh lop 11 nha,TEACHER_LESSON_EXAM_DRAFT,casual,990,curated,train
+Tạo ma trận đề thi 2025 phân bổ 40 30 20 10 theo thang Bloom môn Toán,TEACHER_LESSON_EXAM_DRAFT,accented,991,curated,train
+Tao ma tran de thi 2025 phan bo 40 30 20 10 theo thang Bloom mon Toan,TEACHER_LESSON_EXAM_DRAFT,unaccented,991,curated,train
+tao ma tran de thi 2025 phan bo 40 30 20 10 theo thang bloom mon toan nha,TEACHER_LESSON_EXAM_DRAFT,casual,991,curated,train
+Lập đề cương bài giảng 5E môn Vật lý gắn thực hành mô phỏng tương tác,TEACHER_LESSON_EXAM_DRAFT,accented,992,curated,train
+Lap de cuong bai giang 5E mon Vat ly gan thuc hanh mo phong tuong tac,TEACHER_LESSON_EXAM_DRAFT,unaccented,992,curated,train
+lap de cuong bai giang 5e mon vat ly gan thuc hanh mo phong tuong tac nha,TEACHER_LESSON_EXAM_DRAFT,casual,992,curated,train
+Soạn kế hoạch dạy học chủ đề STEM chế tạo mô hình cánh tay Robot,TEACHER_LESSON_EXAM_DRAFT,accented,993,curated,train
+Soan ke hoach day hoc chu de STEM che tao mo hinh canh tay Robot,TEACHER_LESSON_EXAM_DRAFT,unaccented,993,curated,train
+soan ke hoach day hoc chu de stem che tao mo hinh canh tay robot nha,TEACHER_LESSON_EXAM_DRAFT,casual,993,curated,train
+Tạo bản nháp giáo án 5E hoàn chỉnh gồm 5 pha Gắn kết đến Đánh giá,TEACHER_LESSON_EXAM_DRAFT,accented,994,curated,train
+Tao ban nhap giao an 5E hoan chinh gom 5 pha Gan ket den Danh gia,TEACHER_LESSON_EXAM_DRAFT,unaccented,994,curated,train
+tao ban nhap giao an 5e hoan chinh gom 5 pha gan ket den danh gia nha,TEACHER_LESSON_EXAM_DRAFT,casual,994,curated,train
+Soạn ma trận đề thi 3 phần chuẩn Bộ GD&ĐT 2025 cho môn KHTN lớp 9,TEACHER_LESSON_EXAM_DRAFT,accented,995,curated,train
+Soan ma tran de thi 3 phan chuan Bo GD&DT 2025 cho mon KHTN lop 9,TEACHER_LESSON_EXAM_DRAFT,unaccented,995,curated,train
+soan ma tran de thi 3 phan chuan bo gd&dt 2025 cho mon khtn lop 9 nha,TEACHER_LESSON_EXAM_DRAFT,casual,995,curated,train
+Gợi ý câu hỏi đánh giá năng lực giải quyết vấn đề cho bài Động học Robot,TEACHER_LESSON_EXAM_DRAFT,accented,996,curated,train
+Goi y cau hoi danh gia nang luc giai quyet van de cho bai Dong hoc Robot,TEACHER_LESSON_EXAM_DRAFT,unaccented,996,curated,train
+goi y cau hoi danh gia nang luc giai quyet van de cho bai dong hoc robot nha,TEACHER_LESSON_EXAM_DRAFT,casual,996,curated,train
+Soạn giáo án 5E bài Xác suất cổ điển và Nhị thức Newton lớp 10,TEACHER_LESSON_EXAM_DRAFT,accented,997,curated,train
+Soan giao an 5E bai Xac suat co dien va Nhi thuc Newton lop 10,TEACHER_LESSON_EXAM_DRAFT,unaccented,997,curated,train
+soan giao an 5e bai xac suat co dien va nhi thuc newton lop 10 nha,TEACHER_LESSON_EXAM_DRAFT,casual,997,curated,train
+Thiết kế khung đề thi giữa học kỳ môn Tin học chuẩn 3 phần mới 2025,TEACHER_LESSON_EXAM_DRAFT,accented,998,curated,train
+Thiet ke khung de thi giua hoc ky mon Tin hoc chuan 3 phan moi 2025,TEACHER_LESSON_EXAM_DRAFT,unaccented,998,curated,train
+thiet ke khung de thi giua hoc ky mon tin hoc chuan 3 phan moi 2025 nha,TEACHER_LESSON_EXAM_DRAFT,casual,998,curated,train
+Tạo bản nháp ma trận đặc tả đề kiểm tra cuối kỳ môn Sinh học lớp 10,TEACHER_LESSON_EXAM_DRAFT,accented,1000,curated,train
+Tao ban nhap ma tran dac ta de kiem tra cuoi ky mon Sinh hoc lop 10,TEACHER_LESSON_EXAM_DRAFT,unaccented,1000,curated,train
+tao ban nhap ma tran dac ta de kiem tra cuoi ky mon sinh hoc lop 10 nha,TEACHER_LESSON_EXAM_DRAFT,casual,1000,curated,train
+Lập kế hoạch bài dạy theo Công văn 3089 cho tiết thực hành Điện học,TEACHER_LESSON_EXAM_DRAFT,accented,1001,curated,train
+Lap ke hoach bai day theo Cong van 3089 cho tiet thuc hanh Dien hoc,TEACHER_LESSON_EXAM_DRAFT,unaccented,1001,curated,train
+lap ke hoach bai day theo cong van 3089 cho tiet thuc hanh dien hoc nha,TEACHER_LESSON_EXAM_DRAFT,casual,1001,curated,train
+Soạn bộ 4 câu hỏi trắc nghiệm và 1 câu chùm Đúng Sai về Quang hợp,TEACHER_LESSON_EXAM_DRAFT,accented,1002,curated,train
+Soan bo 4 cau hoi trac nghiem va 1 cau chum Dung Sai ve Quang hop,TEACHER_LESSON_EXAM_DRAFT,unaccented,1002,curated,train
+soan bo 4 cau hoi trac nghiem va 1 cau chum dung sai ve quang hop nha,TEACHER_LESSON_EXAM_DRAFT,casual,1002,curated,train
+Xây dựng giáo án 5E bài Lập trình Python vòng lặp và hàm cho lớp 10,TEACHER_LESSON_EXAM_DRAFT,accented,1003,curated,train
+Xay dung giao an 5E bai Lap trinh Python vong lap va ham cho lop 10,TEACHER_LESSON_EXAM_DRAFT,unaccented,1003,curated,train
+xay dung giao an 5e bai lap trinh python vong lap va ham cho lop 10 nha,TEACHER_LESSON_EXAM_DRAFT,casual,1003,curated,train
+Gợi ý tiêu chí đánh giá rubric cho bài học STEM theo Công văn 3089,TEACHER_LESSON_EXAM_DRAFT,accented,1006,curated,train
+Goi y tieu chi danh gia rubric cho bai hoc STEM theo Cong van 3089,TEACHER_LESSON_EXAM_DRAFT,unaccented,1006,curated,train
+goi y tieu chi danh gia rubric cho bai hoc stem theo cong van 3089 nha,TEACHER_LESSON_EXAM_DRAFT,casual,1006,curated,train
+Soạn đề kiểm tra mẫu chuẩn 2025 chủ đề Phản ứng oxi hóa khử môn Hóa,TEACHER_LESSON_EXAM_DRAFT,accented,1007,curated,train
+Soan de kiem tra mau chuan 2025 chu de Phan ung oxi hoa khu mon Hoa,TEACHER_LESSON_EXAM_DRAFT,unaccented,1007,curated,train
+soan de kiem tra mau chuan 2025 chu de phan ung oxi hoa khu mon hoa nha,TEACHER_LESSON_EXAM_DRAFT,casual,1007,curated,train
+Thiết kế bài dạy 5E trực quan cho học sinh lớp 6 môn Khoa học Tự nhiên,TEACHER_LESSON_EXAM_DRAFT,accented,1008,curated,train
+Thiet ke bai day 5E truc quan cho hoc sinh lop 6 mon Khoa hoc Tu nhien,TEACHER_LESSON_EXAM_DRAFT,unaccented,1008,curated,train
+thiet ke bai day 5e truc quan cho hoc sinh lop 6 mon khoa hoc tu nhien nha,TEACHER_LESSON_EXAM_DRAFT,casual,1008,curated,train
+Lập bản nháp ma trận đề thi cuối năm môn Vật lý lớp 11 đủ 3 phần,TEACHER_LESSON_EXAM_DRAFT,accented,1009,curated,train
+Lap ban nhap ma tran de thi cuoi nam mon Vat ly lop 11 du 3 phan,TEACHER_LESSON_EXAM_DRAFT,unaccented,1009,curated,train
+lap ban nhap ma tran de thi cuoi nam mon vat ly lop 11 du 3 phan nha,TEACHER_LESSON_EXAM_DRAFT,casual,1009,curated,train
+Soạn nhanh khung giáo án 5E bài Hệ Mặt Trời và chuyển động hành tinh,TEACHER_LESSON_EXAM_DRAFT,accented,1010,curated,train
+Soan nhanh khung giao an 5E bai He Mat Troi va chuyen dong hanh tinh,TEACHER_LESSON_EXAM_DRAFT,unaccented,1010,curated,train
+soan nhanh khung giao an 5e bai he mat troi va chuyen dong hanh tinh nha,TEACHER_LESSON_EXAM_DRAFT,casual,1010,curated,train
+Tạo bộ câu hỏi ôn tập chương chuẩn 4 mức độ nhận thức Bloom môn Hóa,TEACHER_LESSON_EXAM_DRAFT,accented,1011,curated,train
+Tao bo cau hoi on tap chuong chuan 4 muc do nhan thuc Bloom mon Hoa,TEACHER_LESSON_EXAM_DRAFT,unaccented,1011,curated,train
+tao bo cau hoi on tap chuong chuan 4 muc do nhan thuc bloom mon hoa nha,TEACHER_LESSON_EXAM_DRAFT,casual,1011,curated,train
+Soạn giáo án 5E có mục tiêu YCCĐ và kết nối 3 bộ sách giáo khoa,TEACHER_LESSON_EXAM_DRAFT,accented,1012,curated,train
+Soan giao an 5E co muc tieu YCCD va ket noi 3 bo sach giao khoa,TEACHER_LESSON_EXAM_DRAFT,unaccented,1012,curated,train
+soan giao an 5e co muc tieu yccd va ket noi 3 bo sach giao khoa nha,TEACHER_LESSON_EXAM_DRAFT,casual,1012,curated,train
+Thiết kế ma trận đề kiểm tra thường xuyên và giữa kỳ môn Toán lớp 9,TEACHER_LESSON_EXAM_DRAFT,accented,1013,curated,train
+Thiet ke ma tran de kiem tra thuong xuyen va giua ky mon Toan lop 9,TEACHER_LESSON_EXAM_DRAFT,unaccented,1013,curated,train
+thiet ke ma tran de kiem tra thuong xuyen va giua ky mon toan lop 9 nha,TEACHER_LESSON_EXAM_DRAFT,casual,1013,curated,train
+Soạn khung bài dạy STEM 5E về Mạch khuếch đại và Diode bán dẫn,TEACHER_LESSON_EXAM_DRAFT,accented,1014,curated,train
+Soan khung bai day STEM 5E ve Mach khuech dai va Diode ban dan,TEACHER_LESSON_EXAM_DRAFT,unaccented,1014,curated,train
+soan khung bai day stem 5e ve mach khuech dai va diode ban dan nha,TEACHER_LESSON_EXAM_DRAFT,casual,1014,curated,train
+Lập ma trận đề thi 2025 cân bằng tỷ lệ Nhận biết Thông hiểu Vận dụng,TEACHER_LESSON_EXAM_DRAFT,accented,1015,curated,train
+Lap ma tran de thi 2025 can bang ty le Nhan biet Thong hieu Van dung,TEACHER_LESSON_EXAM_DRAFT,unaccented,1015,curated,train
+lap ma tran de thi 2025 can bang ty le nhan bt thong hieu van dung,TEACHER_LESSON_EXAM_DRAFT,casual,1015,curated,train
+Tạo nhanh khung bài giảng 5E kèm thí nghiệm ảo và câu hỏi củng cố,TEACHER_LESSON_EXAM_DRAFT,accented,1017,curated,train
+Tao nhanh khung bai giang 5E kem thi nghiem ao va cau hoi cung co,TEACHER_LESSON_EXAM_DRAFT,unaccented,1017,curated,train
+tao nhanh khung bai giang 5e kem thi nghiem ao va cau hoi cung co nha,TEACHER_LESSON_EXAM_DRAFT,casual,1017,curated,train
+Soạn kịch bản tổ chức hoạt động nhóm theo mô hình 5E môn Sinh học,TEACHER_LESSON_EXAM_DRAFT,accented,1018,curated,train
+Soan kich ban to chuc hoat dong nhom theo mo hinh 5E mon Sinh hoc,TEACHER_LESSON_EXAM_DRAFT,unaccented,1018,curated,train
+soan kich ban to chuc hoat dong nhom theo mo hinh 5e mon sinh hoc nha,TEACHER_LESSON_EXAM_DRAFT,casual,1018,curated,train
+Soạn giáo án 5E bài Phản xạ và khúc xạ ánh sáng môn KHTN lớp 9,TEACHER_LESSON_EXAM_DRAFT,accented,1020,curated,train
+Soan giao an 5E bai Phan xa va khuc xa anh sang mon KHTN lop 9,TEACHER_LESSON_EXAM_DRAFT,unaccented,1020,curated,train
+soan giao an 5e bai phan xa va khuc xa anh sang mon khtn lop 9 nha,TEACHER_LESSON_EXAM_DRAFT,casual,1020,curated,train
+Gợi ý câu hỏi vận dụng thực tiễn cho đề thi chuẩn 2025 môn Hóa học,TEACHER_LESSON_EXAM_DRAFT,accented,1021,curated,train
+Goi y cau hoi van dung thuc tien cho de thi chuan 2025 mon Hoa hoc,TEACHER_LESSON_EXAM_DRAFT,unaccented,1021,curated,train
+goi y cau hoi van dung thuc tien cho de thi chuan 2025 mon hoa hoc nha,TEACHER_LESSON_EXAM_DRAFT,casual,1021,curated,train
+Tạo khung kế hoạch bài dạy 5E chuẩn GDPT 2018 môn Vật lý lớp 10,TEACHER_LESSON_EXAM_DRAFT,accented,1022,curated,train
+Tao khung ke hoach bai day 5E chuan GDPT 2018 mon Vat ly lop 10,TEACHER_LESSON_EXAM_DRAFT,unaccented,1022,curated,train
+tao khung ke hoach bai day 5e chuan gdpt 2018 mon vat ly lop 10 nha,TEACHER_LESSON_EXAM_DRAFT,casual,1022,curated,train
+Lập nhanh giáo án 5E chủ đề Tốc độ phản ứng hóa học lớp 10,TEACHER_LESSON_EXAM_DRAFT,accented,1024,curated,train
+Lap nhanh giao an 5E chu de Toc do phan ung hoa hoc lop 10,TEACHER_LESSON_EXAM_DRAFT,unaccented,1024,curated,train
+lap nhanh giao an 5e chu de toc do phan ung hoa hoc lop 10 nha,TEACHER_LESSON_EXAM_DRAFT,casual,1024,curated,train
+Thiết kế ma trận đề thi học kỳ 2 chuẩn 2025 cho môn Vật lý lớp 9,TEACHER_LESSON_EXAM_DRAFT,accented,1025,curated,train
+Thiet ke ma tran de thi hoc ky 2 chuan 2025 cho mon Vat ly lop 9,TEACHER_LESSON_EXAM_DRAFT,unaccented,1025,curated,train
+thiet ke ma tran de thi hoc ky 2 chuan 2025 cho mon vat ly lop 9 nha,TEACHER_LESSON_EXAM_DRAFT,casual,1025,curated,train
+Tạo nhiệm vụ ôn tập Vật lý cho lớp NCT-10A1 ngay giúp thầy,TEACHER_ASSIGNMENT_TOOL,accented,1027,curated,train
+Tao nhiem vu on tap Vat ly cho lop NCT-10A1 ngay giup thay,TEACHER_ASSIGNMENT_TOOL,unaccented,1027,curated,train
+tao nhiem vu on tap vat ly cho lop nct-10a1 ngay giup thay nha,TEACHER_ASSIGNMENT_TOOL,casual,1027,curated,train
+Giao nhiệm vụ thực hành phòng thí nghiệm ảo cho cả lớp 10A1,TEACHER_ASSIGNMENT_TOOL,accented,1028,curated,train
+Giao nhiem vu thuc hanh phong thi nghiem ao cho ca lop 10A1,TEACHER_ASSIGNMENT_TOOL,unaccented,1028,curated,train
+giao nhiem vu thuc hanh phong thi nghiem ao cho ca lop 10a1 nha,TEACHER_ASSIGNMENT_TOOL,casual,1028,curated,train
+Tạo bài tập khắc phục câu sai tồn đọng giao cho lớp chủ nhiệm,TEACHER_ASSIGNMENT_TOOL,accented,1029,curated,train
+Tao bai tap khac phuc cau sai ton dong giao cho lop chu nhiem,TEACHER_ASSIGNMENT_TOOL,unaccented,1029,curated,train
+tao bai tap khac phuc cau sai ton dong giao cho lop chu nhiem nha,TEACHER_ASSIGNMENT_TOOL,casual,1029,curated,train
+Kiểm tra giúp cô hàng đợi Active Learning có bao nhiêu mẫu đang chờ duyệt,TEACHER_ASSIGNMENT_TOOL,accented,1032,curated,train
+Kiem tra giup co hang doi Active Learning co bao nhieu mau dang cho duyet,TEACHER_ASSIGNMENT_TOOL,unaccented,1032,curated,train
+kiem tra giup co hang doi active learning co bao nhieu mau dang cho duyet nha,TEACHER_ASSIGNMENT_TOOL,casual,1032,curated,train
+Tạo nhanh nhiệm vụ học bài 5E Chuyển động ném xiên cho lớp NCT-10A1,TEACHER_ASSIGNMENT_TOOL,accented,1033,curated,train
+Tao nhanh nhiem vu hoc bai 5E Chuyen dong nem xien cho lop NCT-10A1,TEACHER_ASSIGNMENT_TOOL,unaccented,1033,curated,train
+tao nhanh nhiem vu hoc bai 5e chuyen dong nem xien cho lop nct-10a1 nha,TEACHER_ASSIGNMENT_TOOL,casual,1033,curated,train
+Giao bài ôn tập củng cố Hóa học cho cả lớp trước kỳ thi giữa kỳ,TEACHER_ASSIGNMENT_TOOL,accented,1034,curated,train
+Giao bai on tap cung co Hoa hoc cho ca lop truoc ky thi giua ky,TEACHER_ASSIGNMENT_TOOL,unaccented,1034,curated,train
+giao bai on tap cung co hoa hoc cho ca lop truoc ky thi giua ky nha,TEACHER_ASSIGNMENT_TOOL,casual,1034,curated,train
+Khởi tạo nhiệm vụ tự học tuần này cho lớp chủ nhiệm giúp tôi,TEACHER_ASSIGNMENT_TOOL,accented,1036,curated,train
+Khoi tao nhiem vu tu hoc tuan nay cho lop chu nhiem giup toi,TEACHER_ASSIGNMENT_TOOL,unaccented,1036,curated,train
+khoi tao nhiem vu tu hoc tuan nay cho lop chu nhiem giup tui,TEACHER_ASSIGNMENT_TOOL,casual,1036,curated,train
+Giao ngay 1 nhiệm vụ luyện đề Vật lý cho lớp 10A1 hạn 5 ngày,TEACHER_ASSIGNMENT_TOOL,accented,1037,curated,train
+Giao ngay 1 nhiem vu luyen de Vat ly cho lop 10A1 han 5 ngay,TEACHER_ASSIGNMENT_TOOL,unaccented,1037,curated,train
+giao ngay 1 nhiem vu luyen de vat ly cho lop 10a1 han 5 ngay nha,TEACHER_ASSIGNMENT_TOOL,casual,1037,curated,train
+Tạo nhiệm vụ ôn tập chương Điện học cho lớp NCT-10A1 ngay bây giờ,TEACHER_ASSIGNMENT_TOOL,accented,1039,curated,train
+Tao nhiem vu on tap chuong Dien hoc cho lop NCT-10A1 ngay bay gio,TEACHER_ASSIGNMENT_TOOL,unaccented,1039,curated,train
+tao nhiem vu on tap chuong dien hoc cho lop nct-10a1 ngay bay gio nha,TEACHER_ASSIGNMENT_TOOL,casual,1039,curated,train
+Giao bài thực hành mô phỏng Con lắc đơn cho toàn bộ học sinh lớp tôi,TEACHER_ASSIGNMENT_TOOL,accented,1040,curated,train
+Giao bai thuc hanh mo phong Con lac don cho toan bo hoc sinh lop toi,TEACHER_ASSIGNMENT_TOOL,unaccented,1040,curated,train
+giao bai thuc hanh mo phong con lac don cho toan bo hoc sinh lop tui,TEACHER_ASSIGNMENT_TOOL,casual,1040,curated,train
+Rà soát các câu hỏi chưa có phản hồi của giáo viên trên diễn đàn lớp,TEACHER_ASSIGNMENT_TOOL,accented,1041,curated,train
+Ra soat cac cau hoi chua co phan hoi cua giao vien tren dien dan lop,TEACHER_ASSIGNMENT_TOOL,unaccented,1041,curated,train
+ra soat cac cau hoi chua co phan hoi cua giao vien tren dien dan lop nha,TEACHER_ASSIGNMENT_TOOL,casual,1041,curated,train
+Tạo nhanh phiếu giao bài về nhà môn Toán cho lớp chủ nhiệm,TEACHER_ASSIGNMENT_TOOL,accented,1043,curated,train
+Tao nhanh phieu giao bai ve nha mon Toan cho lop chu nhiem,TEACHER_ASSIGNMENT_TOOL,unaccented,1043,curated,train
+tao nhanh phieu giao bai ve nha mon toan cho lop chu nhiem nha,TEACHER_ASSIGNMENT_TOOL,casual,1043,curated,train
+Giao nhiệm vụ ôn tập Sinh học bài Quang hợp cho lớp NCT-10A1,TEACHER_ASSIGNMENT_TOOL,accented,1044,curated,train
+Giao nhiem vu on tap Sinh hoc bai Quang hop cho lop NCT-10A1,TEACHER_ASSIGNMENT_TOOL,unaccented,1044,curated,train
+giao nhiem vu on tap sinh hoc bai quang hop cho lop nct-10a1 nha,TEACHER_ASSIGNMENT_TOOL,casual,1044,curated,train
+Đặt nhiệm vụ luyện tập cuối tuần cho cả lớp 10A1 hạn nộp Chủ nhật,TEACHER_ASSIGNMENT_TOOL,accented,1045,curated,train
+Dat nhiem vu luyen tap cuoi tuan cho ca lop 10A1 han nop Chu nhat,TEACHER_ASSIGNMENT_TOOL,unaccented,1045,curated,train
+dat nhiem vu luyen tap cuoi tuan cho ca lop 10a1 han nop chu nhat nha,TEACHER_ASSIGNMENT_TOOL,casual,1045,curated,train
+Gửi nhiệm vụ làm bài tập Tin học thuật toán cho lớp tôi phụ trách,TEACHER_ASSIGNMENT_TOOL,accented,1046,curated,train
+Gui nhiem vu lam bai tap Tin hoc thuat toan cho lop toi phu trach,TEACHER_ASSIGNMENT_TOOL,unaccented,1046,curated,train
+gui nhiem vu lam bai tap tin hoc thuat toan cho lop tui phu trach,TEACHER_ASSIGNMENT_TOOL,casual,1046,curated,train
+Xem lớp tôi có bài thảo luận diễn đàn nào đang chờ xác nhận đáp án không,TEACHER_ASSIGNMENT_TOOL,accented,1047,curated,train
+Xem lop toi co bai thao luan dien dan nao dang cho xac nhan dap an khong,TEACHER_ASSIGNMENT_TOOL,unaccented,1047,curated,train
+xem lop tui co bai thao luan dien dan nao dang cho xac nhan dap an ko,TEACHER_ASSIGNMENT_TOOL,casual,1047,curated,train
+Tạo 1 nhiệm vụ củng cố kiến thức nền cho nhóm học sinh lớp NCT-10A1,TEACHER_ASSIGNMENT_TOOL,accented,1048,curated,train
+Tao 1 nhiem vu cung co kien thuc nen cho nhom hoc sinh lop NCT-10A1,TEACHER_ASSIGNMENT_TOOL,unaccented,1048,curated,train
+tao 1 nhiem vu cung co kien thuc nen cho nhom hoc sinh lop nct-10a1 nha,TEACHER_ASSIGNMENT_TOOL,casual,1048,curated,train
+Giao nhanh bài học 5E và thí nghiệm ảo tương ứng cho lớp 10A1,TEACHER_ASSIGNMENT_TOOL,accented,1049,curated,train
+Giao nhanh bai hoc 5E va thi nghiem ao tuong ung cho lop 10A1,TEACHER_ASSIGNMENT_TOOL,unaccented,1049,curated,train
+giao nhanh bai hoc 5e va thi nghiem ao tuong ung cho lop 10a1 nha,TEACHER_ASSIGNMENT_TOOL,casual,1049,curated,train
+Kiểm tra các việc cần giáo viên xử lý ngay trong lớp học và diễn đàn,TEACHER_ASSIGNMENT_TOOL,accented,1050,curated,train
+Kiem tra cac viec can giao vien xu ly ngay trong lop hoc va dien dan,TEACHER_ASSIGNMENT_TOOL,unaccented,1050,curated,train
+kiem tra cac viec can giao vien xu ly ngay trong lop hoc va dien dan nha,TEACHER_ASSIGNMENT_TOOL,casual,1050,curated,train
+Giao bài tập ôn thi học kỳ môn Vật lý cho toàn bộ lớp chủ nhiệm,TEACHER_ASSIGNMENT_TOOL,accented,1052,curated,train
+Giao bai tap on thi hoc ky mon Vat ly cho toan bo lop chu nhiem,TEACHER_ASSIGNMENT_TOOL,unaccented,1052,curated,train
+giao bai tap on thi hoc ky mon vat ly cho toan bo lop chu nhiem nha,TEACHER_ASSIGNMENT_TOOL,casual,1052,curated,train
+Rà soát tiến độ nộp nhiệm vụ và thảo luận tồn đọng của lớp NCT-10A1,TEACHER_ASSIGNMENT_TOOL,accented,1053,curated,train
+Ra soat tien do nop nhiem vu va thao luan ton dong cua lop NCT-10A1,TEACHER_ASSIGNMENT_TOOL,unaccented,1053,curated,train
+ra soat tien do nop nhiem vu va thao luan ton dong cua lop nct-10a1 nha,TEACHER_ASSIGNMENT_TOOL,casual,1053,curated,train
+Kiểm tra xem có mẫu câu hỏi NLP nào mới trong hàng đợi Active Learning không,TEACHER_ASSIGNMENT_TOOL,accented,1055,curated,train
+Kiem tra xem co mau cau hoi NLP nao moi trong hang doi Active Learning khong,TEACHER_ASSIGNMENT_TOOL,unaccented,1055,curated,train
+kiem tra xem co mau cau hoi nlp nao moi trong hang doi active learning ko,TEACHER_ASSIGNMENT_TOOL,casual,1055,curated,train
+Tạo nhanh bài giao trên lớp cho bài Định luật II Newton hạn 4 ngày,TEACHER_ASSIGNMENT_TOOL,accented,1056,curated,train
+Tao nhanh bai giao tren lop cho bai Dinh luat II Newton han 4 ngay,TEACHER_ASSIGNMENT_TOOL,unaccented,1056,curated,train
+tao nhanh bai giao tren lop cho bai dinh luat ii newton han 4 ngay nha,TEACHER_ASSIGNMENT_TOOL,casual,1056,curated,train
+Giao nhiệm vụ thực hành phòng Lab Chuẩn độ Axit Bazơ cho lớp tôi,TEACHER_ASSIGNMENT_TOOL,accented,1057,curated,train
+Giao nhiem vu thuc hanh phong Lab Chuan do Axit Bazo cho lop toi,TEACHER_ASSIGNMENT_TOOL,unaccented,1057,curated,train
+giao nhiem vu thuc hanh phong lab chuan do axit bazo cho lop tui,TEACHER_ASSIGNMENT_TOOL,casual,1057,curated,train
+Soát nhanh các bài đăng hỏi bài của học sinh trên diễn đàn lớp học,TEACHER_ASSIGNMENT_TOOL,accented,1058,curated,train
+Soat nhanh cac bai dang hoi bai cua hoc sinh tren dien dan lop hoc,TEACHER_ASSIGNMENT_TOOL,unaccented,1058,curated,train
+soat nhanh cac bai dang hoi bai cua hoc sinh tren dien dan lop hoc nha,TEACHER_ASSIGNMENT_TOOL,casual,1058,curated,train
+Giao bài luyện đề ôn tập giữa kỳ cho lớp NCT-10A1 ngay nhé,TEACHER_ASSIGNMENT_TOOL,accented,1059,curated,train
+Giao bai luyen de on tap giua ky cho lop NCT-10A1 ngay nhe,TEACHER_ASSIGNMENT_TOOL,unaccented,1059,curated,train
+giao bai luyen de on tap giua ky cho lop nct-10a1 ngay nhe nha,TEACHER_ASSIGNMENT_TOOL,casual,1059,curated,train
+Chuẩn bị sẵn thẻ giao nhiệm vụ môn Hóa học cho lớp chủ nhiệm,TEACHER_ASSIGNMENT_TOOL,accented,1060,curated,train
+Chuan bi san the giao nhiem vu mon Hoa hoc cho lop chu nhiem,TEACHER_ASSIGNMENT_TOOL,unaccented,1060,curated,train
+chuan bi san the giao nhiem vu mon hoa hoc cho lop chu nhiem nha,TEACHER_ASSIGNMENT_TOOL,casual,1060,curated,train
+Tạo nhiệm vụ yêu cầu học sinh hoàn thành bài 5E trong 3 ngày tới,TEACHER_ASSIGNMENT_TOOL,accented,1061,curated,train
+Tao nhiem vu yeu cau hoc sinh hoan thanh bai 5E trong 3 ngay toi,TEACHER_ASSIGNMENT_TOOL,unaccented,1061,curated,train
+tao nhiem vu yeu cau hoc sinh hoan thanh bai 5e trong 3 ngay toi nha,TEACHER_ASSIGNMENT_TOOL,casual,1061,curated,train
+Kiểm tra diễn đàn hỏi đáp KaTeX của lớp xem còn câu nào chưa giải đáp,TEACHER_ASSIGNMENT_TOOL,accented,1062,curated,train
+Kiem tra dien dan hoi dap KaTeX cua lop xem con cau nao chua giai dap,TEACHER_ASSIGNMENT_TOOL,unaccented,1062,curated,train
+kiem tra dien dan hoi dap katex cua lop xem con cau nao chua giai dap nha,TEACHER_ASSIGNMENT_TOOL,casual,1062,curated,train
+Xem nhanh số lượng mẫu PENDING đang chờ Admin duyệt trên Active Learning,TEACHER_ASSIGNMENT_TOOL,accented,1063,curated,train
+Xem nhanh so luong mau PENDING dang cho Admin duyet tren Active Learning,TEACHER_ASSIGNMENT_TOOL,unaccented,1063,curated,train
+xem nhanh so luong mau pending dang cho admin duyet tren active learning nha,TEACHER_ASSIGNMENT_TOOL,casual,1063,curated,train
+Giao nhiệm vụ ôn tập kiến thức trọng tâm Robotics cho lớp NCT-10A1,TEACHER_ASSIGNMENT_TOOL,accented,1064,curated,train
+Giao nhiem vu on tap kien thuc trong tam Robotics cho lop NCT-10A1,TEACHER_ASSIGNMENT_TOOL,unaccented,1064,curated,train
+giao nhiem vu on tap kien thuc trong tam robotics cho lop nct-10a1 nha,TEACHER_ASSIGNMENT_TOOL,casual,1064,curated,train
+Tạo bài tập về nhà gắn bài học STEM cho lớp 10A1 giúp cô,TEACHER_ASSIGNMENT_TOOL,accented,1065,curated,train
+Tao bai tap ve nha gan bai hoc STEM cho lop 10A1 giup co,TEACHER_ASSIGNMENT_TOOL,unaccented,1065,curated,train
+tao bai tap ve nha gan bai hoc stem cho lop 10a1 giup co nha,TEACHER_ASSIGNMENT_TOOL,casual,1065,curated,train
+Giao ngay bài tập khắc phục lỗ hổng kiến thức cho lớp tôi đang dạy,TEACHER_ASSIGNMENT_TOOL,accented,1066,curated,train
+Giao ngay bai tap khac phuc lo hong kien thuc cho lop toi dang day,TEACHER_ASSIGNMENT_TOOL,unaccented,1066,curated,train
+giao ngay bai tap khac phuc lo hong kien thuc cho lop tui dang day,TEACHER_ASSIGNMENT_TOOL,casual,1066,curated,train
+Kiểm tra xem học sinh lớp tôi có đặt câu hỏi mới nào trên diễn đàn không,TEACHER_ASSIGNMENT_TOOL,accented,1068,curated,train
+Kiem tra xem hoc sinh lop toi co dat cau hoi moi nao tren dien dan khong,TEACHER_ASSIGNMENT_TOOL,unaccented,1068,curated,train
+kiem tra xem hoc sinh lop tui co dat cau hoi moi nao tren dien dan ko,TEACHER_ASSIGNMENT_TOOL,casual,1068,curated,train
+Tạo nhiệm vụ thực hành thí nghiệm ảo Vật lý hạn nộp 7 ngày cho lớp,TEACHER_ASSIGNMENT_TOOL,accented,1069,curated,train
+Tao nhiem vu thuc hanh thi nghiem ao Vat ly han nop 7 ngay cho lop,TEACHER_ASSIGNMENT_TOOL,unaccented,1069,curated,train
+tao nhiem vu thuc hanh thi nghiem ao vat ly han nop 7 ngay cho lop nha,TEACHER_ASSIGNMENT_TOOL,casual,1069,curated,train
+Giao bài tập ôn tập cuối tuần cho toàn bộ thành viên lớp NCT-10A1,TEACHER_ASSIGNMENT_TOOL,accented,1070,curated,train
+Giao bai tap on tap cuoi tuan cho toan bo thanh vien lop NCT-10A1,TEACHER_ASSIGNMENT_TOOL,unaccented,1070,curated,train
+giao bai tap on tap cuoi tuan cho toan bo thanh vien lop nct-10a1 nha,TEACHER_ASSIGNMENT_TOOL,casual,1070,curated,train
+"Rà soát công việc vận hành lớp học: bài giao, diễn đàn và Active Learning",TEACHER_ASSIGNMENT_TOOL,accented,1071,curated,train
+"Ra soat cong viec van hanh lop hoc: bai giao, dien dan va Active Learning",TEACHER_ASSIGNMENT_TOOL,unaccented,1071,curated,train
+"ra soat cong viec van hanh lop hoc: bai giao, dien dan va active learning nha",TEACHER_ASSIGNMENT_TOOL,casual,1071,curated,train
+Kiểm tra danh sách phản hồi chưa chính xác trong hàng đợi Active Learning,TEACHER_ASSIGNMENT_TOOL,accented,1074,curated,train
+Kiem tra danh sach phan hoi chua chinh xac trong hang doi Active Learning,TEACHER_ASSIGNMENT_TOOL,unaccented,1074,curated,train
+kiem tra danh sach phan hoi chua chinh xac trong hang doi active learning nha,TEACHER_ASSIGNMENT_TOOL,casual,1074,curated,train
+Soát các chủ đề thảo luận chưa được đánh dấu đã giải quyết ở lớp tôi,TEACHER_ASSIGNMENT_TOOL,accented,1075,curated,train
+Soat cac chu de thao luan chua duoc danh dau da giai quyet o lop toi,TEACHER_ASSIGNMENT_TOOL,unaccented,1075,curated,train
+soat cac chu de thao luan chua dc danh dau da giai quyet o lop tui,TEACHER_ASSIGNMENT_TOOL,casual,1075,curated,train
+Giao ngay nhiệm vụ ôn công thức Vật lý cho lớp NCT-10A1,TEACHER_ASSIGNMENT_TOOL,accented,1076,curated,train
+Giao ngay nhiem vu on cong thuc Vat ly cho lop NCT-10A1,TEACHER_ASSIGNMENT_TOOL,unaccented,1076,curated,train
+giao ngay nhiem vu on cong thuc vat ly cho lop nct-10a1 nha,TEACHER_ASSIGNMENT_TOOL,casual,1076,curated,train
+Tạo thẻ giao bài tập nhanh cho lớp chủ nhiệm để bấm xác nhận gửi luôn,TEACHER_ASSIGNMENT_TOOL,accented,1077,curated,train
+Tao the giao bai tap nhanh cho lop chu nhiem de bam xac nhan gui luon,TEACHER_ASSIGNMENT_TOOL,unaccented,1077,curated,train
+tao the giao bai tap nhanh cho lop chu nhiem de bam xac nhan gui luon nha,TEACHER_ASSIGNMENT_TOOL,casual,1077,curated,train
+Giao bài tập thực hành môn Sinh học cho lớp tôi hạn nộp 5 ngày nữa,TEACHER_ASSIGNMENT_TOOL,accented,1078,curated,train
+Giao bai tap thuc hanh mon Sinh hoc cho lop toi han nop 5 ngay nua,TEACHER_ASSIGNMENT_TOOL,unaccented,1078,curated,train
+giao bai tap thuc hanh mon sinh hoc cho lop tui han nop 5 ngay nua,TEACHER_ASSIGNMENT_TOOL,casual,1078,curated,train
+Kiểm tra xem có bài nộp muộn hay thắc mắc diễn đàn nào cần xử lý không,TEACHER_ASSIGNMENT_TOOL,accented,1079,curated,train
+Kiem tra xem co bai nop muon hay thac mac dien dan nao can xu ly khong,TEACHER_ASSIGNMENT_TOOL,unaccented,1079,curated,train
+kiem tra xem co bai nop muon hay thac mac dien dan nao can xu ly ko,TEACHER_ASSIGNMENT_TOOL,casual,1079,curated,train
+Tạo nhiệm vụ luyện đề chuẩn 2025 cho học sinh lớp NCT-10A1 ngay đi,TEACHER_ASSIGNMENT_TOOL,accented,1080,curated,train
+Tao nhiem vu luyen de chuan 2025 cho hoc sinh lop NCT-10A1 ngay di,TEACHER_ASSIGNMENT_TOOL,unaccented,1080,curated,train
+tao nhiem vu luyen de chuan 2025 cho hoc sinh lop nct-10a1 ngay di nha,TEACHER_ASSIGNMENT_TOOL,casual,1080,curated,train
+Giao nhanh bài tập củng cố chương Sóng cơ cho lớp 10A1,TEACHER_ASSIGNMENT_TOOL,accented,1081,curated,train
+Giao nhanh bai tap cung co chuong Song co cho lop 10A1,TEACHER_ASSIGNMENT_TOOL,unaccented,1081,curated,train
+giao nhanh bai tap cung co chuong song co cho lop 10a1 nha,TEACHER_ASSIGNMENT_TOOL,casual,1081,curated,train
+Xem tình trạng hàng đợi duyệt mẫu NLP Active Learning giúp Admin,TEACHER_ASSIGNMENT_TOOL,accented,1082,curated,train
+Xem tinh trang hang doi duyet mau NLP Active Learning giup Admin,TEACHER_ASSIGNMENT_TOOL,unaccented,1082,curated,train
+xem tinh trang hang doi duyet mau nlp active learning giup admin nha,TEACHER_ASSIGNMENT_TOOL,casual,1082,curated,train
+Tạo nhiệm vụ yêu cầu cả lớp hoàn thành thí nghiệm ảo trong tuần này,TEACHER_ASSIGNMENT_TOOL,accented,1083,curated,train
+Tao nhiem vu yeu cau ca lop hoan thanh thi nghiem ao trong tuan nay,TEACHER_ASSIGNMENT_TOOL,unaccented,1083,curated,train
+tao nhiem vu yeu cau ca lop hoan thanh thi nghiem ao trong tuan nay nha,TEACHER_ASSIGNMENT_TOOL,casual,1083,curated,train
+Kiểm tra nhanh mục diễn đàn lớp học xem học sinh có hỏi bài mới không,TEACHER_ASSIGNMENT_TOOL,accented,1085,curated,train
+Kiem tra nhanh muc dien dan lop hoc xem hoc sinh co hoi bai moi khong,TEACHER_ASSIGNMENT_TOOL,unaccented,1085,curated,train
+kiem tra nhanh muc dien dan lop hoc xem hoc sinh co hoi bai moi ko,TEACHER_ASSIGNMENT_TOOL,casual,1085,curated,train
+Tạo nhiệm vụ tự luyện 5E môn Tin học giao cho lớp chủ nhiệm,TEACHER_ASSIGNMENT_TOOL,accented,1086,curated,train
+Tao nhiem vu tu luyen 5E mon Tin hoc giao cho lop chu nhiem,TEACHER_ASSIGNMENT_TOOL,unaccented,1086,curated,train
+tao nhiem vu tu luyen 5e mon tin hoc giao cho lop chu nhiem nha,TEACHER_ASSIGNMENT_TOOL,casual,1086,curated,train
+Chuẩn bị nhiệm vụ giao bài về nhà về Định luật Ôm cho lớp tôi,TEACHER_ASSIGNMENT_TOOL,accented,1088,curated,train
+Chuan bi nhiem vu giao bai ve nha ve Dinh luat Om cho lop toi,TEACHER_ASSIGNMENT_TOOL,unaccented,1088,curated,train
+chuan bi nhiem vu giao bai ve nha ve dinh luat om cho lop tui,TEACHER_ASSIGNMENT_TOOL,casual,1088,curated,train
+Kiểm tra tình hình diễn đàn lớp học và các nhiệm vụ sắp đến hạn nộp,TEACHER_ASSIGNMENT_TOOL,accented,1089,curated,train
+Kiem tra tinh hinh dien dan lop hoc va cac nhiem vu sap den han nop,TEACHER_ASSIGNMENT_TOOL,unaccented,1089,curated,train
+kiem tra tinh hinh dien dan lop hoc va cac nhiem vu sap den han nop nha,TEACHER_ASSIGNMENT_TOOL,casual,1089,curated,train
+Tạo 1 nhiệm vụ tổng ôn cho lớp NCT-10A1 để giáo viên giao 1 chạm,TEACHER_ASSIGNMENT_TOOL,accented,1090,curated,train
+Tao 1 nhiem vu tong on cho lop NCT-10A1 de giao vien giao 1 cham,TEACHER_ASSIGNMENT_TOOL,unaccented,1090,curated,train
+tao 1 nhiem vu tong on cho lop nct-10a1 de giao vien giao 1 cham nha,TEACHER_ASSIGNMENT_TOOL,casual,1090,curated,train
+Xem hàng đợi Active Learning hiện tại có bao nhiêu mẫu cần gán nhãn,TEACHER_ASSIGNMENT_TOOL,accented,1092,curated,train
+Xem hang doi Active Learning hien tai co bao nhieu mau can gan nhan,TEACHER_ASSIGNMENT_TOOL,unaccented,1092,curated,train
+xem hang doi active learning hien tai co bao nhieu mau can gan nhan nha,TEACHER_ASSIGNMENT_TOOL,casual,1092,curated,train
+Tạo nhiệm vụ giao lớp làm đề ôn tập nhanh hạn nộp trong 2 ngày,TEACHER_ASSIGNMENT_TOOL,accented,1093,curated,train
+Tao nhiem vu giao lop lam de on tap nhanh han nop trong 2 ngay,TEACHER_ASSIGNMENT_TOOL,unaccented,1093,curated,train
+tao nhiem vu giao lop lam de on tap nhanh han nop trong 2 ngay nha,TEACHER_ASSIGNMENT_TOOL,casual,1093,curated,train
 SM-2 là gì và cách dùng tính năng ôn thẻ SM-2 trên web?,SYSTEM_HOWTO,accented,1,curated,test
 SM-2 la gi va cach dung tinh nang on the SM-2 tren web?,SYSTEM_HOWTO,unaccented,1,curated,test
 sm-2 la gi va cach dung tinh nang on the sm-2 tren web,SYSTEM_HOWTO,casual,1,curated,test
@@ -2462,3 +3110,171 @@ mo phong tap trung vs muc tieu 25 phut mon vat ly di,QUICK_ACTION_TOOL,casual,81
 Mở đồng hồ Pomodoro 15 phút học môn Sinh học ngay,QUICK_ACTION_TOOL,accented,819,curated,test
 Mo dong ho Pomodoro 15 phut hoc mon Sinh hoc ngay,QUICK_ACTION_TOOL,unaccented,819,curated,test
 mo dong ho pomodoro 15 phut hoc mon sinh hoc ngay nha,QUICK_ACTION_TOOL,casual,819,curated,test
+Lớp NCT-10A1 dạo này học tập thế nào rồi Pando?,TEACHER_CLASS_ANALYTICS,accented,822,curated,test
+Lop NCT-10A1 dao nay hoc tap the nao roi Pando?,TEACHER_CLASS_ANALYTICS,unaccented,822,curated,test
+lop nct-10a1 dao nay hoc tap the nao roi pando,TEACHER_CLASS_ANALYTICS,casual,822,curated,test
+Danh sách các học sinh yếu và nguy cơ cao ML trong lớp hiện nay,TEACHER_CLASS_ANALYTICS,accented,826,curated,test
+Danh sach cac hoc sinh yeu va nguy co cao ML trong lop hien nay,TEACHER_CLASS_ANALYTICS,unaccented,826,curated,test
+danh sach cac hoc sinh yeu va nguy co cao ml trong lop hien nay nha,TEACHER_CLASS_ANALYTICS,casual,826,curated,test
+Nhóm lỗi nhận thức Bloom nào học sinh lớp tôi hay sai nhất?,TEACHER_CLASS_ANALYTICS,accented,827,curated,test
+Nhom loi nhan thuc Bloom nao hoc sinh lop toi hay sai nhat?,TEACHER_CLASS_ANALYTICS,unaccented,827,curated,test
+nhom loi nhan thuc bloom nao hoc sinh lop tui hay sai nhat,TEACHER_CLASS_ANALYTICS,casual,827,curated,test
+Kiểm tra nhanh tình hình cảnh báo sớm Machine Learning toàn lớp,TEACHER_CLASS_ANALYTICS,accented,831,curated,test
+Kiem tra nhanh tinh hinh canh bao som Machine Learning toan lop,TEACHER_CLASS_ANALYTICS,unaccented,831,curated,test
+kiem tra nhanh tinh hinh canh bao som machine learning toan lop nha,TEACHER_CLASS_ANALYTICS,casual,831,curated,test
+Thống kê mức độ hoàn thành bài tập và điểm kiểm tra trung bình cả lớp,TEACHER_CLASS_ANALYTICS,accented,834,curated,test
+Thong ke muc do hoan thanh bai tap va diem kiem tra trung binh ca lop,TEACHER_CLASS_ANALYTICS,unaccented,834,curated,test
+thong ke muc do hoan thanh bai tap va diem kiem tra trung binh ca lop nha,TEACHER_CLASS_ANALYTICS,casual,834,curated,test
+Học sinh lớp tôi đang vướng nhiều ở bậc Nhận biết hay Vận dụng cao?,TEACHER_CLASS_ANALYTICS,accented,838,curated,test
+Hoc sinh lop toi dang vuong nhieu o bac Nhan biet hay Van dung cao?,TEACHER_CLASS_ANALYTICS,unaccented,838,curated,test
+hoc sinh lop tui dang vuong nhieu o bac nhan bt hay van dung cao,TEACHER_CLASS_ANALYTICS,casual,838,curated,test
+Cho thầy xem danh sách cảnh báo sớm học sinh yếu của lớp NCT-10A1,TEACHER_CLASS_ANALYTICS,accented,847,curated,test
+Cho thay xem danh sach canh bao som hoc sinh yeu cua lop NCT-10A1,TEACHER_CLASS_ANALYTICS,unaccented,847,curated,test
+cho thay xem danh sach canh bao som hoc sinh yeu cua lop nct-10a1 nha,TEACHER_CLASS_ANALYTICS,casual,847,curated,test
+Lớp tôi hiện tại tỷ lệ nộp bài và chuyên cần Pomodoro ra sao?,TEACHER_CLASS_ANALYTICS,accented,850,curated,test
+Lop toi hien tai ty le nop bai va chuyen can Pomodoro ra sao?,TEACHER_CLASS_ANALYTICS,unaccented,850,curated,test
+lop tui hien tai ty le nop bai va chuyen can pomodoro ra sao,TEACHER_CLASS_ANALYTICS,casual,850,curated,test
+Lớp NCT-10A1 hiện có tổng cộng bao nhiêu học sinh và điểm TB bao nhiêu?,TEACHER_CLASS_ANALYTICS,accented,863,curated,test
+Lop NCT-10A1 hien co tong cong bao nhieu hoc sinh va diem TB bao nhieu?,TEACHER_CLASS_ANALYTICS,unaccented,863,curated,test
+lop nct-10a1 hien co tong cong bao nhieu hoc sinh va diem tb bao nhieu,TEACHER_CLASS_ANALYTICS,casual,863,curated,test
+Kiểm tra xem lớp tôi có ai bị tụt điểm mạnh theo dự báo AI không,TEACHER_CLASS_ANALYTICS,accented,868,curated,test
+Kiem tra xem lop toi co ai bi tut diem manh theo du bao AI khong,TEACHER_CLASS_ANALYTICS,unaccented,868,curated,test
+kiem tra xem lop tui co ai bi tut diem manh theo du bao ai ko,TEACHER_CLASS_ANALYTICS,casual,868,curated,test
+Tổng quan kết quả học tập lớp NCT-10A1 để giáo viên nắm bắt,TEACHER_CLASS_ANALYTICS,accented,869,curated,test
+Tong quan ket qua hoc tap lop NCT-10A1 de giao vien nam bat,TEACHER_CLASS_ANALYTICS,unaccented,869,curated,test
+tong quan ket qua hoc tap lop nct-10a1 de giao vien nam bat nha,TEACHER_CLASS_ANALYTICS,casual,869,curated,test
+Danh sách xếp hạng nguy cơ hổng kiến thức từ cao đến thấp của lớp,TEACHER_CLASS_ANALYTICS,accented,880,curated,test
+Danh sach xep hang nguy co hong kien thuc tu cao den thap cua lop,TEACHER_CLASS_ANALYTICS,unaccented,880,curated,test
+danh sach xep hang nguy co hong kien thuc tu cao den thap cua lop nha,TEACHER_CLASS_ANALYTICS,casual,880,curated,test
+"Xem thống kê chi tiết lớp NCT-10A1 gồm sĩ số, ĐTB và cảnh báo ML",TEACHER_CLASS_ANALYTICS,accented,883,curated,test
+"Xem thong ke chi tiet lop NCT-10A1 gom si so, DTB va canh bao ML",TEACHER_CLASS_ANALYTICS,unaccented,883,curated,test
+"xem thong ke chi tiet lop nct-10a1 gom si so, dtb va canh bao ml nha",TEACHER_CLASS_ANALYTICS,casual,883,curated,test
+Xem tình hình điểm số chung của lớp NCT-10A1 ngay bây giờ,TEACHER_CLASS_ANALYTICS,accented,887,curated,test
+Xem tinh hinh diem so chung cua lop NCT-10A1 ngay bay gio,TEACHER_CLASS_ANALYTICS,unaccented,887,curated,test
+xem tinh hinh diem so chung cua lop nct-10a1 ngay bay gio nha,TEACHER_CLASS_ANALYTICS,casual,887,curated,test
+Lập kế hoạch kèm cặp 1-1 cho học sinh Đặng Quốc Bảo,TEACHER_INTERVENTION_PLAN,accented,890,curated,test
+Lap ke hoach kem cap 1-1 cho hoc sinh Dang Quoc Bao,TEACHER_INTERVENTION_PLAN,unaccented,890,curated,test
+lap ke hoach kem cap 1-1 cho hoc sinh dang quoc bao nha,TEACHER_INTERVENTION_PLAN,casual,890,curated,test
+Lập lộ trình kèm cặp 3 bước cho học sinh hs_yeu đang cảnh báo đỏ,TEACHER_INTERVENTION_PLAN,accented,894,curated,test
+Lap lo trinh kem cap 3 buoc cho hoc sinh hs_yeu dang canh bao do,TEACHER_INTERVENTION_PLAN,unaccented,894,curated,test
+lap lo trinh kem cap 3 buoc cho hoc sinh hs_yeu dang canh bao do nha,TEACHER_INTERVENTION_PLAN,casual,894,curated,test
+Cách hỗ trợ học sinh chưa đạt kéo điểm lên mức Đạt trước thi cuối kỳ,TEACHER_INTERVENTION_PLAN,accented,895,curated,test
+Cach ho tro hoc sinh chua dat keo diem len muc Dat truoc thi cuoi ky,TEACHER_INTERVENTION_PLAN,unaccented,895,curated,test
+cach ho tro hoc sinh chua dat keo diem len muc dat truoc thi cuoi ky nha,TEACHER_INTERVENTION_PLAN,casual,895,curated,test
+Em Bảo Trâm cần cải thiện kỹ năng gì để lên mức Tốt Thông tư 22?,TEACHER_INTERVENTION_PLAN,accented,899,curated,test
+Em Bao Tram can cai thien ky nang gi de len muc Tot Thong tu 22?,TEACHER_INTERVENTION_PLAN,unaccented,899,curated,test
+em bao tram can cai thien ky nang gi de len muc tot thong tu 22,TEACHER_INTERVENTION_PLAN,casual,899,curated,test
+Em hs_trungbinh đang bị hổng kiến thức ở mảng nào vậy Pando?,TEACHER_INTERVENTION_PLAN,accented,902,curated,test
+Em hs_trungbinh dang bi hong kien thuc o mang nao vay Pando?,TEACHER_INTERVENTION_PLAN,unaccented,902,curated,test
+em hs_trungbinh dang bi hong kien thuc o mang nao vay pando,TEACHER_INTERVENTION_PLAN,casual,902,curated,test
+Học sinh Võ Thanh Tùng mạnh điểm nào và cần bổ trợ thêm môn gì?,TEACHER_INTERVENTION_PLAN,accented,906,curated,test
+Hoc sinh Vo Thanh Tung manh diem nao va can bo tro them mon gi?,TEACHER_INTERVENTION_PLAN,unaccented,906,curated,test
+hoc sinh vo thanh tung manh diem nao va can bo tro them mon gi,TEACHER_INTERVENTION_PLAN,casual,906,curated,test
+Em Gia Huy cần làm bài tập gì trước tiên để bứt phá lên Khá?,TEACHER_INTERVENTION_PLAN,accented,915,curated,test
+Em Gia Huy can lam bai tap gi truoc tien de but pha len Kha?,TEACHER_INTERVENTION_PLAN,unaccented,915,curated,test
+em gia huy can lam bai tap gi truoc tien de but pha len kha,TEACHER_INTERVENTION_PLAN,casual,915,curated,test
+Đề xuất phương án giúp đỡ em Võ Hoàng Khang củng cố kiến thức nền,TEACHER_INTERVENTION_PLAN,accented,918,curated,test
+De xuat phuong an giup do em Vo Hoang Khang cung co kien thuc nen,TEACHER_INTERVENTION_PLAN,unaccented,918,curated,test
+de xuat phuong an giup do em vo hoang khang cung co kien thuc nen nha,TEACHER_INTERVENTION_PLAN,casual,918,curated,test
+Cho tôi kế hoạch kèm cặp chi tiết cho một học sinh yếu tiêu biểu,TEACHER_INTERVENTION_PLAN,accented,931,curated,test
+Cho toi ke hoach kem cap chi tiet cho mot hoc sinh yeu tieu bieu,TEACHER_INTERVENTION_PLAN,unaccented,931,curated,test
+cho tui ke hoach kem cap chi tiet cho mot hoc sinh yeu tieu bieu,TEACHER_INTERVENTION_PLAN,casual,931,curated,test
+Gợi ý 3 bước ưu tiên để vực dậy tinh thần và điểm số cho em Bảo,TEACHER_INTERVENTION_PLAN,accented,936,curated,test
+Goi y 3 buoc uu tien de vuc day tinh than va diem so cho em Bao,TEACHER_INTERVENTION_PLAN,unaccented,936,curated,test
+goi y 3 buoc uu tien de vuc day tinh than va diem so cho em bao nha,TEACHER_INTERVENTION_PLAN,casual,936,curated,test
+Hỗ trợ thầy phân tích ca học sinh yếu Đặng Quốc Bảo ngay nhé,TEACHER_INTERVENTION_PLAN,accented,937,curated,test
+Ho tro thay phan tich ca hoc sinh yeu Dang Quoc Bao ngay nhe,TEACHER_INTERVENTION_PLAN,unaccented,937,curated,test
+ho tro thay phan tich ca hoc sinh yeu dang quoc bao ngay nhe nha,TEACHER_INTERVENTION_PLAN,casual,937,curated,test
+Lên lịch phụ đạo 3 chặng cho học sinh đang có nhiều lỗi sai cơ bản,TEACHER_INTERVENTION_PLAN,accented,948,curated,test
+Len lich phu dao 3 chang cho hoc sinh dang co nhieu loi sai co ban,TEACHER_INTERVENTION_PLAN,unaccented,948,curated,test
+len lich phu dao 3 chang cho hoc sinh dang co nhieu loi sai co ban nha,TEACHER_INTERVENTION_PLAN,casual,948,curated,test
+Hồ sơ chẩn đoán ML và kế hoạch kèm cặp học sinh yếu cần hỗ trợ ngay,TEACHER_INTERVENTION_PLAN,accented,951,curated,test
+Ho so chan doan ML va ke hoach kem cap hoc sinh yeu can ho tro ngay,TEACHER_INTERVENTION_PLAN,unaccented,951,curated,test
+ho so chan doan ml va ke hoach kem cap hoc sinh yeu can ho tro ngay nha,TEACHER_INTERVENTION_PLAN,casual,951,curated,test
+Tư vấn phương án kèm cặp sát năng lực thực tế của em Bảo Trâm,TEACHER_INTERVENTION_PLAN,accented,955,curated,test
+Tu van phuong an kem cap sat nang luc thuc te cua em Bao Tram,TEACHER_INTERVENTION_PLAN,unaccented,955,curated,test
+tu van phuong an kem cap sat nang luc thuc te cua em bao tram nha,TEACHER_INTERVENTION_PLAN,casual,955,curated,test
+Soạn khung giáo án 5E bài Định luật Ôm môn Vật lý lớp 9,TEACHER_LESSON_EXAM_DRAFT,accented,958,curated,test
+Soan khung giao an 5E bai Dinh luat Om mon Vat ly lop 9,TEACHER_LESSON_EXAM_DRAFT,unaccented,958,curated,test
+soan khung giao an 5e bai dinh luat om mon vat ly lop 9 nha,TEACHER_LESSON_EXAM_DRAFT,casual,958,curated,test
+Gợi ý 3 câu hỏi vận dụng cao kèm đáp án môn Vật lý lớp 10,TEACHER_LESSON_EXAM_DRAFT,accented,962,curated,test
+Goi y 3 cau hoi van dung cao kem dap an mon Vat ly lop 10,TEACHER_LESSON_EXAM_DRAFT,unaccented,962,curated,test
+goi y 3 cau hoi van dung cao kem dap an mon vat ly lop 10 nha,TEACHER_LESSON_EXAM_DRAFT,casual,962,curated,test
+Soạn giáo án 5E bài Chuyển động ném xiên gắn phòng thí nghiệm ảo,TEACHER_LESSON_EXAM_DRAFT,accented,963,curated,test
+Soan giao an 5E bai Chuyen dong nem xien gan phong thi nghiem ao,TEACHER_LESSON_EXAM_DRAFT,unaccented,963,curated,test
+soan giao an 5e bai chuyen dong nem xien gan phong thi nghiem ao nha,TEACHER_LESSON_EXAM_DRAFT,casual,963,curated,test
+Xây dựng khung đề kiểm tra 45 phút chuẩn 3 phần MCQ Đúng Sai Trả lời ngắn,TEACHER_LESSON_EXAM_DRAFT,accented,967,curated,test
+Xay dung khung de kiem tra 45 phut chuan 3 phan MCQ Dung Sai Tra loi ngan,TEACHER_LESSON_EXAM_DRAFT,unaccented,967,curated,test
+xay dung khung de kiem tra 45 phut chuan 3 phan mcq dung sai tra loi ngan nha,TEACHER_LESSON_EXAM_DRAFT,casual,967,curated,test
+Gợi ý bộ câu hỏi Phần II Đúng Sai chùm 4 ý chuẩn 2025 môn Vật lý,TEACHER_LESSON_EXAM_DRAFT,accented,970,curated,test
+Goi y bo cau hoi Phan II Dung Sai chum 4 y chuan 2025 mon Vat ly,TEACHER_LESSON_EXAM_DRAFT,unaccented,970,curated,test
+goi y bo cau hoi phan ii dung sai chum 4 y chuan 2025 mon vat ly nha,TEACHER_LESSON_EXAM_DRAFT,casual,970,curated,test
+Soạn 5 câu hỏi mẫu phân tầng từ Nhận biết đến Vận dụng cao môn Sinh học,TEACHER_LESSON_EXAM_DRAFT,accented,974,curated,test
+Soan 5 cau hoi mau phan tang tu Nhan biet den Van dung cao mon Sinh hoc,TEACHER_LESSON_EXAM_DRAFT,unaccented,974,curated,test
+soan 5 cau hoi mau phan tang tu nhan bt den van dung cao mon sinh hoc,TEACHER_LESSON_EXAM_DRAFT,casual,974,curated,test
+Lập ma trận đề thi thử tốt nghiệp chuẩn cấu trúc 2025 môn Vật lý lớp 12,TEACHER_LESSON_EXAM_DRAFT,accented,983,curated,test
+Lap ma tran de thi thu tot nghiep chuan cau truc 2025 mon Vat ly lop 12,TEACHER_LESSON_EXAM_DRAFT,unaccented,983,curated,test
+lap ma tran de thi thu tot nghiep chuan cau truc 2025 mon vat ly lop 12 nha,TEACHER_LESSON_EXAM_DRAFT,casual,983,curated,test
+Lên khung kế hoạch bài dạy 5E tích hợp thí nghiệm ảo Canvas môn Hóa học,TEACHER_LESSON_EXAM_DRAFT,accented,986,curated,test
+Len khung ke hoach bai day 5E tich hop thi nghiem ao Canvas mon Hoa hoc,TEACHER_LESSON_EXAM_DRAFT,unaccented,986,curated,test
+len khung ke hoach bai day 5e tich hop thi nghiem ao canvas mon hoa hoc nha,TEACHER_LESSON_EXAM_DRAFT,casual,986,curated,test
+Soạn bài giảng 5E môn Vật lý bài Bảo toàn cơ năng và động lượng,TEACHER_LESSON_EXAM_DRAFT,accented,999,curated,test
+Soan bai giang 5E mon Vat ly bai Bao toan co nang va dong luong,TEACHER_LESSON_EXAM_DRAFT,unaccented,999,curated,test
+soan bai giang 5e mon vat ly bai bao toan co nang va dong luong nha,TEACHER_LESSON_EXAM_DRAFT,casual,999,curated,test
+Tạo ma trận đề thi chuẩn 2025 môn Công nghệ Kỹ thuật Điện lớp 12,TEACHER_LESSON_EXAM_DRAFT,accented,1004,curated,test
+Tao ma tran de thi chuan 2025 mon Cong nghe Ky thuat Dien lop 12,TEACHER_LESSON_EXAM_DRAFT,unaccented,1004,curated,test
+tao ma tran de thi chuan 2025 mon cong nghe ky thuat dien lop 12 nha,TEACHER_LESSON_EXAM_DRAFT,casual,1004,curated,test
+Soạn khung tiến trình dạy học 5E bài Đạo hàm và ứng dụng tối ưu hóa,TEACHER_LESSON_EXAM_DRAFT,accented,1005,curated,test
+Soan khung tien trinh day hoc 5E bai Dao ham va ung dung toi uu hoa,TEACHER_LESSON_EXAM_DRAFT,unaccented,1005,curated,test
+soan khung tien trinh day hoc 5e bai dao ham va ung dung toi uu hoa nha,TEACHER_LESSON_EXAM_DRAFT,casual,1005,curated,test
+Soạn nháp giáo án 5E bài Cấu trúc dữ liệu đồ thị BFS và DFS lớp 11,TEACHER_LESSON_EXAM_DRAFT,accented,1016,curated,test
+Soan nhap giao an 5E bai Cau truc du lieu do thi BFS va DFS lop 11,TEACHER_LESSON_EXAM_DRAFT,unaccented,1016,curated,test
+soan nhap giao an 5e bai cau truc du lieu do thi bfs va dfs lop 11 nha,TEACHER_LESSON_EXAM_DRAFT,casual,1016,curated,test
+Thiết kế ma trận đặc tả đề thi 2025 kèm bảng tính điểm lũy tiến phần II,TEACHER_LESSON_EXAM_DRAFT,accented,1019,curated,test
+Thiet ke ma tran dac ta de thi 2025 kem bang tinh diem luy tien phan II,TEACHER_LESSON_EXAM_DRAFT,unaccented,1019,curated,test
+thiet ke ma tran dac ta de thi 2025 kem bang tinh diem luy tien phan ii nha,TEACHER_LESSON_EXAM_DRAFT,casual,1019,curated,test
+Soạn mẫu đề kiểm tra 3 phần 2025 môn Toán ứng dụng lớp 11,TEACHER_LESSON_EXAM_DRAFT,accented,1023,curated,test
+Soan mau de kiem tra 3 phan 2025 mon Toan ung dung lop 11,TEACHER_LESSON_EXAM_DRAFT,unaccented,1023,curated,test
+soan mau de kiem tra 3 phan 2025 mon toan ung dung lop 11 nha,TEACHER_LESSON_EXAM_DRAFT,casual,1023,curated,test
+Giao bài tập ôn Định luật Ôm cho lớp NCT-10A1 hạn nộp 3 ngày nữa,TEACHER_ASSIGNMENT_TOOL,accented,1026,curated,test
+Giao bai tap on Dinh luat Om cho lop NCT-10A1 han nop 3 ngay nua,TEACHER_ASSIGNMENT_TOOL,unaccented,1026,curated,test
+giao bai tap on dinh luat om cho lop nct-10a1 han nop 3 ngay nua nha,TEACHER_ASSIGNMENT_TOOL,casual,1026,curated,test
+Giao nhanh 1 đề kiểm tra chuẩn 2025 cho lớp NCT-10A1 làm trong tuần này,TEACHER_ASSIGNMENT_TOOL,accented,1030,curated,test
+Giao nhanh 1 de kiem tra chuan 2025 cho lop NCT-10A1 lam trong tuan nay,TEACHER_ASSIGNMENT_TOOL,unaccented,1030,curated,test
+giao nhanh 1 de kiem tra chuan 2025 cho lop nct-10a1 lam trong tuan nay nha,TEACHER_ASSIGNMENT_TOOL,casual,1030,curated,test
+Lớp tôi hiện có câu hỏi nào trên diễn đàn học tập chưa được duyệt không?,TEACHER_ASSIGNMENT_TOOL,accented,1031,curated,test
+Lop toi hien co cau hoi nao tren dien dan hoc tap chua duoc duyet khong?,TEACHER_ASSIGNMENT_TOOL,unaccented,1031,curated,test
+lop tui hien co cau hoi nao tren dien dan hoc tap chua dc duyet ko,TEACHER_ASSIGNMENT_TOOL,casual,1031,curated,test
+Soát xem diễn đàn lớp NCT-10A1 có thắc mắc nào của học sinh chưa trả lời,TEACHER_ASSIGNMENT_TOOL,accented,1035,curated,test
+Soat xem dien dan lop NCT-10A1 co thac mac nao cua hoc sinh chua tra loi,TEACHER_ASSIGNMENT_TOOL,unaccented,1035,curated,test
+soat xem dien dan lop nct-10a1 co thac mac nao cua hoc sinh chua tra loi nha,TEACHER_ASSIGNMENT_TOOL,casual,1035,curated,test
+Kiểm tra danh sách nhiệm vụ lớp đã giao và tỷ lệ học sinh nộp bài,TEACHER_ASSIGNMENT_TOOL,accented,1038,curated,test
+Kiem tra danh sach nhiem vu lop da giao va ty le hoc sinh nop bai,TEACHER_ASSIGNMENT_TOOL,unaccented,1038,curated,test
+kiem tra danh sach nhiem vu lop da giao va ty le hoc sinh nop bai nha,TEACHER_ASSIGNMENT_TOOL,casual,1038,curated,test
+Kiểm tra trạng thái hàng đợi Active Learning NLP và số góp ý mới,TEACHER_ASSIGNMENT_TOOL,accented,1042,curated,test
+Kiem tra trang thai hang doi Active Learning NLP va so gop y moi,TEACHER_ASSIGNMENT_TOOL,unaccented,1042,curated,test
+kiem tra trang thai hang doi active learning nlp va so gop y moi nha,TEACHER_ASSIGNMENT_TOOL,casual,1042,curated,test
+Tạo nhiệm vụ làm đề kiểm tra thường xuyên hệ số 1 cho lớp NCT-10A1,TEACHER_ASSIGNMENT_TOOL,accented,1051,curated,test
+Tao nhiem vu lam de kiem tra thuong xuyen he so 1 cho lop NCT-10A1,TEACHER_ASSIGNMENT_TOOL,unaccented,1051,curated,test
+tao nhiem vu lam de kiem tra thuong xuyen he so 1 cho lop nct-10a1 nha,TEACHER_ASSIGNMENT_TOOL,casual,1051,curated,test
+Lên sẵn nhiệm vụ giao bài về nhà chủ đề Mạch điện cho lớp 10A1,TEACHER_ASSIGNMENT_TOOL,accented,1054,curated,test
+Len san nhiem vu giao bai ve nha chu de Mach dien cho lop 10A1,TEACHER_ASSIGNMENT_TOOL,unaccented,1054,curated,test
+len san nhiem vu giao bai ve nha chu de mach dien cho lop 10a1 nha,TEACHER_ASSIGNMENT_TOOL,casual,1054,curated,test
+Đẩy nhanh 1 nhiệm vụ luyện đề trắc nghiệm lên bảng tin lớp NCT-10A1,TEACHER_ASSIGNMENT_TOOL,accented,1067,curated,test
+Day nhanh 1 nhiem vu luyen de trac nghiem len bang tin lop NCT-10A1,TEACHER_ASSIGNMENT_TOOL,unaccented,1067,curated,test
+day nhanh 1 nhiem vu luyen de trac nghiem len bang tin lop nct-10a1 nha,TEACHER_ASSIGNMENT_TOOL,casual,1067,curated,test
+Giao nhiệm vụ làm bài kiểm tra định kỳ chuẩn 2025 cho lớp 10A1,TEACHER_ASSIGNMENT_TOOL,accented,1072,curated,test
+Giao nhiem vu lam bai kiem tra dinh ky chuan 2025 cho lop 10A1,TEACHER_ASSIGNMENT_TOOL,unaccented,1072,curated,test
+giao nhiem vu lam bai kiem tra dinh ky chuan 2025 cho lop 10a1 nha,TEACHER_ASSIGNMENT_TOOL,casual,1072,curated,test
+Tạo nhiệm vụ học bài mới kèm phòng Lab cho lớp chủ nhiệm ngay,TEACHER_ASSIGNMENT_TOOL,accented,1073,curated,test
+Tao nhiem vu hoc bai moi kem phong Lab cho lop chu nhiem ngay,TEACHER_ASSIGNMENT_TOOL,unaccented,1073,curated,test
+tao nhiem vu hoc bai moi kem phong lab cho lop chu nhiem ngay nha,TEACHER_ASSIGNMENT_TOOL,casual,1073,curated,test
+Giao bài ôn tập tổng hợp trước kỳ thi cuối kỳ cho lớp NCT-10A1,TEACHER_ASSIGNMENT_TOOL,accented,1084,curated,test
+Giao bai on tap tong hop truoc ky thi cuoi ky cho lop NCT-10A1,TEACHER_ASSIGNMENT_TOOL,unaccented,1084,curated,test
+giao bai on tap tong hop truoc ky thi cuoi ky cho lop nct-10a1 nha,TEACHER_ASSIGNMENT_TOOL,casual,1084,curated,test
+Giao bài tập định kỳ mới cho lớp NCT-10A1 có hạn nộp 3 ngày,TEACHER_ASSIGNMENT_TOOL,accented,1087,curated,test
+Giao bai tap dinh ky moi cho lop NCT-10A1 co han nop 3 ngay,TEACHER_ASSIGNMENT_TOOL,unaccented,1087,curated,test
+giao bai tap dinh ky moi cho lop nct-10a1 co han nop 3 ngay nha,TEACHER_ASSIGNMENT_TOOL,casual,1087,curated,test
+Giao bài tập bổ trợ môn Toán ứng dụng cho toàn bộ học sinh lớp 10A1,TEACHER_ASSIGNMENT_TOOL,accented,1091,curated,test
+Giao bai tap bo tro mon Toan ung dung cho toan bo hoc sinh lop 10A1,TEACHER_ASSIGNMENT_TOOL,unaccented,1091,curated,test
+giao bai tap bo tro mon toan ung dung cho toan bo hoc sinh lop 10a1 nha,TEACHER_ASSIGNMENT_TOOL,casual,1091,curated,test

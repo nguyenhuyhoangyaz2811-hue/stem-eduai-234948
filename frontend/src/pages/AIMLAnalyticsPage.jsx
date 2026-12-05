@@ -1191,7 +1191,7 @@ export default function AIMLAnalyticsPage() {
             )}
           </section>
 
-          {/* Thẻ Siêu Mô hình NLP 12 Ý định + Đối chứng 4 Thuật toán + Active Learning (V8.2) */}
+          {/* Thẻ Siêu Mô hình NLP 16 Ý định (12 Học sinh + 4 Giáo viên) + Đối chứng 4 Thuật toán + Active Learning (V8.3) */}
           {metrics?.tutor_intent_metrics && (
             <section className="card-tactile p-5 space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-bordersubtle">
@@ -1202,7 +1202,7 @@ export default function AIMLAnalyticsPage() {
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="font-heading text-[15.5px] font-extrabold text-ink">
-                        Mô hình NLP 12 Ý định Gia sư Pando Pro &amp; Vòng lặp Active Learning
+                        Mô hình NLP {metrics.tutor_intent_metrics.num_intents || 16} Ý định (12 Học sinh + 4 Giáo viên) &amp; Active Learning
                       </h3>
                       <span className="px-2 py-0.5 rounded-full text-[11px] font-mono bg-subtle border border-borderline text-ink-secondary">
                         {metrics.tutor_intent_metrics.artifact_files?.bundle || 'pando_intent_bundle.joblib'}
@@ -1271,7 +1271,7 @@ export default function AIMLAnalyticsPage() {
                   <table className="w-full text-left text-[12.5px]">
                     <thead className="bg-subtle border-b border-borderline text-[11px] uppercase text-ink-secondary">
                       <tr>
-                        <th className="px-3.5 py-2 font-bold">Thuật toán NLP (12 Ý định)</th>
+                        <th className="px-3.5 py-2 font-bold">Thuật toán NLP ({metrics.tutor_intent_metrics.num_intents || 16} Ý định)</th>
                         <th className="px-3 py-2 font-bold text-right">Accuracy</th>
                         <th className="px-3 py-2 font-bold text-right">Macro-F1</th>
                         <th className="px-3 py-2 font-bold text-right">5-Fold CV</th>

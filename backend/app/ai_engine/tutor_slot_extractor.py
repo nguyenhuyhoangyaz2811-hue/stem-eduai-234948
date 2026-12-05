@@ -174,8 +174,79 @@ def extract_slots(message: str) -> dict[str, Any]:
         re.search(r"\b(?:no|cai do|phan do)\b", plain) and len(plain.split()) <= 12
     )
 
+    # 8. Mã lớp học (V8.3: NCT-10A1, STEM-11B2, hoặc "lớp 10A1")
+    class_code: Optional[str] = None
+    _IGNORED_PREFIXES = {"SM", "PRE", "CEFR", "TT", "CV", "GDPT", "V8", "V7", "V6", "V5"}
+    for m_code in re.finditer(r"\b([A-Za-z]{2,6}-[A-Za-z0-9]{2,8})\b", raw):
+        cand = m_code.group(1).upper()
+        prefix, suffix = cand.split("-", 1)
+        if prefix not in _IGNORED_PREFIXES and any(ch.isdigit() for ch in suffix):
+            class_code = cand
+            break
+    if not class_code:
+        m_short_cls = re.search(r"\blop\s+((?:1[0-2]|[6-9])[a-z]\d{0,2})\b", plain)
+        if m_short_cls:
+            class_code = m_short_cls.group(1).upper()
+
+    # 9. Loại bản nháp Sư phạm Giáo viên (V8.3: LESSON_5E | EXAM_2025_MATRIX | INTERVENTION)
+    draft_type: Optional[str] = None
+    if any(
+        k in plain
+        for k in (
+            "ma tran",
+            "de thi",
+            "de kiem tra",
+            "de giua ky",
+            "de cuoi ky",
+            "de 2025",
+            "3 phan",
+            "dung sai 4 y",
+            "cau hoi van dung",
+            "cau hoi mau",
+            "ngan hang cau",
+        )
+    ):
+        draft_type = "EXAM_2025_MATRIX"
+    elif any(
+        k in plain
+        for k in (
+            "giao an",
+            "5e",
+            "bai giang",
+            "ke hoach bai day",
+            "cong van 3089",
+            "cv 3089",
+            "khung bai hoc",
+            "tiet day",
+        )
+    ):
+        draft_type = "LESSON_5E"
+    elif any(
+        k in plain
+        for k in (
+            "kem cap",
+            "phu dao",
+            "ho tro hoc sinh",
+            "hoc sinh yeu",
+            "chua dat",
+            "canh bao do",
+            "nguy co cao",
+            "can thiep",
+        )
+    ):
+        draft_type = "INTERVENTION"
+
     # Tóm tắt thực thể dạng chip ngắn gọn cho Reasoning Trace
     summary_chips: list[str] = []
+    if class_code:
+        summary_chips.append(f"Lớp: {class_code}")
+    if draft_type:
+        draft_vi = {
+            "LESSON_5E": "Giáo án 5E",
+            "EXAM_2025_MATRIX": "Ma trận Đề 2025",
+            "INTERVENTION": "Kèm cặp 1-1",
+        }.get(draft_type, draft_type)
+        summary_chips.append(f"Bản nháp: {draft_vi}")
     if subject_label_vi:
         summary_chips.append(f"Môn: {subject_label_vi}")
     if grade_level is not None:
@@ -202,5 +273,61 @@ def extract_slots(message: str) -> dict[str, Any]:
         "bloom_label_vi": bloom_label_vi,
         "compare_terms": compare_terms,
         "is_followup_pronoun": is_followup_pronoun,
+        "class_code": class_code,
+        "draft_type": draft_type,
         "summary_chips": summary_chips,
     }
+
+
+def match_student_in_roster(
+    message: str,
+    roster_students: list[dict[str, Any]],
+) -> Optional[dict[str, Any]]:
+    """
+    So khớp tên học sinh (có dấu / không dấu / họ tên đầy đủ / 2 từ cuối / username)
+    trực tiếp trên danh sách học sinh thuộc lớp giáo viên đang quản lý (V8.3).
+    """
+    if not message or not roster_students:
+        return None
+    raw_low = message.strip().lower()
+    plain = strip_vi_accents(raw_low)
+    plain_padded = f" {re.sub(r'[^a-z0-9_]+', ' ', plain)} "
+
+    # 1. Khớp chính xác username (ưu tiên tuyệt đối: hs_yeu, hs_trungbinh, ...)
+    for stu in roster_students:
+        uname = str(stu.get("username") or "").strip().lower()
+        if uname and f" {uname} " in plain_padded:
+            return stu
+
+    # 2. Khớp trọn họ tên đầy đủ (không dấu)
+    for stu in roster_students:
+        fname_plain = strip_vi_accents(str(stu.get("full_name") or "").strip().lower())
+        fname_norm = re.sub(r"\s+", " ", fname_plain).strip()
+        if fname_norm and f" {fname_norm} " in plain_padded:
+            return stu
+
+    # 3. Khớp 2 từ cuối của họ tên (ví dụ "Quốc Bảo", "Gia Huy", "Bảo Trâm", "Minh Khôi")
+    for stu in roster_students:
+        parts = [p for p in strip_vi_accents(str(stu.get("full_name") or "").lower()).split() if p]
+        if len(parts) >= 2:
+            tail2 = f"{parts[-2]} {parts[-1]}"
+            if f" {tail2} " in plain_padded:
+                return stu
+
+    # 4. Khớp tên gọi 1 từ khi đi kèm từ định danh ("em Bảo", "bạn Huy", "học sinh Trâm", "cho Bảo")
+    candidates: list[dict[str, Any]] = []
+    for stu in roster_students:
+        parts = [p for p in strip_vi_accents(str(stu.get("full_name") or "").lower()).split() if p]
+        if not parts:
+            continue
+        given = parts[-1]
+        if len(given) < 2:
+            continue
+        if re.search(rf"\b(?:em|ban|hoc\s+sinh|hs|cho|cua)\s+{re.escape(given)}\b", plain):
+            candidates.append(stu)
+    if len(candidates) == 1:
+        return candidates[0]
+    if len(candidates) > 1:
+        candidates.sort(key=lambda s: float(s.get("predicted_final_score", 10.0)))
+        return candidates[0]
+    return None

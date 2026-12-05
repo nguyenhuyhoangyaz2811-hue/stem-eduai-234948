@@ -55,6 +55,7 @@ EXTENDED_V2_TABLES = [
     "tutor_plan_items",
     "tutor_feedback",
     "tutor_active_samples",
+    "tutor_teacher_drafts",
 ]
 _ALLOWED_TABLES_WHITELIST = frozenset(ALL_TABLES_3NF + EXTENDED_V2_TABLES)
 

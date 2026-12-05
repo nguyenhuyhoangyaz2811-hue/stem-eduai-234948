@@ -3,13 +3,13 @@
   "selected_model": "CalibratedLinearSVC",
   "feature_pipeline": "FeatureUnion(Word TF-IDF 1–2g + Char-wb TF-IDF 3–5g, Dual Accented/Unaccented/Teencode)",
   "split_strategy": "GroupShuffleSplit 80/20 + 5-Fold GroupKFold (0 Data Leakage)",
-  "trained_at": "2026-12-05T22:23:29Z",
+  "trained_at": "2026-12-05T22:50:03Z",
   "seed": 42,
-  "dataset_size": 2463,
-  "train_size": 1956,
-  "test_size": 507,
+  "dataset_size": 3279,
+  "train_size": 2604,
+  "test_size": 675,
   "active_samples_used": 0,
-  "num_intents": 12,
+  "num_intents": 16,
   "intents": [
     {
       "code": "SYSTEM_HOWTO",
@@ -70,94 +70,114 @@
       "code": "QUICK_ACTION_TOOL",
       "label_vi": "Thực thi Công cụ Nhanh (Tool-Calling)",
       "description_vi": "Lưu ngay kiến thức thành thẻ ôn SM-2 hoặc đặt hẹn phiên Pomodoro 1 chạm."
+    },
+    {
+      "code": "TEACHER_CLASS_ANALYTICS",
+      "label_vi": "Phân tích Lớp, TT22 & Cảnh báo ML",
+      "description_vi": "Tổng hợp sĩ số, phổ xếp loại Thông tư 22, danh sách học sinh HIGH_RISK và nhóm lỗi Bloom của lớp."
+    },
+    {
+      "code": "TEACHER_INTERVENTION_PLAN",
+      "label_vi": "Kế hoạch Kèm cặp 1-1 Học sinh Yếu",
+      "description_vi": "Chẩn đoán ML + SHAP cá nhân hóa cho từng học sinh yếu và xuất phương án kèm cặp 3 bước."
+    },
+    {
+      "code": "TEACHER_LESSON_EXAM_DRAFT",
+      "label_vi": "Soạn Giáo án 5E & Ma trận Đề 2025",
+      "description_vi": "Dùng Hybrid RAG + GDPT 2018 để soạn khung giáo án 5E (CV 3089) hoặc ma trận đề thi 3 phần 2025."
+    },
+    {
+      "code": "TEACHER_ASSIGNMENT_TOOL",
+      "label_vi": "Giao Bài 1 chạm & Vận hành Lớp",
+      "description_vi": "Chuẩn bị thẻ giao nhiệm vụ vào class_assignments, rà soát diễn đàn lớp và hàng đợi Active Learning."
     }
   ],
-  "accuracy": 0.9606,
-  "macro_f1": 0.9603,
-  "precision_macro": 0.9619,
-  "recall_macro": 0.9614,
-  "cv_f1_mean": 0.9363,
+  "accuracy": 0.9481,
+  "macro_f1": 0.9482,
+  "precision_macro": 0.9519,
+  "recall_macro": 0.9487,
+  "cv_f1_mean": 0.9182,
   "benchmarks": [
     {
       "name": "CalibratedLinearSVC",
-      "accuracy": 0.9606,
-      "macro_f1": 0.9603,
-      "cv_f1_mean": 0.9363,
-      "train_time_ms": 4094.6,
+      "accuracy": 0.9481,
+      "macro_f1": 0.9482,
+      "cv_f1_mean": 0.9182,
+      "train_time_ms": 6165.4,
       "is_selected": true
     },
     {
       "name": "LogisticRegression",
-      "accuracy": 0.9527,
-      "macro_f1": 0.9526,
-      "cv_f1_mean": 0.9424,
-      "train_time_ms": 7714.0,
+      "accuracy": 0.9407,
+      "macro_f1": 0.9402,
+      "cv_f1_mean": 0.924,
+      "train_time_ms": 11313.2,
       "is_selected": false
     },
     {
       "name": "ComplementNB",
-      "accuracy": 0.8994,
-      "macro_f1": 0.8955,
-      "cv_f1_mean": 0.883,
-      "train_time_ms": 1499.6,
+      "accuracy": 0.8637,
+      "macro_f1": 0.8595,
+      "cv_f1_mean": 0.8451,
+      "train_time_ms": 2106.9,
       "is_selected": false
     },
     {
       "name": "SGDClassifier",
-      "accuracy": 0.9349,
-      "macro_f1": 0.9348,
-      "cv_f1_mean": 0.9094,
-      "train_time_ms": 1947.8,
+      "accuracy": 0.9378,
+      "macro_f1": 0.938,
+      "cv_f1_mean": 0.9141,
+      "train_time_ms": 2846.5,
       "is_selected": false
     }
   ],
   "nlp_benchmarks": [
     {
       "name": "CalibratedLinearSVC",
-      "accuracy": 0.9606,
-      "macro_f1": 0.9603,
-      "cv_f1_mean": 0.9363,
-      "train_time_ms": 4094.6,
+      "accuracy": 0.9481,
+      "macro_f1": 0.9482,
+      "cv_f1_mean": 0.9182,
+      "train_time_ms": 6165.4,
       "is_selected": true
     },
     {
       "name": "LogisticRegression",
-      "accuracy": 0.9527,
-      "macro_f1": 0.9526,
-      "cv_f1_mean": 0.9424,
-      "train_time_ms": 7714.0,
+      "accuracy": 0.9407,
+      "macro_f1": 0.9402,
+      "cv_f1_mean": 0.924,
+      "train_time_ms": 11313.2,
       "is_selected": false
     },
     {
       "name": "ComplementNB",
-      "accuracy": 0.8994,
-      "macro_f1": 0.8955,
-      "cv_f1_mean": 0.883,
-      "train_time_ms": 1499.6,
+      "accuracy": 0.8637,
+      "macro_f1": 0.8595,
+      "cv_f1_mean": 0.8451,
+      "train_time_ms": 2106.9,
       "is_selected": false
     },
     {
       "name": "SGDClassifier",
-      "accuracy": 0.9349,
-      "macro_f1": 0.9348,
-      "cv_f1_mean": 0.9094,
-      "train_time_ms": 1947.8,
+      "accuracy": 0.9378,
+      "macro_f1": 0.938,
+      "cv_f1_mean": 0.9141,
+      "train_time_ms": 2846.5,
       "is_selected": false
     }
   ],
   "per_class_metrics": {
     "SYSTEM_HOWTO": {
       "label_vi": "Hướng dẫn hệ thống",
-      "precision": 1.0,
+      "precision": 0.925,
       "recall": 0.8222,
-      "f1": 0.9024,
+      "f1": 0.8706,
       "support": 45
     },
     "LESSON_CONCEPT_QA": {
       "label_vi": "Giải đáp kiến thức & bài học",
-      "precision": 0.907,
+      "precision": 0.9512,
       "recall": 0.9286,
-      "f1": 0.9176,
+      "f1": 0.9398,
       "support": 42
     },
     "STUDY_PLAN_CREATE": {
@@ -176,9 +196,9 @@
     },
     "MISTAKE_EXAM_COACH": {
       "label_vi": "Gỡ câu sai & chiến thuật thi",
-      "precision": 0.9333,
+      "precision": 0.8235,
       "recall": 1.0,
-      "f1": 0.9655,
+      "f1": 0.9032,
       "support": 42
     },
     "CODING_ENGLISH_COACH": {
@@ -197,9 +217,9 @@
     },
     "GREETING_META": {
       "label_vi": "Chào hỏi & giới thiệu Pando",
-      "precision": 1.0,
+      "precision": 0.8936,
       "recall": 1.0,
-      "f1": 1.0,
+      "f1": 0.9438,
       "support": 42
     },
     "QUIZ_ME_PRACTICE": {
@@ -219,12 +239,40 @@
     "FOLLOWUP_ELABORATE": {
       "label_vi": "Đào sâu & Hỏi nối tiếp đa lượt",
       "precision": 1.0,
-      "recall": 0.9762,
-      "f1": 0.988,
+      "recall": 0.9524,
+      "f1": 0.9756,
       "support": 42
     },
     "QUICK_ACTION_TOOL": {
       "label_vi": "Thực thi Công cụ Nhanh (Tool-Calling)",
+      "precision": 0.9333,
+      "recall": 1.0,
+      "f1": 0.9655,
+      "support": 42
+    },
+    "TEACHER_CLASS_ANALYTICS": {
+      "label_vi": "Phân tích Lớp, TT22 & Cảnh báo ML",
+      "precision": 1.0,
+      "recall": 0.881,
+      "f1": 0.9367,
+      "support": 42
+    },
+    "TEACHER_INTERVENTION_PLAN": {
+      "label_vi": "Kế hoạch Kèm cặp 1-1 Học sinh Yếu",
+      "precision": 1.0,
+      "recall": 0.8571,
+      "f1": 0.9231,
+      "support": 42
+    },
+    "TEACHER_LESSON_EXAM_DRAFT": {
+      "label_vi": "Soạn Giáo án 5E & Ma trận Đề 2025",
+      "precision": 1.0,
+      "recall": 0.9286,
+      "f1": 0.963,
+      "support": 42
+    },
+    "TEACHER_ASSIGNMENT_TOOL": {
+      "label_vi": "Giao Bài 1 chạm & Vận hành Lớp",
       "precision": 0.9333,
       "recall": 1.0,
       "f1": 0.9655,
@@ -244,7 +292,11 @@
       "QUIZ_ME_PRACTICE",
       "COMPARE_DEEP_DIVE",
       "FOLLOWUP_ELABORATE",
-      "QUICK_ACTION_TOOL"
+      "QUICK_ACTION_TOOL",
+      "TEACHER_CLASS_ANALYTICS",
+      "TEACHER_INTERVENTION_PLAN",
+      "TEACHER_LESSON_EXAM_DRAFT",
+      "TEACHER_ASSIGNMENT_TOOL"
     ],
     "label_names": [
       "Hướng dẫn hệ thống",
@@ -258,12 +310,16 @@
       "Đố vui & Mini-Quiz trong chat",
       "So sánh & Phân biệt khái niệm",
       "Đào sâu & Hỏi nối tiếp đa lượt",
-      "Thực thi Công cụ Nhanh (Tool-Calling)"
+      "Thực thi Công cụ Nhanh (Tool-Calling)",
+      "Phân tích Lớp, TT22 & Cảnh báo ML",
+      "Kế hoạch Kèm cặp 1-1 Học sinh Yếu",
+      "Soạn Giáo án 5E & Ma trận Đề 2025",
+      "Giao Bài 1 chạm & Vận hành Lớp"
     ],
     "matrix": [
       [
         37,
-        3,
+        0,
         0,
         0,
         3,
@@ -273,7 +329,11 @@
         0,
         0,
         0,
-        0
+        0,
+        0,
+        0,
+        0,
+        3
       ],
       [
         0,
@@ -287,6 +347,10 @@
         0,
         3,
         0,
+        0,
+        0,
+        0,
+        0,
         0
       ],
       [
@@ -301,6 +365,10 @@
         0,
         0,
         0,
+        0,
+        0,
+        0,
+        0,
         0
       ],
       [
@@ -315,6 +383,10 @@
         0,
         0,
         0,
+        0,
+        0,
+        0,
+        0,
         0
       ],
       [
@@ -323,6 +395,10 @@
         0,
         0,
         42,
+        0,
+        0,
+        0,
+        0,
         0,
         0,
         0,
@@ -343,6 +419,10 @@
         0,
         0,
         0,
+        0,
+        0,
+        0,
+        0,
         0
       ],
       [
@@ -357,9 +437,89 @@
         0,
         0,
         0,
-        3
+        3,
+        0,
+        0,
+        0,
+        0
       ],
       [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        42,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        42,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        42,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        40,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
         0,
         0,
         0,
@@ -374,15 +534,19 @@
         0
       ],
       [
+        3,
         0,
         0,
         0,
         0,
         0,
         0,
+        2,
         0,
         0,
-        42,
+        0,
+        0,
+        37,
         0,
         0,
         0
@@ -392,18 +556,25 @@
         0,
         0,
         0,
+        3,
+        0,
+        0,
+        3,
         0,
         0,
         0,
         0,
         0,
-        42,
+        36,
         0,
         0
       ],
       [
         0,
-        1,
+        0,
+        0,
+        0,
+        3,
         0,
         0,
         0,
@@ -412,10 +583,15 @@
         0,
         0,
         0,
-        41,
+        0,
+        39,
         0
       ],
       [
+        0,
+        0,
+        0,
+        0,
         0,
         0,
         0,

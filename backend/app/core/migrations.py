@@ -3099,6 +3099,39 @@ def _migration_v8_2_0_pando_agentic_active_learning(conn: sqlite3.Connection) ->
         raise RuntimeError(f"Vi phạm khóa ngoại sau migration v8.2.0: {[dict(r) for r in fk_issues]}")
 
 
+V8_3_0_TEACHER_AI_COPILOT_DDL = """
+CREATE TABLE IF NOT EXISTS tutor_teacher_drafts (
+    draft_id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    teacher_id          INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    draft_type          TEXT NOT NULL CHECK(draft_type IN ('LESSON_5E','EXAM_2025_MATRIX','INTERVENTION_PLAN','CLASS_REPORT')),
+    title               TEXT NOT NULL,
+    subject_tag         TEXT,
+    grade_level         INTEGER,
+    target_student_name TEXT,
+    content_markdown    TEXT NOT NULL,
+    created_at          DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_tutor_teacher_drafts_teacher
+    ON tutor_teacher_drafts(teacher_id, created_at DESC);
+"""
+
+TUTOR_MESSAGES_V8_3_COLUMNS = [
+    ("teacher_draft_json", "TEXT"),
+    ("quick_assignment_json", "TEXT"),
+    ("rbac_guarded", "INTEGER DEFAULT 0"),
+]
+
+
+def _migration_v8_3_0_teacher_ai_copilot(conn: sqlite3.Connection) -> None:
+    """Migration V8.3: Tạo bảng 3NF tutor_teacher_drafts (48 bảng) và bổ sung metadata Pando Teacher Copilot."""
+    conn.executescript(V8_3_0_TEACHER_AI_COPILOT_DDL)
+    _ensure_columns(conn, "tutor_messages", TUTOR_MESSAGES_V8_3_COLUMNS)
+    fk_issues = conn.execute("PRAGMA foreign_key_check;").fetchall()
+    if fk_issues:
+        raise RuntimeError(f"Vi phạm khóa ngoại sau migration v8.3.0: {[dict(r) for r in fk_issues]}")
+
+
 MIGRATIONS: List[Tuple[str, str, Callable[[sqlite3.Connection], None]]] = [
     (
         "v2.0.0_multi_format_and_learning",
@@ -3184,6 +3217,11 @@ MIGRATIONS: List[Tuple[str, str, Callable[[sqlite3.Connection], None]]] = [
         "v8.2.0_pando_agentic_active_learning",
         "Tạo 2 bảng 3NF tutor_feedback & tutor_active_samples cho vòng lặp Active Learning và siêu dữ liệu Agentic V8.2",
         _migration_v8_2_0_pando_agentic_active_learning,
+    ),
+    (
+        "v8.3.0_teacher_ai_copilot",
+        "Tạo bảng 3NF tutor_teacher_drafts (Kho giáo án 5E, Ma trận đề 2025, Kế hoạch kèm cặp) & Pando Teacher Copilot V8.3",
+        _migration_v8_3_0_teacher_ai_copilot,
     ),
 ]
 

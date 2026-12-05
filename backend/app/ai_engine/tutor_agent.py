@@ -164,6 +164,13 @@ def build_live_tutor_context(current_user: dict[str, Any]) -> dict[str, Any]:
     recommendations: list[dict[str, Any]] = []
     high_risk_students: list[dict[str, Any]] = []
     classrooms_count = 0
+    managed_classrooms: list[dict[str, Any]] = []
+    unresolved_discussions: list[dict[str, Any]] = []
+    unresolved_discussions_count = 0
+    teacher_drafts_count = 0
+    pending_active_samples_count = 0
+    tt22_chua_dat_count = 0
+    tt22_chua_dat_names: list[str] = []
 
     if role == "STUDENT":
         features = ml_predictor.extract_student_features(uid)
@@ -177,21 +184,104 @@ def build_live_tutor_context(current_user: dict[str, Any]) -> dict[str, Any]:
             recommendations = []
     else:
         from app.services.ml_service import MLService
+        from app.services.tt22_grading_service import TT22GradingService
+
+        managed_classrooms = BaseRepository.fetch_all(
+            """
+            SELECT c.class_id, c.teacher_id, c.discipline_id, c.name, c.join_code,
+                   c.grade_level, c.academic_year,
+                   COALESCE(d.name, 'STEM Liên môn') AS discipline_name,
+                   COALESCE(d.code, 'PHYSICS') AS discipline_code,
+                   (SELECT COUNT(*) FROM classroom_members cm WHERE cm.class_id = c.class_id) AS student_count
+            FROM classrooms c
+            LEFT JOIN disciplines d ON d.discipline_id = c.discipline_id
+            """
+            + (" WHERE c.teacher_id = ? " if role == "TEACHER" else " ")
+            + "ORDER BY student_count DESC, c.class_id ASC",
+            (uid,) if role == "TEACHER" else (),
+        )
+        classrooms_count = len(managed_classrooms)
+        managed_class_ids = [int(c["class_id"]) for c in managed_classrooms]
 
         all_students = MLService.predict_all_students()
-        high_risk_students = [s for s in all_students if s.get("risk_level") == "HIGH_RISK"]
-        classrooms_count = int(
-            (
-                BaseRepository.fetch_one(
-                    "SELECT COUNT(*) AS c FROM classrooms WHERE teacher_id = ?"
-                    if role == "TEACHER"
-                    else "SELECT COUNT(*) AS c FROM classrooms",
-                    (uid,) if role == "TEACHER" else (),
-                )
-                or {}
-            ).get("c")
-            or 0
-        )
+        if role == "TEACHER" and managed_class_ids:
+            ph_c = ",".join("?" for _ in managed_class_ids)
+            member_rows = BaseRepository.fetch_all(
+                f"SELECT DISTINCT user_id FROM classroom_members WHERE class_id IN ({ph_c})",
+                tuple(managed_class_ids),
+            )
+            scoped_ids = {int(r["user_id"]) for r in member_rows}
+            high_risk_students = [
+                s for s in all_students if s.get("risk_level") == "HIGH_RISK" and int(s["user_id"]) in scoped_ids
+            ]
+        elif role == "ADMIN":
+            high_risk_students = [s for s in all_students if s.get("risk_level") == "HIGH_RISK"]
+        else:
+            high_risk_students = []
+
+        if managed_class_ids:
+            ph_c = ",".join("?" for _ in managed_class_ids)
+            unresolved_discussions = BaseRepository.fetch_all(
+                f"""
+                SELECT cd.post_id, cd.class_id, cd.title, cd.created_at,
+                       c.join_code, c.name AS class_name, u.full_name AS author_name
+                FROM class_discussions cd
+                JOIN classrooms c ON c.class_id = cd.class_id
+                JOIN users u ON u.user_id = cd.user_id
+                WHERE cd.class_id IN ({ph_c}) AND cd.is_resolved = 0
+                ORDER BY cd.post_id DESC
+                LIMIT 5
+                """,
+                tuple(managed_class_ids),
+            )
+            unresolved_discussions_count = int(
+                (
+                    BaseRepository.fetch_one(
+                        f"SELECT COUNT(*) AS c FROM class_discussions WHERE class_id IN ({ph_c}) AND is_resolved = 0",
+                        tuple(managed_class_ids),
+                    )
+                    or {}
+                ).get("c")
+                or 0
+            )
+            seen_chua_dat: set[int] = set()
+            for cls_item in managed_classrooms[:5]:
+                try:
+                    gb = TT22GradingService.get_classroom_gradebook(int(cls_item["class_id"]), 1, current_user)
+                    for row in gb.get("rows") or []:
+                        if row.get("rank_code") == "CHUA_DAT" and int(row["user_id"]) not in seen_chua_dat:
+                            seen_chua_dat.add(int(row["user_id"]))
+                            tt22_chua_dat_names.append(str(row["full_name"]))
+                except Exception:
+                    continue
+            tt22_chua_dat_count = len(seen_chua_dat)
+
+        try:
+            teacher_drafts_count = int(
+                (
+                    BaseRepository.fetch_one(
+                        "SELECT COUNT(*) AS c FROM tutor_teacher_drafts WHERE teacher_id = ?",
+                        (uid,),
+                    )
+                    or {}
+                ).get("c")
+                or 0
+            )
+        except Exception:
+            teacher_drafts_count = 0
+
+        try:
+            pending_active_samples_count = int(
+                (
+                    BaseRepository.fetch_one(
+                        "SELECT COUNT(*) AS c FROM tutor_active_samples WHERE status = 'PENDING'"
+                    )
+                    or {}
+                ).get("c")
+                or 0
+            )
+        except Exception:
+            pending_active_samples_count = 0
 
     return {
         "user_id": uid,
@@ -219,6 +309,13 @@ def build_live_tutor_context(current_user: dict[str, Any]) -> dict[str, Any]:
         "recommendations": recommendations,
         "high_risk_students": high_risk_students,
         "classrooms_count": classrooms_count,
+        "managed_classrooms": managed_classrooms,
+        "unresolved_discussions": unresolved_discussions,
+        "unresolved_discussions_count": unresolved_discussions_count,
+        "teacher_drafts_count": teacher_drafts_count,
+        "pending_active_samples_count": pending_active_samples_count,
+        "tt22_chua_dat_count": tt22_chua_dat_count,
+        "tt22_chua_dat_names": tt22_chua_dat_names,
     }
 
 
@@ -513,6 +610,10 @@ def build_proactive_reminders(ctx: dict[str, Any]) -> dict[str, Any]:
 
     if role in ("TEACHER", "ADMIN"):
         hr = ctx.get("high_risk_students") or []
+        managed = ctx.get("managed_classrooms") or []
+        primary_cls = managed[0] if managed else None
+        primary_cls_route = f"/classrooms/{primary_cls['class_id']}" if primary_cls else "/classrooms"
+
         if hr:
             names = ", ".join(s["full_name"] for s in hr[:3])
             reminders.append(
@@ -520,36 +621,90 @@ def build_proactive_reminders(ctx: dict[str, Any]) -> dict[str, Any]:
                     "id": "teacher_high_risk",
                     "priority": "HIGH",
                     "category": "Cảnh báo ML",
-                    "title": f"{len(hr)} học sinh nhóm Nguy cơ cao (HIGH_RISK) cần hỗ trợ sớm",
-                    "detail": f"Ưu tiên kiểm tra hồ sơ SHAP và giao bài củng cố cho: {names}.",
+                    "title": f"{len(hr)} học sinh nhóm Nguy cơ cao (HIGH_RISK) cần kèm cặp sớm",
+                    "detail": f"Ưu tiên phân tích hồ sơ SHAP và lập kế hoạch kèm 1-1 cho: {names}.",
                     "target_route": "/ai-lab",
                     "action_label": "Mở Phòng Lab AI",
                 }
             )
+
+        chua_dat_cnt = int(ctx.get("tt22_chua_dat_count") or 0)
+        if chua_dat_cnt > 0:
+            cd_names = ", ".join((ctx.get("tt22_chua_dat_names") or [])[:3])
+            reminders.append(
+                {
+                    "id": "teacher_tt22_chua_dat",
+                    "priority": "HIGH",
+                    "category": "Thông tư 22",
+                    "title": f"{chua_dat_cnt} học sinh đang xếp loại Chưa đạt (TT22)",
+                    "detail": f"Cần giao bài củng cố hoặc phụ đạo bổ trợ cho: {cd_names or 'nhóm dưới 5.0'}.",
+                    "target_route": primary_cls_route,
+                    "action_label": "Xem Sổ điểm lớp",
+                }
+            )
+
+        unres_cnt = int(ctx.get("unresolved_discussions_count") or 0)
+        if unres_cnt > 0:
+            reminders.append(
+                {
+                    "id": "teacher_discussions",
+                    "priority": "MEDIUM",
+                    "category": "Diễn đàn lớp",
+                    "title": f"{unres_cnt} câu hỏi trên diễn đàn lớp chưa được giải quyết",
+                    "detail": "Kiểm tra và xác nhận câu trả lời chuẩn để học sinh chốt kiến thức ngay.",
+                    "target_route": primary_cls_route,
+                    "action_label": "Vào Diễn đàn",
+                }
+            )
+
+        if role == "ADMIN":
+            pending_al = int(ctx.get("pending_active_samples_count") or 0)
+            reminders.append(
+                {
+                    "id": "admin_active_learning",
+                    "priority": "HIGH" if pending_al > 0 else "LOW",
+                    "category": "Active Learning",
+                    "title": (
+                        f"{pending_al} mẫu câu NLP đang chờ Admin duyệt (PENDING)"
+                        if pending_al > 0
+                        else "Hệ thống NLP 16 ý định & 48 bảng SQLite vận hành ổn định"
+                    ),
+                    "detail": "Duyệt nhãn thực tế và huấn luyện lại mô hình Pando `.joblib` tại Phòng Lab AI.",
+                    "target_route": "/ai-lab",
+                    "action_label": "Mở Active Learning",
+                }
+            )
+
+        drafts_cnt = int(ctx.get("teacher_drafts_count") or 0)
+        reminders.append(
+            {
+                "id": "teacher_drafts_library",
+                "priority": "LOW",
+                "category": "Bản nháp & Giáo án",
+                "title": (
+                    f"Đang lưu {drafts_cnt} bản nháp giáo án 5E / đề 2025 / kế hoạch kèm cặp"
+                    if drafts_cnt > 0
+                    else "Kho Bản nháp Sư phạm sẵn sàng — thử nhờ Pando soạn Giáo án 5E!"
+                ),
+                "detail": "Mở tab Bản nháp & Giáo án để xem lại, sao chép Markdown hoặc giao nhiệm vụ 1 chạm.",
+                "target_route": "#tutor:plan",
+                "action_label": "Mở Kho Bản nháp",
+            }
+        )
+
         reminders.append(
             {
                 "id": "teacher_classrooms",
                 "priority": "MEDIUM",
                 "category": "Lớp học STEM",
                 "title": f"Theo dõi Sổ điểm Thông tư 22 & nhiệm vụ ({ctx.get('classrooms_count', 0)} lớp)",
-                "detail": "Kiểm tra bài nộp mới, chấm điểm thực hành TX/GK/CK hoặc phản hồi diễn đàn KaTeX.",
-                "target_route": "/classrooms",
+                "detail": "Kiểm tra bài nộp mới, chấm điểm thực hành TX/GK/CK hoặc giao nhiệm vụ 1 chạm.",
+                "target_route": primary_cls_route,
                 "action_label": "Vào Lớp học",
             }
         )
-        reminders.append(
-            {
-                "id": "teacher_exam_matrix",
-                "priority": "LOW",
-                "category": "Soạn đề 2025",
-                "title": "Rà soát ngân hàng 21 đề thi chuẩn 2025 & hàng đợi Active Learning NLP",
-                "detail": "Có thể sinh đề thích ứng theo Bloom hoặc duyệt mẫu NLP thực tế trên Phòng Lab AI.",
-                "target_route": "/ai-lab",
-                "action_label": "Mở Active Learning",
-            }
-        )
         urgent = sum(1 for r in reminders if r["priority"] in ("HIGH", "MEDIUM"))
-        return {"reminders": reminders, "urgent_count": urgent}
+        return {"reminders": reminders[:6], "urgent_count": urgent}
 
     ml_pred = ctx.get("ml_prediction") or {}
     if ctx["unresolved_mistakes"] > 0:
@@ -946,6 +1101,218 @@ def _polish_with_groq(
     return None
 
 
+TEACHER_INTENTS: frozenset[str] = frozenset(
+    {
+        "TEACHER_CLASS_ANALYTICS",
+        "TEACHER_INTERVENTION_PLAN",
+        "TEACHER_LESSON_EXAM_DRAFT",
+        "TEACHER_ASSIGNMENT_TOOL",
+    }
+)
+
+
+def _resolve_teacher_classroom(
+    ctx: dict[str, Any],
+    slots: dict[str, Any],
+) -> Optional[dict[str, Any]]:
+    """Chọn đúng lớp học thuộc quyền quản lý của giáo viên (khớp slots.class_code hoặc lớp chính đầu tiên)."""
+    managed = ctx.get("managed_classrooms") or []
+    if not managed:
+        return None
+    wanted = str(slots.get("class_code") or "").strip().upper()
+    if wanted:
+        for cls in managed:
+            jc = str(cls.get("join_code") or "").upper()
+            cname = strip_vi_accents(str(cls.get("name") or "")).upper()
+            if wanted == jc or wanted in jc or wanted in cname:
+                return cls
+    return managed[0]
+
+
+def _compute_classroom_bloom_weakness(member_ids: list[int]) -> list[dict[str, Any]]:
+    """Tính tỷ lệ đúng theo 4 bậc Bloom thực tế trên các bài nộp của học sinh thuộc lớp."""
+    if not member_ids:
+        return []
+    from app.services.pedagogy_service import PedagogyService
+
+    ph = ",".join("?" for _ in member_ids)
+    subs = BaseRepository.fetch_all(
+        f"""
+        SELECT submission_id, user_id, quiz_id, score, answers_json
+        FROM quiz_submissions
+        WHERE user_id IN ({ph})
+        """,
+        tuple(member_ids),
+    )
+    if not subs:
+        return []
+    stats = PedagogyService._compute_bloom_stats(subs)
+    active_stats = [s for s in stats if int(s.get("total") or 0) > 0]
+    active_stats.sort(key=lambda s: float(s.get("accuracy_pct") or 0.0))
+    return active_stats
+
+
+def _find_matching_content_links(
+    message: str,
+    slots: dict[str, Any],
+    user_id: int,
+) -> dict[str, Any]:
+    """Tìm bài học 5E / đề kiểm tra / phòng Lab thật từ SQLite + Hybrid RAG để gắn vào nhiệm vụ giao lớp."""
+    hits = rag_engine.retrieve(
+        message,
+        top_k=4,
+        user_id=user_id,
+        subject_code=slots.get("subject_code"),
+    )
+    lesson_id: Optional[int] = None
+    sim_id: Optional[int] = None
+    quiz_id: Optional[int] = None
+    matched_title = ""
+
+    for h in hits:
+        st = h.get("source_type")
+        sid = int(h["source_id"])
+        if st == "LESSON" and lesson_id is None:
+            lesson_id = sid
+            matched_title = matched_title or h["title"]
+        elif st == "SIMULATION" and sim_id is None:
+            sim_id = sid
+            matched_title = matched_title or h["title"]
+
+    if lesson_id is not None:
+        qrow = BaseRepository.fetch_one(
+            "SELECT quiz_id, title FROM quizzes WHERE lesson_id = ? ORDER BY quiz_id ASC LIMIT 1",
+            (lesson_id,),
+        )
+        if qrow:
+            quiz_id = int(qrow["quiz_id"])
+    else:
+        disc_code = slots.get("discipline_code")
+        if disc_code:
+            lrow = BaseRepository.fetch_one(
+                """
+                SELECT l.lesson_id, l.title
+                FROM lessons l
+                JOIN topics t ON t.topic_id = l.topic_id
+                JOIN disciplines d ON d.discipline_id = t.discipline_id
+                WHERE d.code = ?
+                ORDER BY l.lesson_id ASC
+                LIMIT 1
+                """,
+                (disc_code,),
+            )
+            if lrow:
+                lesson_id = int(lrow["lesson_id"])
+                matched_title = matched_title or lrow["title"]
+                qrow = BaseRepository.fetch_one(
+                    "SELECT quiz_id FROM quizzes WHERE lesson_id = ? LIMIT 1",
+                    (lesson_id,),
+                )
+                if qrow:
+                    quiz_id = int(qrow["quiz_id"])
+
+    if lesson_id is None:
+        fallback_l = BaseRepository.fetch_one("SELECT lesson_id, title FROM lessons ORDER BY lesson_id ASC LIMIT 1")
+        if fallback_l:
+            lesson_id = int(fallback_l["lesson_id"])
+            matched_title = matched_title or fallback_l["title"]
+
+    return {
+        "hits": hits,
+        "linked_lesson_id": lesson_id,
+        "linked_sim_id": sim_id,
+        "linked_quiz_id": quiz_id,
+        "matched_title": matched_title,
+    }
+
+
+def _build_teacher_5e_draft(
+    *,
+    topic_title: str,
+    subject_vi: str,
+    grade_level: int,
+    hits: list[dict[str, Any]],
+) -> dict[str, Any]:
+    primary = hits[0] if hits else {}
+    sim_hit = next((h for h in hits if h.get("source_type") == "SIMULATION"), None)
+    formulas: list[str] = []
+    for h in hits:
+        if h.get("formulas"):
+            formulas.extend(h["formulas"][:2])
+            break
+    formula_block = (
+        "\n".join(f"$${f}$$" for f in formulas[:2])
+        if formulas
+        else f"*(Tích hợp công thức cốt lõi chủ đề {topic_title} trực tiếp trong phiếu học tập)*"
+    )
+    lab_line = (
+        f"Thực hành trực quan trên Phòng Thí nghiệm Ảo **{sim_hit['title']}** (`{sim_hit['route']}`), thay đổi từng biến độc lập và ghi bảng đo 3 lần."
+        if sim_hit
+        else "Thực hành khám phá trên mô phỏng Canvas 2D tương ứng trong hệ thống STEM-EduAI, ghi nhận quan hệ định lượng giữa các đại lượng."
+    )
+    snippet = primary.get("snippet") or f"Hệ thống hóa khái niệm cốt lõi và ứng dụng thực tiễn của bài {topic_title}."
+    title = f"Giáo án 5E (CV 3089): {topic_title} — {subject_vi} Lớp {grade_level}"
+    content_md = (
+        f"### {title}\n\n"
+        f"- **Môn học / Khối lớp:** {subject_vi} · Lớp {grade_level} *(GDPT 2018 — Công văn 3089/BGDĐT)*\n"
+        f"- **Mục tiêu YCCĐ:** Học sinh trình bày được bản chất khoa học, vận dụng công thức giải quyết tình huống thực tế và thực hiện đo đạc kiểm chứng.\n\n"
+        "#### Tiến trình dạy học 5 Pha (45 phút)\n"
+        f"1. **Gắn kết (Engage — 5p):** Nêu tình huống thực tiễn gắn với *{topic_title}* để kích thích tò mò và kiểm tra kiến thức nền.\n"
+        f"2. **Khám phá (Explore — 12p):** {lab_line}\n"
+        f"3. **Giải thích (Explain — 10p):** Tổng hợp kết quả thực nghiệm, chốt định luật/khái niệm: {snippet}\n\n"
+        f"**Công thức trọng tâm (KaTeX):**\n{formula_block}\n\n"
+        "4. **Áp dụng (Elaborate — 10p):** Học sinh giải 2 bài tập phân hóa (Thông hiểu → Vận dụng) và ghi chú Cornell vào hệ thống.\n"
+        "5. **Đánh giá (Evaluate — 8p):** Làm nhanh 3 câu trắc nghiệm + 1 câu Đúng/Sai 4 ý chuẩn 2025; nạp 2 thẻ công thức vào hàng đợi SM-2."
+    )
+    return {
+        "draft_type": "LESSON_5E",
+        "title": title[:200],
+        "subject_tag": subject_vi[:80],
+        "grade_level": grade_level,
+        "target_student_name": "",
+        "content_markdown": content_md,
+    }
+
+
+def _build_teacher_exam_2025_draft(
+    *,
+    topic_title: str,
+    subject_vi: str,
+    grade_level: int,
+    hits: list[dict[str, Any]],
+) -> dict[str, Any]:
+    primary = hits[0] if hits else {}
+    formulas: list[str] = []
+    for h in hits:
+        if h.get("formulas"):
+            formulas.extend(h["formulas"][:1])
+            break
+    formula_hint = f"\n\n**Công thức chuẩn kiểm tra (KaTeX):**\n$${formulas[0]}$$" if formulas else ""
+    snippet = primary.get("snippet") or f"Nội dung trọng tâm chương {topic_title}."
+    title = f"Ma trận Đề kiểm tra 2025 (3 Phần): {topic_title} — {subject_vi} Lớp {grade_level}"
+    content_md = (
+        f"### {title}\n\n"
+        f"- **Chuẩn cấu trúc:** 3 Phần theo định hướng Bộ GD&ĐT 2025 · Quy đổi Thông tư 22 (thang 10.0 điểm)\n"
+        f"- **Phạm vi kiến thức:** {topic_title} ({subject_vi} · Lớp {grade_level})\n\n"
+        "| Phần thi | Dạng câu hỏi | Nhận biết | Thông hiểu | Vận dụng | Vận dụng cao | Điểm |\n"
+        "| :--- | :--- | :---: | :---: | :---: | :---: | :---: |\n"
+        "| **Phần I** | Trắc nghiệm nhiều lựa chọn (MCQ) | 5 câu | 4 câu | 2 câu | 1 câu | **3.0 đ** |\n"
+        "| **Phần II** | Đúng / Sai chùm 4 ý *(0.10–0.25–0.50–1.00)* | 1 câu | 1 câu | 1 câu | 1 câu | **4.0 đ** |\n"
+        "| **Phần III** | Trả lời ngắn / Tính toán số (`NUMERIC`) | 0 câu | 2 câu | 2 câu | 2 câu | **3.0 đ** |\n"
+        "| **Tổng** | **22 lệnh hỏi chuẩn phân hóa** | **30%** | **30%** | **25%** | **15%** | **10.0 đ** |\n\n"
+        f"**Gợi ý tình huống ra đề từ Hybrid RAG:** {snippet[:260]}{formula_hint}\n\n"
+        "- **Mẹo phân hóa Phần II:** Thiết kế mệnh đề `(a), (b)` ở mức Nhận biết/Thông hiểu và `(c), (d)` kiểm tra điều kiện biên, đơn vị SI hoặc đồ thị thực nghiệm."
+    )
+    return {
+        "draft_type": "EXAM_2025_MATRIX",
+        "title": title[:200],
+        "subject_tag": subject_vi[:80],
+        "grade_level": grade_level,
+        "target_student_name": "",
+        "content_markdown": content_md,
+    }
+
+
 def synthesize_tutor_reply(
     *,
     message: str,
@@ -957,20 +1324,30 @@ def synthesize_tutor_reply(
     memory: dict[str, Any],
     plan_creator_fn: Callable[[int, str], dict[str, Any]],
     recent_history: list[dict[str, Any]],
+    current_user: Optional[dict[str, Any]] = None,
 ) -> dict[str, Any]:
-    """Xử lý toàn diện 12 ý định Agentic của Pando AI Tutor Pro kèm bộ nhớ đa lượt, Mini-Quiz, Tool-Calling & Reasoning Trace."""
+    """Xử lý toàn diện 16 ý định Dual-Role (12 Học sinh + 4 Giáo viên Copilot) kèm AI RBAC Guard & Reasoning Trace."""
     intent = intent_res["intent"]
     intent_label_vi = intent_res["intent_label_vi"]
     name = ctx["full_name"]
     role = ctx["role"]
     plain_msg = strip_vi_accents((message or "").lower())
+    actor_user = current_user or {
+        "user_id": ctx["user_id"],
+        "username": ctx["username"],
+        "full_name": name,
+        "role": role,
+    }
 
     action_links: list[dict[str, str]] = []
     citations: list[dict[str, Any]] = []
     tool_cards: list[dict[str, Any]] = []
     interactive_quiz: Optional[dict[str, Any]] = None
+    teacher_draft_preview: Optional[dict[str, Any]] = None
+    quick_assignment_payload: Optional[dict[str, Any]] = None
     generated_plan_id: Optional[int] = None
-    pando_mood = "wave"
+    rbac_guarded = False
+    pando_mood = "focus" if role in ("TEACHER", "ADMIN") else "wave"
     memory_used = False
     draft = ""
 
@@ -978,8 +1355,374 @@ def synthesize_tutor_reply(
         memory.get("last_subject_code") if slots.get("is_followup_pronoun") else None
     )
 
+    # 0. AI RBAC GUARD — CHẶN TUYỆT ĐỐI HỌC SINH TRUY VẤN DỮ LIỆU LỚP / ĐIỂM / RỦI RO CỦA BẠN KHÁC
+    if role == "STUDENT" and intent in TEACHER_INTENTS:
+        rbac_guarded = True
+        pando_mood = "encourage"
+        draft = (
+            "### Bảo vệ Quyền riêng tư & Phạm vi Vai trò (AI RBAC Guard)\n\n"
+            f"Chào {name}, vì quy định **bảo mật dữ liệu học tập và quyền riêng tư cá nhân**, "
+            "các chức năng xem bảng điểm cả lớp, phân tích xếp loại Thông tư 22 hay hồ sơ cảnh báo ML của học sinh khác "
+            "chỉ dành cho tài khoản **Giáo viên phụ trách lớp** hoặc **Quản trị viên**.\n\n"
+            "Mình luôn sẵn sàng hỗ trợ **riêng cho tiến độ của bạn** ngay tại đây:\n"
+            "- Hỏi *\"Hôm nay mình cần làm gì?\"* để xem nhắc nhở & tiến độ cá nhân.\n"
+            "- Hỏi *\"Lập kế hoạch học 3 ngày\"* hoặc *\"Đố mình 1 câu Vật lý\"* để luyện tập ngay!\n"
+            "- Mở **Học bạ & Chứng nhận** để xem điểm Thông tư 22 của chính bạn."
+        )
+        action_links.append({"label": "Về Góc học tập của tôi", "route": "/student/home"})
+        action_links.append({"label": "Xem Học bạ cá nhân", "route": "/student/portfolio"})
+        action_links.append({"label": "Mở Sổ tay câu sai", "route": "/student/mistakes"})
+
+    # 13. TEACHER COPILOT — PHÂN TÍCH LỚP HỌC, PHỔ ĐIỂM TT22 & CẢNH BÁO ML
+    elif intent == "TEACHER_CLASS_ANALYTICS":
+        pando_mood = "focus"
+        cls = _resolve_teacher_classroom(ctx, slots)
+        if not cls:
+            draft = (
+                f"### Báo cáo Lớp học STEM cho {name}\n\n"
+                "Hiện tài khoản của bạn chưa quản lý lớp học nào trong hệ thống. "
+                "Hãy vào mục **Lớp học STEM** để tạo lớp mới và chia sẻ mã mời cho học sinh tham gia nhé!"
+            )
+            action_links.append({"label": "Tạo Lớp học STEM", "route": "/classrooms"})
+        else:
+            from app.services.ml_service import MLService
+            from app.services.tt22_grading_service import TT22GradingService
+
+            gb = TT22GradingService.get_classroom_gradebook(int(cls["class_id"]), 1, actor_user)
+            summary = gb.get("summary") or {}
+            rc = summary.get("rank_counts") or {}
+            rows = gb.get("rows") or []
+            member_ids = [int(r["user_id"]) for r in rows]
+            avg_dtb = summary.get("class_avg_dtb")
+
+            ml_by_uid = {int(s["user_id"]): s for s in MLService.predict_all_students()}
+            cls_ml = [ml_by_uid[mid] for mid in member_ids if mid in ml_by_uid]
+            cls_hr = [s for s in cls_ml if s.get("risk_level") == "HIGH_RISK"]
+            cls_mr = [s for s in cls_ml if s.get("risk_level") == "MEDIUM_RISK"]
+            cls_lr = [s for s in cls_ml if s.get("risk_level") == "LOW_RISK"]
+
+            bloom_stats = _compute_classroom_bloom_weakness(member_ids)
+            if bloom_stats:
+                weak_b = bloom_stats[0]
+                bloom_line = (
+                    f"- **Nhóm lỗi Bloom cần chú ý nhất:** Bậc **{weak_b['label']}** "
+                    f"(tỷ lệ đúng toàn lớp đạt **{weak_b['accuracy_pct']}%**, {weak_b['correct']}/{weak_b['total']} lượt)."
+                )
+            else:
+                bloom_line = "- **Nhóm lỗi Bloom:** Chưa đủ bài nộp kiểm tra để thống kê chi tiết 4 bậc Bloom."
+
+            if cls_hr:
+                hr_lines = []
+                for s in sorted(cls_hr, key=lambda x: float(x.get("predicted_final_score", 0)))[:4]:
+                    neg_f = next(
+                        (
+                            f for f in (s.get("feature_contributions") or [])
+                            if float(f.get("delta_score", f.get("score_delta", 0)) or 0) < 0
+                        ),
+                        None,
+                    )
+                    shap_note = (
+                        f"yếu tố kéo giảm mạnh: *{neg_f['label_vi']}*"
+                        if neg_f
+                        else "tồn đọng nhiều câu sai & độ chuyên cần thấp"
+                    )
+                    hr_lines.append(
+                        f"- **{s['full_name']}** (`{s['username']}`): dự báo **{s.get('predicted_final_score', 0)}/10** "
+                        f"(`HIGH_RISK`) — {shap_note}."
+                    )
+                hr_block = "\n".join(hr_lines)
+            else:
+                hr_block = "- Hiện chưa ghi nhận học sinh nào ở mức cảnh báo đỏ `HIGH_RISK` trong lớp này."
+
+            report_title = f"Báo cáo Lớp {cls['join_code']} ({cls['name']}) — TT22 & ML"
+            draft = (
+                f"### Phân tích Lớp {cls['name']} (`{cls['join_code']}` · Khối {cls.get('grade_level', 10)})\n\n"
+                f"- **Sĩ số:** **{summary.get('student_count', len(rows))} học sinh** · "
+                f"**ĐTBmhk HK1 toàn lớp:** **{avg_dtb if avg_dtb is not None else 'Chưa đủ cột'}** · "
+                f"**Phân tầng ML:** `{len(cls_hr)} HIGH_RISK` · `{len(cls_mr)} MEDIUM_RISK` · `{len(cls_lr)} LOW_RISK`\n"
+                f"{bloom_line}\n\n"
+                "| Xếp loại Thông tư 22 | Tốt | Khá | Đạt | Chưa đạt | Chưa có điểm |\n"
+                "| :--- | :---: | :---: | :---: | :---: | :---: |\n"
+                f"| **Số lượng học sinh** | **{rc.get('TOT', 0)}** | **{rc.get('KHA', 0)}** | **{rc.get('DAT', 0)}** | **{rc.get('CHUA_DAT', 0)}** | {rc.get('CHUA_CO', 0)} |\n\n"
+                f"**Cảnh báo sớm ML (`HIGH_RISK`) cần ưu tiên kèm cặp:**\n{hr_block}\n\n"
+                "Bạn có thể hỏi tiếp *\"Lập kế hoạch kèm cặp cho [tên học sinh]\"* hoặc lưu báo cáo này vào **Kho Bản nháp**!"
+            )
+            teacher_draft_preview = {
+                "draft_type": "CLASS_REPORT",
+                "title": report_title[:200],
+                "subject_tag": str(cls.get("discipline_name") or "STEM")[:80],
+                "grade_level": int(cls.get("grade_level") or 10),
+                "target_student_name": "",
+                "content_markdown": draft,
+            }
+            action_links.append({"label": f"Mở lớp {cls['join_code']}", "route": f"/classrooms/{cls['class_id']}"})
+            action_links.append({"label": "Mở Dashboard Sư phạm", "route": "/teacher/dashboard"})
+            action_links.append({"label": "Xem Phòng Lab AI", "route": "/ai-lab"})
+
+    # 14. TEACHER COPILOT — KẾ HOẠCH KÈM CẶP 1-1 CÁ NHÂN HÓA CHO HỌC SINH YẾU
+    elif intent == "TEACHER_INTERVENTION_PLAN":
+        pando_mood = "focus"
+        managed = ctx.get("managed_classrooms") or []
+        if not managed:
+            draft = (
+                "Hiện tài khoản chưa có lớp học nào được gắn học sinh để trích xuất hồ sơ kèm cặp 1-1. "
+                "Hãy vào **Lớp học STEM** để quản lý danh sách lớp trước nhé!"
+            )
+            action_links.append({"label": "Mở Lớp học STEM", "route": "/classrooms"})
+        else:
+            from app.services.ml_service import MLService
+            from app.services.tt22_grading_service import TT22GradingService
+
+            ml_by_uid = {int(s["user_id"]): s for s in MLService.predict_all_students()}
+            roster: list[dict[str, Any]] = []
+            seen_u: set[int] = set()
+            target_cls_map: dict[int, dict[str, Any]] = {}
+            for cls_item in managed:
+                gb = TT22GradingService.get_classroom_gradebook(int(cls_item["class_id"]), 1, actor_user)
+                for row in gb.get("rows") or []:
+                    suid = int(row["user_id"])
+                    if suid in seen_u:
+                        continue
+                    seen_u.add(suid)
+                    ml_info = ml_by_uid.get(suid) or {}
+                    roster.append(
+                        {
+                            "user_id": suid,
+                            "username": row["username"],
+                            "full_name": row["full_name"],
+                            "grade_level": int(row.get("grade_level") or cls_item.get("grade_level") or 10),
+                            "dtb_mhk": row.get("dtb_mhk"),
+                            "rank_code": row.get("rank_code") or "CHUA_CO",
+                            "rank_label": row.get("rank_label") or "Chưa có điểm",
+                            "predicted_final_score": float(ml_info.get("predicted_final_score", 6.0)),
+                            "risk_level": ml_info.get("risk_level", "MEDIUM_RISK"),
+                            "class_id": int(cls_item["class_id"]),
+                            "class_code": cls_item["join_code"],
+                            "class_name": cls_item["name"],
+                        }
+                    )
+                    target_cls_map[suid] = cls_item
+
+            if not roster:
+                draft = "Các lớp học của bạn hiện chưa có học sinh tham gia để phân tích kèm cặp 1-1."
+                action_links.append({"label": "Mở Lớp học STEM", "route": f"/classrooms/{managed[0]['class_id']}"})
+            else:
+                matched_stu = tutor_slot_extractor.match_student_in_roster(message, roster)
+                auto_picked = False
+                if not matched_stu:
+                    roster.sort(key=lambda s: (0 if s["risk_level"] == "HIGH_RISK" else 1, s["predicted_final_score"]))
+                    matched_stu = roster[0]
+                    auto_picked = True
+
+                suid = int(matched_stu["user_id"])
+                stu_cls = target_cls_map[suid]
+                feats = ml_predictor.extract_student_features(suid)
+                ml_pred = ml_predictor.predict_from_features(feats)
+                now_utc_s = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+                stu_due_sm2 = int(
+                    (
+                        BaseRepository.fetch_one(
+                            "SELECT COUNT(*) AS c FROM review_cards WHERE user_id = ? AND next_review_at <= ?",
+                            (suid, now_utc_s),
+                        )
+                        or {}
+                    ).get("c")
+                    or 0
+                )
+                stu_mistakes = len(
+                    LearningService.list_student_mistakes({"user_id": suid, "role": "STUDENT"}, status_filter="pending")
+                )
+
+                neg_factors = sorted(
+                    [
+                        f for f in (ml_pred.get("feature_contributions") or [])
+                        if float(f.get("delta_score", f.get("score_delta", 0)) or 0) < 0
+                    ],
+                    key=lambda x: float(x.get("delta_score", x.get("score_delta", 0)) or 0),
+                )[:3]
+                if neg_factors:
+                    shap_lines = "\n".join(
+                        f"- **{f['label_vi']}** (giá trị thực: `{f.get('raw_value', '—')}`, tác động SHAP: **{float(f.get('delta_score', f.get('score_delta', 0))):+.2f}đ**)"
+                        for f in neg_factors
+                    )
+                else:
+                    shap_lines = "- Chưa có yếu tố SHAP âm lớn; tập trung duy trì đà ổn định và nâng câu bậc Vận dụng cao."
+
+                gain_vi = (ml_pred.get("actionable_gain") or {}).get("summary_vi") or (
+                    "Giải quyết dứt điểm câu sai tồn đọng kết hợp 2 phiên ôn SM-2/tuần giúp cải thiện rõ điểm dự báo."
+                )
+                pick_note = (
+                    " *(Pando tự chọn học sinh có mức rủi ro ML cao nhất trong lớp của bạn)*"
+                    if auto_picked
+                    else ""
+                )
+                plan_title = f"Kế hoạch Kèm cặp 1-1: {matched_stu['full_name']} ({stu_cls['join_code']})"
+                draft = (
+                    f"### {plan_title}{pick_note}\n\n"
+                    f"- **Học sinh:** **{matched_stu['full_name']}** (`{matched_stu['username']}` · Lớp {matched_stu['grade_level']} · `{stu_cls['join_code']}`)\n"
+                    f"- **Thông tư 22 (HK1):** ĐTB **{matched_stu['dtb_mhk'] if matched_stu['dtb_mhk'] is not None else '—'}** (**{matched_stu['rank_label']}**) · "
+                    f"**Dự báo ML:** **{ml_pred.get('predicted_final_score', 0)}/10** (`{ml_pred.get('risk_level', 'MEDIUM_RISK')}`)\n"
+                    f"- **Tồn đọng thực tế:** **{stu_mistakes} câu sai chưa làm chủ** · **{stu_due_sm2} thẻ SM-2 quá hạn**\n\n"
+                    f"**Top 3 yếu tố SHAP kéo giảm điểm dự báo:**\n{shap_lines}\n\n"
+                    "**Lộ trình Kèm cặp Cá nhân hóa 3 Bước:**\n"
+                    f"1. **Bước 1 — Gỡ lỗ hổng gốc (Ngày 1–2):** Kèm 1-1 giải lại ít nhất **{min(max(stu_mistakes, 3), 5)} câu sai** trong Sổ tay câu sai, rà soát nguyên nhân sai công thức/đơn vị.\n"
+                    f"2. **Bước 2 — Khóa kiến thức nền (Ngày 3–4):** Yêu cầu ôn hết **{max(stu_due_sm2, 3)} thẻ công thức SM-2** và học lại 1 bài 5E trọng tâm gắn Phòng Thí nghiệm Ảo.\n"
+                    f"3. **Bước 3 — Kiểm chứng & giữ nhịp (Ngày 5–7):** Giao 1 nhiệm vụ ôn tập củng cố (hệ số TX) kết hợp 1 phiên Pomodoro 15/3 mỗi tối. *{gain_vi}*"
+                )
+                teacher_draft_preview = {
+                    "draft_type": "INTERVENTION_PLAN",
+                    "title": plan_title[:200],
+                    "subject_tag": str(stu_cls.get("discipline_name") or "STEM")[:80],
+                    "grade_level": int(matched_stu["grade_level"]),
+                    "target_student_name": matched_stu["full_name"][:120],
+                    "content_markdown": draft,
+                }
+                content_links = _find_matching_content_links(
+                    f"{stu_cls.get('discipline_name', 'Vật lý')} củng cố kiến thức nền",
+                    slots,
+                    ctx["user_id"],
+                )
+                quick_assignment_payload = {
+                    "classroom_id": int(stu_cls["class_id"]),
+                    "class_code": stu_cls["join_code"],
+                    "class_name": stu_cls["name"],
+                    "title": f"Nhiệm vụ củng cố & gỡ câu sai (ưu tiên kèm cặp {matched_stu['full_name']})"[:190],
+                    "description": (
+                        f"Hoàn thành bài học củng cố '{content_links['matched_title']}', "
+                        f"gỡ sạch các câu sai tồn đọng trong Sổ tay và ôn thẻ công thức SM-2 trước hạn nộp."
+                    ),
+                    "due_days": int(slots.get("duration_days") or 3),
+                    "linked_lesson_id": content_links["linked_lesson_id"],
+                    "linked_sim_id": content_links["linked_sim_id"],
+                    "linked_quiz_id": content_links["linked_quiz_id"],
+                    "semester": 1,
+                    "assessment_type": "TX",
+                }
+                action_links.append({"label": f"Mở lớp {stu_cls['join_code']}", "route": f"/classrooms/{stu_cls['class_id']}"})
+                action_links.append({"label": "Mở Phòng Lab AI (SHAP)", "route": "/ai-lab"})
+                action_links.append({"label": "Mở Dashboard Giáo viên", "route": "/teacher/dashboard"})
+
+    # 15. TEACHER COPILOT — SOẠN GIÁO ÁN 5E & MA TRẬN ĐỀ THI 2025 (HYBRID RAG 426 CHUNKS)
+    elif intent == "TEACHER_LESSON_EXAM_DRAFT":
+        pando_mood = "thinking"
+        hits = rag_engine.retrieve(
+            message,
+            top_k=3,
+            user_id=ctx["user_id"],
+            subject_code=effective_subject,
+        )
+        citations = rag_engine.format_citations(hits)
+        subject_vi = slots.get("subject_label_vi") or (hits[0]["category"] if hits else "STEM")
+        grade_lvl = int(slots.get("grade_level") or 10)
+        topic_title = hits[0]["title"] if hits else (slots.get("subject_label_vi") or "Chủ đề STEM trọng tâm")
+
+        if slots.get("draft_type") == "EXAM_2025_MATRIX":
+            teacher_draft_preview = _build_teacher_exam_2025_draft(
+                topic_title=topic_title,
+                subject_vi=subject_vi,
+                grade_level=grade_lvl,
+                hits=hits,
+            )
+            draft = teacher_draft_preview["content_markdown"]
+            action_links.append({"label": "Mở Soạn đề Master-Detail", "route": "/teacher/quizzes-master-detail"})
+            if hits:
+                action_links.append({"label": f"Nguồn: {hits[0]['title'][:30]}", "route": hits[0]["route"]})
+            action_links.append({"label": "Mở Ngân hàng Đề 2025", "route": "/quizzes"})
+        else:
+            teacher_draft_preview = _build_teacher_5e_draft(
+                topic_title=topic_title,
+                subject_vi=subject_vi,
+                grade_level=grade_lvl,
+                hits=hits,
+            )
+            draft = teacher_draft_preview["content_markdown"]
+            if hits:
+                action_links.append({"label": f"Mở bài: {hits[0]['title'][:30]}", "route": hits[0]["route"]})
+            action_links.append({"label": "Mở 8 Môn học 5E", "route": "/curriculum"})
+            action_links.append({"label": "Mở 20 Phòng Thí nghiệm", "route": "/simulations"})
+
+    # 16. TEACHER COPILOT — GIAO NHIỆM VỤ 1 CHẠM & VẬN HÀNH LỚP / DIỄN ĐÀN / ACTIVE LEARNING
+    elif intent == "TEACHER_ASSIGNMENT_TOOL":
+        pando_mood = "cheer"
+        cls = _resolve_teacher_classroom(ctx, slots)
+        unres_cnt = int(ctx.get("unresolved_discussions_count") or 0)
+        unres_list = ctx.get("unresolved_discussions") or []
+        pending_al = int(ctx.get("pending_active_samples_count") or 0)
+
+        asks_forum = any(k in plain_msg for k in ("dien dan", "thao luan", "cau hoi chua duyet", "chua tra loi"))
+        asks_al = any(k in plain_msg for k in ("active learning", "hang doi", "gan nhan", "mau pending"))
+
+        if asks_al and not any(k in plain_msg for k in ("giao bai", "giao nhiem vu", "tao nhiem vu")):
+            draft = (
+                "### Trạng thái Hàng đợi Active Learning NLP (16 Ý định)\n\n"
+                f"- Hiện có **{pending_al} mẫu câu (`PENDING`)** đang chờ rà soát và gán nhãn chuẩn.\n"
+                "- **Quy trình nâng cấp trí tuệ Pando:** Giáo viên/Admin xem danh sách mẫu tại **Phòng Lab AI** → "
+                "Admin duyệt `APPROVED` + gán đúng 1 trong 16 ý định → bấm **Huấn luyện lại NLP** để nạp thẳng vào `pando_intent_bundle.joblib`."
+            )
+            action_links.append({"label": "Mở Active Learning (/ai-lab)", "route": "/ai-lab"})
+            if cls:
+                action_links.append({"label": f"Mở lớp {cls['join_code']}", "route": f"/classrooms/{cls['class_id']}"})
+        elif asks_forum and not any(k in plain_msg for k in ("giao bai", "giao nhiem vu", "tao nhiem vu")):
+            forum_lines = (
+                "\n".join(
+                    f"- **[{d['join_code']}]** {d['title']} *(bởi {d['author_name']})*"
+                    for d in unres_list[:4]
+                )
+                if unres_list
+                else "- Tuyệt vời! Không còn chủ đề thảo luận nào chưa được giải quyết trên diễn đàn lớp của bạn."
+            )
+            draft = (
+                f"### Rà soát Diễn đàn Lớp học STEM ({unres_cnt} câu chưa giải quyết)\n\n"
+                f"{forum_lines}\n\n"
+                "Giáo viên có thể vào trực tiếp lớp học để trả lời bằng công thức KaTeX và bấm xác nhận đáp án chuẩn."
+            )
+            if cls:
+                action_links.append({"label": f"Mở Diễn đàn {cls['join_code']}", "route": f"/classrooms/{cls['class_id']}"})
+            action_links.append({"label": "Xem toàn bộ Lớp học", "route": "/classrooms"})
+        elif cls:
+            content_links = _find_matching_content_links(message, slots, ctx["user_id"])
+            citations = rag_engine.format_citations(content_links["hits"][:2])
+            subj_vi = slots.get("subject_label_vi") or cls.get("discipline_name") or "STEM"
+            due_days = int(slots.get("duration_days") or 3)
+            matched_title = content_links["matched_title"] or f"Ôn tập trọng tâm {subj_vi}"
+            assign_title = f"Nhiệm vụ ôn tập {subj_vi}: {matched_title}"[:190]
+            assign_desc = (
+                f"Học sinh hoàn thành nội dung '{matched_title}', tự kiểm tra câu sai tồn đọng "
+                f"và nộp xác nhận hoàn thành trên lớp {cls['join_code']} trong vòng {due_days} ngày."
+            )
+            quick_assignment_payload = {
+                "classroom_id": int(cls["class_id"]),
+                "class_code": cls["join_code"],
+                "class_name": cls["name"],
+                "title": assign_title,
+                "description": assign_desc,
+                "due_days": due_days,
+                "linked_lesson_id": content_links["linked_lesson_id"],
+                "linked_sim_id": content_links["linked_sim_id"],
+                "linked_quiz_id": content_links["linked_quiz_id"],
+                "semester": 1,
+                "assessment_type": "TX",
+            }
+            draft = (
+                f"### Sẵn sàng Giao Nhiệm vụ 1 chạm cho lớp `{cls['join_code']}` ({cls['name']})\n\n"
+                f"- **Tiêu đề nhiệm vụ:** {assign_title}\n"
+                f"- **Hạn nộp dự kiến:** **{due_days} ngày** tới · **Hệ số TT22:** `TX`\n"
+                f"- **Học liệu đính kèm thật từ DB:** {matched_title}\n"
+                f"- **Ghi chú vận hành lớp:** Hiện có **{unres_cnt}** câu hỏi diễn đàn chưa giải quyết"
+                + (f" và **{pending_al}** mẫu Active Learning `PENDING`." if role == "ADMIN" else ".")
+                + "\n\nBấm nút **Giao ngay cho lớp** ở thẻ bên dưới để tạo bản ghi thật vào `class_assignments`!"
+            )
+            action_links.append({"label": f"Mở lớp {cls['join_code']}", "route": f"/classrooms/{cls['class_id']}"})
+            action_links.append({"label": "Mở Phòng Lab AI", "route": "/ai-lab"})
+        else:
+            draft = (
+                "Bạn chưa có lớp học nào thuộc quyền quản lý để giao nhiệm vụ 1 chạm. "
+                "Hãy vào **Lớp học STEM** tạo lớp mới trước nhé!"
+            )
+            action_links.append({"label": "Tạo Lớp học STEM", "route": "/classrooms"})
+
     # 1. HƯỚNG DẪN SỬ DỤNG HỆ THỐNG
-    if intent == "SYSTEM_HOWTO":
+    elif intent == "SYSTEM_HOWTO":
         pando_mood = "focus"
         matched_mods = system_kb.search_system_kb(message, current_route=current_route, role=role, top_k=2)
         top_mod = matched_mods[0]
@@ -1417,25 +2160,40 @@ def synthesize_tutor_reply(
             }
         )
 
-    # 12. CHÀO HỎI & GIỚI THIỆU PANDO
+    # 12. CHÀO HỎI & GIỚI THIỆU PANDO (DUAL-ROLE V8.3)
     else:
-        pando_mood = "wave"
         route_label = system_kb.get_route_display_label(current_route)
-        draft = (
-            f"### Chào {name}! Mình là Gia sư AI Pando Pro (V8.2)\n\n"
-            f"Mình nhận thấy bạn đang ở **{context_title or route_label}**. Mình tích hợp mô hình NLP **12 ý định `.joblib`**, **Hybrid Dense-Sparse RAG (426 đoạn)** và **Trí nhớ hội thoại đa lượt**:\n"
-            "1. **Hướng dẫn hệ thống & Giải bài + KaTeX:** Bóc tách môn học/khối lớp, lập bảng so sánh và nhớ mạch hội thoại nối tiếp.\n"
-            "2. **Mini-Quiz tương tác ngay trong chat:** Nói *\"Đố mình 1 câu Vật lý\"* để chọn đáp án trực tiếp (+10 XP).\n"
-            "3. **Tool-Calling 1 chạm:** Lưu nhanh thẻ SM-2 hoặc mở Pomodoro đặt sẵn môn/phút.\n"
-            "4. **Lập kế hoạch 1/3/7 ngày & Nhắc nhở chủ động:** Đọc trực tiếp dữ liệu ML, SM-2 và câu sai của bạn."
-        )
-        action_links.append({"label": "Xem nhắc nhở hôm nay", "route": "#tutor:reminders"})
-        action_links.append({"label": "Tạo kế hoạch học tập", "route": "#tutor:plan"})
+        if role in ("TEACHER", "ADMIN"):
+            pando_mood = "focus"
+            role_title = "Trợ lý Quản trị Pando (V8.3)" if role == "ADMIN" else "Trợ lý Sư phạm Pando (V8.3)"
+            draft = (
+                f"### Chào {name}! Mình là {role_title}\n\n"
+                f"Mình đang đồng hành cùng bạn tại **{context_title or route_label}** với bộ não NLP **16 ý định `.joblib`** và **Hybrid Dense-Sparse RAG (426 đoạn)**:\n"
+                "1. **Phân tích Lớp, TT22 & Cảnh báo ML:** Xem phổ điểm *Tốt / Khá / Đạt / Chưa đạt*, học sinh `HIGH_RISK` và nhóm lỗi Bloom.\n"
+                "2. **Kế hoạch Kèm cặp 1-1:** Tự khớp tên học sinh yếu (ví dụ *Đặng Quốc Bảo*), đọc 3 yếu tố SHAP âm và xuất lộ trình 3 bước.\n"
+                "3. **Soạn Giáo án 5E & Ma trận Đề 2025:** Sinh khung bài dạy Công văn 3089 hoặc ma trận 3 Phần, lưu 1 chạm vào Kho Bản nháp.\n"
+                "4. **Giao Nhiệm vụ 1 chạm:** Tạo thẳng bài giao vào lớp học của bạn, rà soát diễn đàn & hàng đợi Active Learning."
+            )
+            action_links.append({"label": "Mở Kho Bản nháp", "route": "#tutor:plan"})
+            action_links.append({"label": "Xem Cảnh báo Lớp học", "route": "#tutor:reminders"})
+        else:
+            pando_mood = "wave"
+            draft = (
+                f"### Chào {name}! Mình là Gia sư AI Pando Pro (V8.3)\n\n"
+                f"Mình nhận thấy bạn đang ở **{context_title or route_label}**. Mình tích hợp mô hình NLP **16 ý định `.joblib`**, **Hybrid Dense-Sparse RAG (426 đoạn)** và **Trí nhớ hội thoại đa lượt**:\n"
+                "1. **Hướng dẫn hệ thống & Giải bài + KaTeX:** Bóc tách môn học/khối lớp, lập bảng so sánh và nhớ mạch hội thoại nối tiếp.\n"
+                "2. **Mini-Quiz tương tác ngay trong chat:** Nói *\"Đố mình 1 câu Vật lý\"* để chọn đáp án trực tiếp (+10 XP).\n"
+                "3. **Tool-Calling 1 chạm:** Lưu nhanh thẻ SM-2 hoặc mở Pomodoro đặt sẵn môn/phút.\n"
+                "4. **Lập kế hoạch 1/3/7 ngày & Nhắc nhở chủ động:** Đọc trực tiếp dữ liệu ML, SM-2 và câu sai của bạn."
+            )
+            action_links.append({"label": "Xem nhắc nhở hôm nay", "route": "#tutor:reminders"})
+            action_links.append({"label": "Tạo kế hoạch học tập", "route": "#tutor:plan"})
 
-    # Không gọi Groq viết lại cho Mini-Quiz để bảo đảm tuyệt đối không lộ đáp án hay làm rối đề
+    # Không gọi Groq viết lại cho Mini-Quiz, AI RBAC Guard hoặc báo cáo/bản nháp Teacher Copilot để bảo đảm 100% số liệu & cấu trúc chuẩn xác
+    skip_groq = rbac_guarded or intent == "QUIZ_ME_PRACTICE" or intent in TEACHER_INTENTS
     polished = (
         None
-        if intent == "QUIZ_ME_PRACTICE"
+        if skip_groq
         else _polish_with_groq(
             user_message=message,
             intent_label_vi=intent_label_vi,
@@ -1468,6 +2226,7 @@ def synthesize_tutor_reply(
         "rag_chunks_hit": len(citations),
         "top_rrf_score": citations[0].get("rrf_score") if citations else None,
         "retrieval_mode": "HYBRID_SPARSE_DENSE_RRF",
+        "rbac_guarded": rbac_guarded,
     }
 
     return {
@@ -1478,6 +2237,9 @@ def synthesize_tutor_reply(
         "citations": citations[:3],
         "interactive_quiz": interactive_quiz,
         "tool_cards": tool_cards[:2],
+        "teacher_draft_preview": teacher_draft_preview,
+        "quick_assignment_payload": quick_assignment_payload,
+        "rbac_guarded": rbac_guarded,
         "reasoning_trace": reasoning_trace,
         "generated_plan_id": generated_plan_id,
     }

@@ -12,7 +12,10 @@ import {
   ChevronDown,
   ChevronUp,
   Circle,
+  ClipboardCheck,
   Clock,
+  Copy,
+  FileText,
   HelpCircle,
   Loader2,
   Maximize2,
@@ -21,7 +24,9 @@ import {
   MicOff,
   Minimize2,
   RotateCcw,
+  Save,
   Send,
+  ShieldCheck,
   Sparkles,
   ThumbsDown,
   ThumbsUp,
@@ -31,6 +36,7 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
 import EmptyStateCard from './EmptyStateCard';
 import MathMarkdown from './MathMarkdown';
 import StemMascot from './StemMascot';
@@ -40,13 +46,31 @@ import {
   chatWithPandoTutor,
   clearTutorHistory,
   createTutorQuickFlashcard,
+  createTutorTeacherDraft,
+  createTutorTeacherQuickAssignment,
+  deleteTutorTeacherDraft,
   generateTutorPlan,
   getTutorActivePlan,
   getTutorHistory,
   getTutorReminders,
+  getTutorTeacherDrafts,
   submitTutorFeedback,
   toggleTutorPlanItem,
 } from '../../services/api';
+
+const DRAFT_TYPE_LABELS = {
+  LESSON_5E: { label: 'Giáo án 5E', cls: 'bg-primary-soft text-primary border-primary/35' },
+  EXAM_2025_MATRIX: { label: 'Ma trận Đề 2025', cls: 'bg-ai-soft text-ai border-amber-300 dark:border-amber-600/70' },
+  INTERVENTION_PLAN: { label: 'Kèm cặp 1-1', cls: 'bg-danger-soft text-danger border-red-300 dark:border-red-700' },
+  CLASS_REPORT: { label: 'Báo cáo Lớp', cls: 'bg-success-soft text-success border-emerald-300 dark:border-emerald-700' },
+};
+
+const TEACHER_QUICK_CHIPS = [
+  'Phân tích lớp & điểm TT22',
+  'Học sinh nào đang cảnh báo đỏ ML?',
+  'Soạn khung giáo án 5E / Đề 2025',
+  'Lập kế hoạch kèm cặp HS yếu',
+];
 
 const PRIORITY_STYLES = {
   HIGH: {
@@ -87,16 +111,21 @@ function stripMarkdownForSpeech(md) {
  *   Hộp mở gọn "Cách Pando suy luận" (Reasoning Trace) & Phản hồi Hữu ích/Chưa đúng ý (Active Learning).
  */
 export default function PandoTutorWidget({ pageTitle = '' }) {
+  const { user } = useAuth();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const toast = useToast();
 
+  const userRole = String(user?.role || 'STUDENT').toUpperCase();
+  const isTeacherOrAdmin = userRole === 'TEACHER' || userRole === 'ADMIN';
+  const isAdmin = userRole === 'ADMIN';
+
   const [open, setOpen] = useState(false);
   const [expanded, setExpanded] = useState(false);
-  const [activeTab, setActiveTab] = useState('chat'); // 'chat' | 'plan' | 'reminders'
-  const [pandoMood, setPandoMood] = useState('wave');
+  const [activeTab, setActiveTab] = useState('chat'); // 'chat' | 'plan' (hoặc Kho Bản nháp với GV) | 'reminders'
+  const [pandoMood, setPandoMood] = useState(isTeacherOrAdmin ? 'focus' : 'wave');
 
-  // Trò chuyện + Trạng thái Agentic Pro
+  // Trò chuyện + Trạng thái Agentic Pro & Teacher Copilot (V8.3)
   const [messages, setMessages] = useState([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [inputText, setInputText] = useState('');
@@ -105,15 +134,23 @@ export default function PandoTutorWidget({ pageTitle = '' }) {
   const [openTraces, setOpenTraces] = useState({});
   const [quizStates, setQuizStates] = useState({}); // { [msgId]: { submitting, result } }
   const [savedCards, setSavedCards] = useState({}); // { [cardKey]: 'saving' | 'saved' }
+  const [savedDrafts, setSavedDrafts] = useState({}); // { [msgId]: 'saving' | 'saved' }
+  const [sentAssignments, setSentAssignments] = useState({}); // { [msgId]: { status, route, classCode } }
   const [speakingMsgId, setSpeakingMsgId] = useState(null);
   const [listeningVoice, setListeningVoice] = useState(false);
 
-  // Kế hoạch học tập
+  // Kế hoạch học tập (STUDENT)
   const [activePlan, setActivePlan] = useState(null);
   const [planXpSlots, setPlanXpSlots] = useState({ used: 0, max: 5 });
   const [loadingPlan, setLoadingPlan] = useState(false);
   const [generatingPlan, setGeneratingPlan] = useState(false);
   const [togglingItemId, setTogglingItemId] = useState(null);
+
+  // Kho Bản nháp & Giáo án (TEACHER / ADMIN — V8.3)
+  const [teacherDrafts, setTeacherDrafts] = useState([]);
+  const [loadingDrafts, setLoadingDrafts] = useState(false);
+  const [expandedDraftId, setExpandedDraftId] = useState(null);
+  const [deletingDraftId, setDeletingDraftId] = useState(null);
 
   // Nhắc nhở chủ động
   const [reminders, setReminders] = useState([]);
@@ -136,6 +173,9 @@ export default function PandoTutorWidget({ pageTitle = '' }) {
   const contextLabel = pageTitle || 'STEM-EduAI';
 
   const quickChips = useMemo(() => {
+    if (isTeacherOrAdmin) {
+      return TEACHER_QUICK_CHIPS;
+    }
     const isContentDetail =
       pathname.startsWith('/lessons/') ||
       pathname.startsWith('/coding/lessons/') ||
@@ -147,7 +187,25 @@ export default function PandoTutorWidget({ pageTitle = '' }) {
       'So sánh Python và C++',
       isContentDetail ? 'Giải thích bài này giúp mình' : 'Trang này dùng làm sao?',
     ];
-  }, [pathname]);
+  }, [pathname, isTeacherOrAdmin]);
+
+  const copilotHeaderTitle = isAdmin
+    ? 'Trợ lý Quản trị Pando'
+    : isTeacherOrAdmin
+      ? 'Trợ lý Sư phạm Pando'
+      : 'Gia sư AI Pando Pro';
+
+  const copilotFabTitle = isAdmin
+    ? 'Trợ lý Quản trị Pando'
+    : isTeacherOrAdmin
+      ? 'Trợ lý Sư phạm Pando'
+      : 'Hỏi Gia sư Pando';
+
+  const copilotFabSubtitle = isAdmin
+    ? 'Admin Copilot • Alt+P'
+    : isTeacherOrAdmin
+      ? 'Teacher Copilot • Alt+P'
+      : 'AI Pro • Alt+P';
 
   // Dọn dẹp sạch giọng đọc TTS & micro khi unmount
   useEffect(() => {
@@ -194,6 +252,7 @@ export default function PandoTutorWidget({ pageTitle = '' }) {
   }, []);
 
   const loadActivePlan = useCallback(async () => {
+    if (isTeacherOrAdmin) return;
     setLoadingPlan(true);
     try {
       const data = await getTutorActivePlan();
@@ -207,7 +266,20 @@ export default function PandoTutorWidget({ pageTitle = '' }) {
     } finally {
       setLoadingPlan(false);
     }
-  }, []);
+  }, [isTeacherOrAdmin]);
+
+  const loadTeacherDrafts = useCallback(async () => {
+    if (!isTeacherOrAdmin) return;
+    setLoadingDrafts(true);
+    try {
+      const data = await getTutorTeacherDrafts(40);
+      setTeacherDrafts(Array.isArray(data?.items) ? data.items : []);
+    } catch {
+      // Bỏ qua
+    } finally {
+      setLoadingDrafts(false);
+    }
+  }, [isTeacherOrAdmin]);
 
   useEffect(() => {
     loadReminders();
@@ -216,14 +288,18 @@ export default function PandoTutorWidget({ pageTitle = '' }) {
   useEffect(() => {
     if (!open) return;
     loadHistory();
-    loadActivePlan();
+    if (isTeacherOrAdmin) {
+      loadTeacherDrafts();
+    } else {
+      loadActivePlan();
+    }
     loadReminders();
     window.setTimeout(() => {
       if (activeTab === 'chat') {
         inputRef.current?.focus();
       }
     }, 120);
-  }, [open, loadHistory, loadActivePlan, loadReminders, activeTab]);
+  }, [open, isTeacherOrAdmin, loadHistory, loadActivePlan, loadTeacherDrafts, loadReminders, activeTab]);
 
   useEffect(() => {
     if (open && activeTab === 'chat') {
@@ -246,9 +322,13 @@ export default function PandoTutorWidget({ pageTitle = '' }) {
 
   const handleActionRoute = (route) => {
     if (!route) return;
-    if (route === '#tutor:plan') {
+    if (route === '#tutor:plan' || route === '#tutor:drafts') {
       setActiveTab('plan');
-      loadActivePlan();
+      if (isTeacherOrAdmin) {
+        loadTeacherDrafts();
+      } else {
+        loadActivePlan();
+      }
       return;
     }
     if (route === '#tutor:reminders') {
@@ -297,6 +377,9 @@ export default function PandoTutorWidget({ pageTitle = '' }) {
         citations: res.citations || [],
         interactive_quiz: res.interactive_quiz || null,
         tool_cards: res.tool_cards || [],
+        teacher_draft_preview: res.teacher_draft_preview || null,
+        quick_assignment_payload: res.quick_assignment_payload || null,
+        rbac_guarded: Boolean(res.rbac_guarded),
         reasoning_trace: res.reasoning_trace || null,
         user_rating: null,
         isFresh: true,
@@ -428,6 +511,88 @@ export default function PandoTutorWidget({ pageTitle = '' }) {
     }
   };
 
+  const handleCopyMarkdown = async (markdownText) => {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(String(markdownText || ''));
+        toast.success('Đã sao chép Markdown vào bộ nhớ tạm!');
+      } else {
+        toast.info('Trình duyệt không hỗ trợ sao chép tự động.');
+      }
+    } catch {
+      toast.error('Không sao chép được Markdown lúc này.');
+    }
+  };
+
+  const handleSaveTeacherDraft = async (msgId, draftPreview) => {
+    if (!draftPreview || savedDrafts[msgId]) return;
+    setSavedDrafts((prev) => ({ ...prev, [msgId]: 'saving' }));
+    try {
+      const res = await createTutorTeacherDraft(draftPreview);
+      setSavedDrafts((prev) => ({ ...prev, [msgId]: 'saved' }));
+      toast.success(res?.message_vi || 'Đã lưu vào Kho Bản nháp Sư phạm!');
+      await Promise.all([loadTeacherDrafts(), loadReminders()]);
+    } catch (err) {
+      setSavedDrafts((prev) => {
+        const next = { ...prev };
+        delete next[msgId];
+        return next;
+      });
+      toast.error(err?.response?.data?.detail || 'Không lưu được bản nháp lúc này.');
+    }
+  };
+
+  const handleDeleteTeacherDraft = async (draftId) => {
+    if (deletingDraftId) return;
+    setDeletingDraftId(draftId);
+    try {
+      await deleteTutorTeacherDraft(draftId);
+      setTeacherDrafts((prev) => prev.filter((d) => d.draft_id !== draftId));
+      if (expandedDraftId === draftId) setExpandedDraftId(null);
+      toast.info('Đã xóa bản nháp khỏi kho lưu trữ.');
+      loadReminders();
+    } catch (err) {
+      toast.error(err?.response?.data?.detail || 'Không xóa được bản nháp.');
+    } finally {
+      setDeletingDraftId(null);
+    }
+  };
+
+  const handleQuickTeacherAssignment = async (msgId, payload) => {
+    if (!payload || sentAssignments[msgId]?.status) return;
+    setSentAssignments((prev) => ({ ...prev, [msgId]: { status: 'sending' } }));
+    try {
+      const res = await createTutorTeacherQuickAssignment({
+        classroom_id: payload.classroom_id,
+        title: payload.title,
+        description: payload.description || '',
+        due_days: payload.due_days || 3,
+        linked_lesson_id: payload.linked_lesson_id || null,
+        linked_sim_id: payload.linked_sim_id || null,
+        linked_quiz_id: payload.linked_quiz_id || null,
+        semester: payload.semester || 1,
+        assessment_type: payload.assessment_type || 'TX',
+      });
+      setSentAssignments((prev) => ({
+        ...prev,
+        [msgId]: {
+          status: 'sent',
+          route: res?.classroom_route || `/classrooms/${payload.classroom_id}`,
+          classCode: res?.class_code || payload.class_code,
+        },
+      }));
+      toast.success(res?.message_vi || `Đã giao nhiệm vụ cho lớp ${payload.class_code}!`);
+      loadReminders();
+    } catch (err) {
+      setSentAssignments((prev) => {
+        const next = { ...prev };
+        delete next[msgId];
+        return next;
+      });
+      toast.error(err?.response?.data?.detail || 'Không thể giao nhiệm vụ cho lớp lúc này.');
+    }
+  };
+
   const handleRateMessage = async (msgId, rating) => {
     if (typeof msgId !== 'number') return;
     try {
@@ -540,10 +705,10 @@ export default function PandoTutorWidget({ pageTitle = '' }) {
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
                   <h2 className="font-heading text-[15px] font-extrabold text-ink truncate">
-                    Gia sư AI Pando Pro
+                    {copilotHeaderTitle}
                   </h2>
                   <span className="px-1.5 py-0.5 rounded-full text-[10px] font-heading font-extrabold bg-primary-soft text-primary border border-primary/35 shrink-0">
-                    12-Intent · RRF
+                    16-Intent · RRF
                   </span>
                 </div>
                 <p className="text-[11.5px] text-ink-secondary truncate">
@@ -615,12 +780,19 @@ export default function PandoTutorWidget({ pageTitle = '' }) {
           >
             {[
               { id: 'chat', label: 'Trò chuyện', Icon: MessageSquare, badge: 0 },
-              {
-                id: 'plan',
-                label: 'Kế hoạch',
-                Icon: CalendarCheck,
-                badge: activePlan ? Math.max(0, activePlan.total_items - activePlan.done_items) : 0,
-              },
+              isTeacherOrAdmin
+                ? {
+                    id: 'plan',
+                    label: 'Bản nháp',
+                    Icon: FileText,
+                    badge: teacherDrafts.length,
+                  }
+                : {
+                    id: 'plan',
+                    label: 'Kế hoạch',
+                    Icon: CalendarCheck,
+                    badge: activePlan ? Math.max(0, activePlan.total_items - activePlan.done_items) : 0,
+                  },
               { id: 'reminders', label: 'Nhắc nhở', Icon: Bell, badge: urgentCount },
             ].map(({ id, label, Icon, badge }) => {
               const active = activeTab === id;
@@ -681,11 +853,24 @@ export default function PandoTutorWidget({ pageTitle = '' }) {
                   <div className="rounded-[16px] bg-subtle border-2 border-borderline p-4 space-y-2.5 text-[13px] text-ink-secondary">
                     <div className="flex items-center gap-2 text-primary font-heading font-extrabold">
                       <Sparkles size={15} strokeWidth={2.2} aria-hidden="true" />
-                      <span>Pando AI Tutor Pro (V8.2) sẵn sàng!</span>
+                      <span>
+                        {isTeacherOrAdmin
+                          ? `${copilotHeaderTitle} (V8.3) sẵn sàng!`
+                          : 'Pando AI Tutor Pro (V8.3) sẵn sàng!'}
+                      </span>
                     </div>
                     <p className="leading-relaxed">
-                      Thử hỏi nối tiếp nhiều lượt (VD: <b>&ldquo;Định luật Ôm là gì?&rdquo;</b> → <b>&ldquo;Cho ví dụ thực tế đi&rdquo;</b>),
-                      bấm <b>&ldquo;Đố mình 1 câu Vật lý&rdquo;</b> để làm Mini-Quiz ngay tại đây hoặc so sánh 2 khái niệm bằng bảng Markdown!
+                      {isTeacherOrAdmin ? (
+                        <>
+                          Hãy hỏi phân tích lớp <b>&ldquo;Lớp NCT-10A1 học thế nào?&rdquo;</b>, lập kế hoạch kèm cặp 1-1 cho{' '}
+                          <b>&ldquo;Đặng Quốc Bảo&rdquo;</b>, soạn nhanh <b>Giáo án 5E / Ma trận Đề 2025</b> hoặc giao nhiệm vụ 1 chạm cho lớp!
+                        </>
+                      ) : (
+                        <>
+                          Thử hỏi nối tiếp nhiều lượt (VD: <b>&ldquo;Định luật Ôm là gì?&rdquo;</b> → <b>&ldquo;Cho ví dụ thực tế đi&rdquo;</b>),
+                          bấm <b>&ldquo;Đố mình 1 câu Vật lý&rdquo;</b> để làm Mini-Quiz ngay tại đây hoặc so sánh 2 khái niệm bằng bảng Markdown!
+                        </>
+                      )}
                     </p>
                   </div>
                 ) : (
@@ -788,6 +973,126 @@ export default function PandoTutorWidget({ pageTitle = '' }) {
                                 <MathMarkdown content={qResult.explanation_md} className="text-[12px]" />
                               </div>
                             )}
+                          </div>
+                        )}
+
+                        {/* THẺ CÔNG CỤ SƯ PHẠM 1 CHẠM: LƯU BẢN NHÁP / SAO CHÉP MARKDOWN (V8.3) */}
+                        {!isUser && isTeacherOrAdmin && msg.teacher_draft_preview && (() => {
+                          const dPrev = msg.teacher_draft_preview;
+                          const dMeta = DRAFT_TYPE_LABELS[dPrev.draft_type] || DRAFT_TYPE_LABELS.LESSON_5E;
+                          const dState = savedDrafts[msg.msg_id];
+                          return (
+                            <div className="w-[94%] rounded-[13px] bg-surface border-2 border-primary/35 p-3 space-y-2">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className={`px-2 py-0.5 rounded-full text-[10.5px] font-heading font-extrabold border ${dMeta.cls}`}>
+                                  {dMeta.label}
+                                </span>
+                                {dPrev.grade_level && (
+                                  <span className="text-[11px] font-mono text-ink-muted">Khối {dPrev.grade_level}</span>
+                                )}
+                              </div>
+                              <p className="text-[12.5px] font-heading font-extrabold text-ink leading-snug">
+                                {dPrev.title}
+                              </p>
+                              <div className="flex flex-wrap gap-1.5">
+                                <button
+                                  type="button"
+                                  disabled={Boolean(dState)}
+                                  onClick={() => handleSaveTeacherDraft(msg.msg_id, dPrev)}
+                                  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[10px] border-2 text-[11.5px] font-heading font-extrabold transition cursor-pointer ${
+                                    dState === 'saved'
+                                      ? 'bg-success-soft border-emerald-400 text-success cursor-default'
+                                      : 'btn-tactile-primary'
+                                  }`}
+                                >
+                                  {dState === 'saved' ? (
+                                    <CheckCircle2 size={13} strokeWidth={2.2} aria-hidden="true" />
+                                  ) : (
+                                    <Save size={13} strokeWidth={2.2} aria-hidden="true" />
+                                  )}
+                                  <span>
+                                    {dState === 'saving'
+                                      ? 'Đang lưu...'
+                                      : dState === 'saved'
+                                        ? 'Đã lưu bản nháp'
+                                        : 'Lưu vào Kho Bản nháp'}
+                                  </span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleCopyMarkdown(dPrev.content_markdown || msg.content)}
+                                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[10px] bg-subtle border border-borderline hover:border-primary text-[11.5px] font-heading font-extrabold text-ink-secondary hover:text-primary transition cursor-pointer"
+                                >
+                                  <Copy size={13} strokeWidth={2.2} aria-hidden="true" />
+                                  <span>Sao chép Markdown</span>
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })()}
+
+                        {/* THẺ GIAO NHIỆM VỤ 1 CHẠM CHO LỚP HỌC (V8.3) */}
+                        {!isUser && isTeacherOrAdmin && msg.quick_assignment_payload && (() => {
+                          const ap = msg.quick_assignment_payload;
+                          const aState = sentAssignments[msg.msg_id];
+                          return (
+                            <div className="w-[94%] rounded-[13px] bg-amber-50/70 dark:bg-amber-500/10 border-2 border-amber-300 dark:border-amber-500/50 p-3 space-y-2">
+                              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                                <span className="inline-flex items-center gap-1 font-heading font-extrabold text-amber-900 dark:text-amber-200">
+                                  <ClipboardCheck size={13.5} strokeWidth={2.2} aria-hidden="true" />
+                                  <span>Giao nhiệm vụ 1 chạm • Lớp {ap.class_code}</span>
+                                </span>
+                                <span className="font-mono text-ink-secondary">
+                                  Hạn {ap.due_days || 3} ngày · {ap.assessment_type || 'TX'}
+                                </span>
+                              </div>
+                              <p className="text-[12.5px] font-heading font-extrabold text-ink leading-snug">
+                                {ap.title}
+                              </p>
+                              {ap.description && (
+                                <p className="text-[11.5px] text-ink-secondary leading-relaxed line-clamp-2">
+                                  {ap.description}
+                                </p>
+                              )}
+                              <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                                {aState?.status === 'sent' ? (
+                                  <>
+                                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[10px] bg-success-soft border border-emerald-400 text-success text-[11.5px] font-heading font-extrabold">
+                                      <CheckCircle2 size={13} strokeWidth={2.2} aria-hidden="true" />
+                                      <span>Đã giao cho lớp {aState.classCode}</span>
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleActionRoute(aState.route)}
+                                      className="inline-flex items-center gap-1 text-[11.5px] font-heading font-extrabold text-primary hover:underline cursor-pointer"
+                                    >
+                                      <span>Mở lớp ngay</span>
+                                      <ArrowUpRight size={13} strokeWidth={2.2} aria-hidden="true" />
+                                    </button>
+                                  </>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    disabled={aState?.status === 'sending'}
+                                    onClick={() => handleQuickTeacherAssignment(msg.msg_id, ap)}
+                                    className="btn-tactile-primary inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] border-2 text-[11.5px] font-heading font-extrabold cursor-pointer"
+                                  >
+                                    <Send size={12.5} strokeWidth={2.2} aria-hidden="true" />
+                                    <span>
+                                      {aState?.status === 'sending' ? 'Đang giao bài...' : 'Giao ngay cho lớp'}
+                                    </span>
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })()}
+
+                        {/* NHÃN BẢO VỆ QUYỀN RIÊNG TƯ (AI RBAC GUARD) */}
+                        {!isUser && msg.rbac_guarded && (
+                          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-ai-soft border border-amber-300 dark:border-amber-600/60 text-ai text-[11px] font-heading font-extrabold">
+                            <ShieldCheck size={12.5} strokeWidth={2.2} aria-hidden="true" />
+                            <span>AI RBAC Guard: Đã bảo vệ dữ liệu riêng tư lớp học</span>
                           </div>
                         )}
 
@@ -984,7 +1289,7 @@ export default function PandoTutorWidget({ pageTitle = '' }) {
                 {sending && (
                   <div className="flex items-center gap-2.5 px-3 py-2 rounded-[14px] bg-subtle border border-borderline w-fit text-[12.5px] text-ink-secondary">
                     <Loader2 size={14} className="animate-spin text-primary" aria-hidden="true" />
-                    <span>Pando đang phân tích 12 ý định NLP &amp; truy hồi Hybrid RRF...</span>
+                    <span>Pando đang phân tích 16 ý định NLP &amp; truy hồi Hybrid RRF...</span>
                   </div>
                 )}
                 <div ref={chatBottomRef} />
@@ -1019,7 +1324,11 @@ export default function PandoTutorWidget({ pageTitle = '' }) {
                   maxLength={1000}
                   value={inputText}
                   onChange={(e) => setInputText(e.target.value)}
-                  placeholder="Hỏi Pando, so sánh, đố quiz hoặc tạo thẻ SM-2..."
+                  placeholder={
+                    isTeacherOrAdmin
+                      ? 'Phân tích lớp, kèm cặp HS yếu, soạn 5E/đề 2025 hoặc giao bài...'
+                      : 'Hỏi Pando, so sánh, đố quiz hoặc tạo thẻ SM-2...'
+                  }
                   className="flex-1 px-3 py-2 rounded-[12px] bg-surface border-2 border-borderline text-[13px] text-ink placeholder:text-ink-muted focus:outline-none focus:border-primary"
                 />
                 <button
@@ -1034,8 +1343,126 @@ export default function PandoTutorWidget({ pageTitle = '' }) {
             </div>
           )}
 
-          {/* ================= TAB 2: KẾ HOẠCH HỌC TẬP ================= */}
-          {activeTab === 'plan' && (
+          {/* ================= TAB 2: BẢN NHÁP & GIÁO ÁN (GV/ADMIN) HOẶC KẾ HOẠCH (HS) ================= */}
+          {activeTab === 'plan' && isTeacherOrAdmin && (
+            <div className="flex-1 overflow-y-auto p-3.5 space-y-3">
+              {loadingDrafts ? (
+                <div className="space-y-2.5" role="status" aria-busy="true">
+                  <div className="skeleton-shimmer h-16 w-full rounded-[12px]" />
+                  <div className="skeleton-shimmer h-20 w-full rounded-[12px]" />
+                </div>
+              ) : teacherDrafts.length === 0 ? (
+                <div className="space-y-3">
+                  <EmptyStateCard
+                    compact
+                    mood="focus"
+                    title="Kho Bản nháp & Giáo án đang trống"
+                    description="Nhờ Trợ lý Sư phạm Pando soạn nhanh Giáo án 5E (CV 3089), Ma trận Đề 2025 hoặc Kế hoạch kèm cặp 1-1 rồi bấm Lưu bản nháp!"
+                  />
+                  <div className="grid grid-cols-1 gap-2">
+                    {[
+                      {
+                        label: 'Soạn giáo án 5E (Định luật Ôm)',
+                        prompt: 'Soạn khung giáo án 5E bài Định luật Ôm môn Vật lý lớp 9',
+                      },
+                      {
+                        label: 'Tạo ma trận đề thi 2025 (Vật lý 10)',
+                        prompt: 'Tạo ma trận đề thi chuẩn 2025 môn Vật lý lớp 10',
+                      },
+                      {
+                        label: 'Lập kế hoạch kèm cặp HS yếu nhất lớp',
+                        prompt: 'Lập kế hoạch kèm cặp 1-1 cho học sinh yếu nhất lớp',
+                      },
+                    ].map((preset) => (
+                      <button
+                        key={preset.label}
+                        type="button"
+                        disabled={sending}
+                        onClick={() => handleSendMessage(preset.prompt)}
+                        className="btn-tactile-primary px-3.5 py-2 rounded-[12px] border-2 text-[12.5px] font-heading font-extrabold flex items-center justify-center gap-2 cursor-pointer"
+                      >
+                        <FileText size={14} strokeWidth={2.2} aria-hidden="true" />
+                        <span>{preset.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                teacherDrafts.map((dr) => {
+                  const dMeta = DRAFT_TYPE_LABELS[dr.draft_type] || DRAFT_TYPE_LABELS.LESSON_5E;
+                  const isOpen = expandedDraftId === dr.draft_id;
+                  return (
+                    <article
+                      key={dr.draft_id}
+                      className="rounded-[14px] bg-surface border-2 border-borderline p-3 space-y-2"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0 space-y-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className={`px-2 py-0.5 rounded-full text-[10.5px] font-heading font-extrabold border ${dMeta.cls}`}>
+                              {dMeta.label}
+                            </span>
+                            {dr.subject_tag && (
+                              <span className="text-[11px] font-semibold text-ink-secondary">{dr.subject_tag}</span>
+                            )}
+                            {dr.grade_level && (
+                              <span className="text-[11px] font-mono text-ink-muted">· Lớp {dr.grade_level}</span>
+                            )}
+                          </div>
+                          <h4 className="font-heading text-[13px] font-extrabold text-ink leading-snug">
+                            {dr.title}
+                          </h4>
+                          {dr.target_student_name && (
+                            <p className="text-[11.5px] text-ink-secondary">
+                              Học sinh mục tiêu: <b className="text-ink">{dr.target_student_name}</b>
+                            </p>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          disabled={deletingDraftId === dr.draft_id}
+                          onClick={() => handleDeleteTeacherDraft(dr.draft_id)}
+                          title="Xóa bản nháp này"
+                          aria-label="Xóa bản nháp"
+                          className="p-1.5 rounded-[9px] text-ink-muted hover:text-danger hover:bg-danger-soft transition cursor-pointer shrink-0"
+                        >
+                          <Trash2 size={14} strokeWidth={2} aria-hidden="true" />
+                        </button>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                        <button
+                          type="button"
+                          onClick={() => setExpandedDraftId(isOpen ? null : dr.draft_id)}
+                          className="inline-flex items-center gap-1 text-[11.5px] font-heading font-extrabold text-primary hover:underline cursor-pointer"
+                        >
+                          <span>{isOpen ? 'Thu gọn nội dung' : 'Xem chi tiết Markdown + KaTeX'}</span>
+                          {isOpen ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleCopyMarkdown(dr.content_markdown)}
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-[8px] bg-subtle border border-borderline hover:border-primary text-[11px] font-heading font-bold text-ink-secondary hover:text-primary cursor-pointer"
+                        >
+                          <Copy size={12} strokeWidth={2.2} aria-hidden="true" />
+                          <span>Sao chép</span>
+                        </button>
+                      </div>
+
+                      {isOpen && (
+                        <div className="pt-2 border-t border-bordersubtle">
+                          <MathMarkdown content={dr.content_markdown} className="text-[12.5px]" />
+                        </div>
+                      )}
+                    </article>
+                  );
+                })
+              )}
+            </div>
+          )}
+
+          {/* ================= TAB 2 (HỌC SINH): KẾ HOẠCH HỌC TẬP ================= */}
+          {activeTab === 'plan' && !isTeacherOrAdmin && (
             <div className="flex-1 overflow-y-auto p-3.5 space-y-3.5">
               {loadingPlan ? (
                 <div className="space-y-2.5" role="status" aria-busy="true">
@@ -1248,19 +1675,22 @@ export default function PandoTutorWidget({ pageTitle = '' }) {
         type="button"
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
-        aria-label="Mở hoặc đóng Gia sư AI Pando Pro (Alt+P)"
-        title="Hỏi Gia sư AI Pando Pro (Alt + P)"
+        aria-label={`Mở hoặc đóng ${copilotHeaderTitle} (Alt+P)`}
+        title={`${copilotHeaderTitle} (Alt + P)`}
         className="relative group flex items-center gap-2 pl-2 pr-4 py-1.5 rounded-full bg-surface border-2 border-primary shadow-[0_4px_0_0_var(--color-primary-lip)] hover:-translate-y-0.5 active:translate-y-0.5 transition cursor-pointer"
       >
         <span className="w-10 h-10 rounded-full bg-primary-soft border border-primary/35 flex items-center justify-center shrink-0 overflow-hidden">
-          <StemMascot size="sm" mood={open ? 'cheer' : urgentCount > 0 ? 'focus' : 'wave'} />
+          <StemMascot
+            size="sm"
+            mood={open ? 'cheer' : isTeacherOrAdmin ? 'focus' : urgentCount > 0 ? 'focus' : 'wave'}
+          />
         </span>
         <span className="text-left">
           <span className="block font-heading text-[13.5px] font-extrabold text-ink leading-tight">
-            Hỏi Gia sư Pando
+            {copilotFabTitle}
           </span>
           <span className="block text-[10.5px] font-semibold text-ink-muted leading-tight">
-            AI Pro • Alt+P
+            {copilotFabSubtitle}
           </span>
         </span>
         {urgentCount > 0 && (

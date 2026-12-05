@@ -1,4 +1,4 @@
-"""Router API cho Gia sư AI Agentic Pro "Pando AI Tutor" (STEM-EduAI V8.2)."""
+"""Router API cho Gia sư AI Agentic & Pando Teacher Copilot (STEM-EduAI V8.3)."""
 
 from __future__ import annotations
 
@@ -14,10 +14,12 @@ from app.schemas.tutor import (
     TutorQuickFlashcardRequest,
     TutorQuizAnswerRequest,
     TutorRetrainRequest,
+    TutorTeacherDraftCreateRequest,
+    TutorTeacherQuickAssignmentRequest,
 )
 from app.services.tutor_service import TutorService
 
-router = APIRouter(prefix="/api/tutor", tags=["15. Gia sư AI Agentic Pro Pando (V8.2)"])
+router = APIRouter(prefix="/api/tutor", tags=["15. Gia sư AI & Teacher Copilot Pando (V8.3)"])
 
 
 @router.post("/chat")
@@ -142,3 +144,54 @@ def retrain_tutor_intent_model(
     """Chỉ ADMIN được huấn luyện lại 4 thuật toán NLP có gộp mẫu Active Learning đã duyệt và ghi audit_logs."""
     ip = request.client.host if request.client else "127.0.0.1"
     return TutorService.retrain_intent_model(payload.seed, admin_user, ip_address=ip)
+
+
+# =============================================================================
+# PANDO TEACHER COPILOT API (V8.3 — KHÓA CHẶT RBAC TEACHER / ADMIN)
+# =============================================================================
+@router.get("/teacher/overview-context")
+def get_teacher_copilot_overview(
+    teacher_user: dict = Depends(require_roles("TEACHER", "ADMIN")),
+):
+    """Lấy nhanh bối cảnh lớp học quản lý, số học sinh HIGH_RISK, TT22 Chưa đạt & Kho bản nháp."""
+    return TutorService.get_teacher_overview_context(teacher_user)
+
+
+@router.get("/teacher/drafts")
+def list_teacher_copilot_drafts(
+    limit: int = Query(default=40, ge=1, le=100),
+    teacher_user: dict = Depends(require_roles("TEACHER", "ADMIN")),
+):
+    """Danh sách bản nháp giáo án 5E, ma trận đề 2025 & kế hoạch kèm cặp của chính giáo viên đang đăng nhập."""
+    return TutorService.list_teacher_drafts(teacher_user, limit=limit)
+
+
+@router.post("/teacher/drafts", status_code=status.HTTP_201_CREATED)
+def create_teacher_copilot_draft(
+    payload: TutorTeacherDraftCreateRequest,
+    teacher_user: dict = Depends(require_roles("TEACHER", "ADMIN")),
+):
+    """Lưu 1 chạm bản nháp giáo án / đề thi / kế hoạch kèm cặp từ Pando Teacher Copilot."""
+    return TutorService.create_teacher_draft(payload, teacher_user)
+
+
+@router.delete("/teacher/drafts/{draft_id}")
+def delete_teacher_copilot_draft(
+    draft_id: int,
+    request: Request,
+    teacher_user: dict = Depends(require_roles("TEACHER", "ADMIN")),
+):
+    """Xóa bản nháp thuộc chính giáo viên đó (chặn IDOR 403 + ghi BLOCK_403 nếu xóa nháp người khác)."""
+    ip = request.client.host if request.client else "127.0.0.1"
+    return TutorService.delete_teacher_draft(draft_id, teacher_user, ip_address=ip)
+
+
+@router.post("/teacher/quick-assignment", status_code=status.HTTP_201_CREATED)
+def create_teacher_copilot_quick_assignment(
+    payload: TutorTeacherQuickAssignmentRequest,
+    request: Request,
+    teacher_user: dict = Depends(require_roles("TEACHER", "ADMIN")),
+):
+    """Giao nhiệm vụ 1 chạm vào class_assignments cho đúng lớp thuộc quyền quản lý của giáo viên (chống IDOR 403)."""
+    ip = request.client.host if request.client else "127.0.0.1"
+    return TutorService.create_teacher_quick_assignment(payload, teacher_user, ip_address=ip)

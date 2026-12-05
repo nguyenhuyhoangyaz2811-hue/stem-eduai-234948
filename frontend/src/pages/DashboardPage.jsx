@@ -131,7 +131,7 @@ export default function DashboardPage() {
               TRƯỜNG ĐẠI HỌC NAM CẦN THƠ — KHOA CÔNG NGHỆ THÔNG TIN
             </p>
             <p className="text-ink-secondary">
-              Hệ thống Hỗ trợ Học tập STEM Chuẩn GDPT 2018 &amp; Thông tư 22 (STEM-EduAI V8.2 • Đề tài 125)
+              Hệ thống Hỗ trợ Học tập STEM Chuẩn GDPT 2018 &amp; Thông tư 22 (STEM-EduAI V8.3 • Đề tài 125)
             </p>
           </div>
           <p className="text-ink-secondary">

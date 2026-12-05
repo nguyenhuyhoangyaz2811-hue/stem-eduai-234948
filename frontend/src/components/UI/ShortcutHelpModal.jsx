@@ -32,7 +32,7 @@ const SHORTCUT_GROUPS = [
 
 export default function ShortcutHelpModal({ open, onClose }) {
   return (
-    <Modal open={open} title="Bảng phím tắt học tập nhanh (STEM-EduAI V8.2)" onClose={onClose} maxWidth="max-w-xl">
+    <Modal open={open} title="Bảng phím tắt học tập nhanh (STEM-EduAI V8.3)" onClose={onClose} maxWidth="max-w-xl">
       <div className="space-y-4">
         {SHORTCUT_GROUPS.map((group) => (
           <section key={group.title} className="space-y-2">

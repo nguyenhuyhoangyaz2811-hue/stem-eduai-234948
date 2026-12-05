@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import json
 import time
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
 from fastapi import HTTPException
@@ -28,7 +28,10 @@ from app.schemas.tutor import (
     TutorPlanGenerateRequest,
     TutorQuickFlashcardRequest,
     TutorQuizAnswerRequest,
+    TutorTeacherDraftCreateRequest,
+    TutorTeacherQuickAssignmentRequest,
 )
+from app.services.classroom_service import _assert_class_access
 from app.services.gamification_service import GamificationService
 
 MAX_DAILY_PLAN_ITEM_XP_SLOTS = 5
@@ -284,6 +287,7 @@ class TutorService:
             SELECT m.msg_id, m.role, m.content, m.intent, m.confidence, m.pando_mood,
                    m.action_links_json, m.citations_json, m.reasoning_json,
                    m.interactive_quiz_json, m.tool_cards_json,
+                   m.teacher_draft_json, m.quick_assignment_json, COALESCE(m.rbac_guarded, 0) AS rbac_guarded,
                    m.current_route, m.ai_source, m.created_at,
                    f.rating AS user_rating
             FROM tutor_messages m
@@ -313,6 +317,9 @@ class TutorService:
                     "reasoning_trace": _safe_json_loads(r.get("reasoning_json"), None),
                     "interactive_quiz": _safe_json_loads(r.get("interactive_quiz_json"), None),
                     "tool_cards": _safe_json_loads(r.get("tool_cards_json"), []),
+                    "teacher_draft_preview": _safe_json_loads(r.get("teacher_draft_json"), None),
+                    "quick_assignment_payload": _safe_json_loads(r.get("quick_assignment_json"), None),
+                    "rbac_guarded": bool(r.get("rbac_guarded")),
                     "user_rating": int(r["user_rating"]) if r.get("user_rating") is not None else None,
                     "current_route": r.get("current_route") or "",
                     "ai_source": r.get("ai_source") or "",
@@ -376,6 +383,7 @@ class TutorService:
             memory=memory,
             plan_creator_fn=_create_plan_bridge,
             recent_history=recent_history,
+            current_user=current_user,
         )
 
         latency_ms = round((time.perf_counter() - t0) * 1000.0, 1)
@@ -410,9 +418,10 @@ class TutorService:
                     user_id, role, content, intent, confidence, pando_mood,
                     action_links_json, citations_json, reasoning_json,
                     interactive_quiz_json, tool_cards_json,
+                    teacher_draft_json, quick_assignment_json, rbac_guarded,
                     current_route, ai_source, created_at
                 )
-                VALUES (?, 'assistant', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, 'assistant', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     uid,
@@ -427,6 +436,13 @@ class TutorService:
                     if reply_obj.get("interactive_quiz")
                     else None,
                     json.dumps(reply_obj["tool_cards"], ensure_ascii=False),
+                    json.dumps(reply_obj["teacher_draft_preview"], ensure_ascii=False)
+                    if reply_obj.get("teacher_draft_preview")
+                    else None,
+                    json.dumps(reply_obj["quick_assignment_payload"], ensure_ascii=False)
+                    if reply_obj.get("quick_assignment_payload")
+                    else None,
+                    1 if reply_obj.get("rbac_guarded") else 0,
                     clean_route,
                     reply_obj["ai_source"],
                     now_str,
@@ -468,6 +484,9 @@ class TutorService:
             "citations": reply_obj["citations"],
             "interactive_quiz": reply_obj["interactive_quiz"],
             "tool_cards": reply_obj["tool_cards"],
+            "teacher_draft_preview": reply_obj.get("teacher_draft_preview"),
+            "quick_assignment_payload": reply_obj.get("quick_assignment_payload"),
+            "rbac_guarded": bool(reply_obj.get("rbac_guarded")),
             "reasoning_trace": reasoning_trace,
             "extracted_slots": slots,
             "generated_plan_id": reply_obj["generated_plan_id"],
@@ -757,7 +776,7 @@ class TutorService:
             if not corrected or corrected not in tutor_intent_trainer.INTENT_LABELS:
                 raise HTTPException(
                     status_code=422,
-                    detail="Khi duyệt APPROVED phải chọn đúng 1 trong 12 nhãn ý định hợp lệ.",
+                    detail=f"Khi duyệt APPROVED phải chọn đúng 1 trong {len(tutor_intent_trainer.INTENT_LABELS)} nhãn ý định hợp lệ.",
                 )
 
         now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -818,3 +837,186 @@ class TutorService:
             ip_address=ip_address,
         )
         return metrics
+
+    # =========================================================================
+    # PANDO TEACHER COPILOT — KHO BẢN NHÁP, GIAO BÀI 1 CHẠM & TỔNG QUAN (V8.3)
+    # =========================================================================
+    @staticmethod
+    def list_teacher_drafts(current_user: dict[str, Any], limit: int = 40) -> dict[str, Any]:
+        uid = int(current_user["user_id"])
+        safe_limit = max(1, min(100, int(limit)))
+        items = BaseRepository.fetch_all(
+            """
+            SELECT draft_id, teacher_id, draft_type, title, subject_tag,
+                   grade_level, target_student_name, content_markdown, created_at
+            FROM tutor_teacher_drafts
+            WHERE teacher_id = ?
+            ORDER BY draft_id DESC
+            LIMIT ?
+            """,
+            (uid, safe_limit),
+        )
+        return {"items": items, "total": len(items)}
+
+    @staticmethod
+    def create_teacher_draft(
+        payload: TutorTeacherDraftCreateRequest,
+        current_user: dict[str, Any],
+    ) -> dict[str, Any]:
+        uid = int(current_user["user_id"])
+        clean_title = (sanitize_text(payload.title) or "").strip()[:220]
+        clean_subj = (sanitize_text(payload.subject_tag or "") or "").strip()[:80]
+        clean_student = (sanitize_text(payload.target_student_name or "") or "").strip()[:120]
+        clean_md = (sanitize_text(payload.content_markdown) or "").strip()[:12000]
+        if len(clean_title) < 3 or len(clean_md) < 10:
+            raise HTTPException(status_code=422, detail="Tiêu đề hoặc nội dung bản nháp không hợp lệ.")
+
+        now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        res = BaseRepository.execute(
+            """
+            INSERT INTO tutor_teacher_drafts (
+                teacher_id, draft_type, title, subject_tag, grade_level,
+                target_student_name, content_markdown, created_at
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                uid,
+                payload.draft_type,
+                clean_title,
+                clean_subj,
+                payload.grade_level,
+                clean_student,
+                clean_md,
+                now_str,
+            ),
+        )
+        draft_row = BaseRepository.fetch_one(
+            "SELECT * FROM tutor_teacher_drafts WHERE draft_id = ?",
+            (int(res["lastrowid"]),),
+        )
+        return {
+            "draft": draft_row,
+            "message_vi": "Đã lưu bản nháp vào Kho Giáo án & Kế hoạch của bạn!",
+        }
+
+    @staticmethod
+    def delete_teacher_draft(
+        draft_id: int,
+        current_user: dict[str, Any],
+        ip_address: str = "127.0.0.1",
+    ) -> dict[str, Any]:
+        uid = int(current_user["user_id"])
+        row = BaseRepository.fetch_one(
+            "SELECT draft_id, teacher_id, title FROM tutor_teacher_drafts WHERE draft_id = ?",
+            (draft_id,),
+        )
+        if not row:
+            raise HTTPException(status_code=404, detail="Không tìm thấy bản nháp yêu cầu.")
+
+        if int(row["teacher_id"]) != uid:
+            BaseRepository.log_audit(
+                uid,
+                "BLOCK_403",
+                "tutor_teacher_drafts",
+                draft_id,
+                f"Chặn IDOR: user #{uid} cố xóa bản nháp #{draft_id} của giáo viên #{row['teacher_id']}",
+                ip_address=ip_address,
+            )
+            raise HTTPException(
+                status_code=403,
+                detail="Bạn không có quyền xóa bản nháp giáo án của giáo viên khác.",
+            )
+
+        BaseRepository.execute("DELETE FROM tutor_teacher_drafts WHERE draft_id = ?", (draft_id,))
+        return {"deleted": True, "draft_id": draft_id}
+
+    @staticmethod
+    def create_teacher_quick_assignment(
+        payload: TutorTeacherQuickAssignmentRequest,
+        current_user: dict[str, Any],
+        ip_address: str = "127.0.0.1",
+    ) -> dict[str, Any]:
+        cls = _assert_class_access(payload.classroom_id, current_user, require_owner=True)
+        uid = int(current_user["user_id"])
+        clean_title = (sanitize_text(payload.title) or "").strip()[:200]
+        clean_desc = (sanitize_text(payload.description or "") or "").strip()[:2000]
+        if len(clean_title) < 3:
+            raise HTTPException(status_code=422, detail="Tiêu đề nhiệm vụ lớp học quá ngắn.")
+
+        # Xác thực khóa ngoại an toàn cho học liệu đính kèm (nếu có)
+        lesson_id = payload.linked_lesson_id
+        if lesson_id is not None:
+            if not BaseRepository.fetch_one("SELECT lesson_id FROM lessons WHERE lesson_id = ?", (lesson_id,)):
+                lesson_id = None
+        sim_id = payload.linked_sim_id
+        if sim_id is not None:
+            if not BaseRepository.fetch_one("SELECT sim_id FROM simulations WHERE sim_id = ?", (sim_id,)):
+                sim_id = None
+        quiz_id = payload.linked_quiz_id
+        if quiz_id is not None:
+            if not BaseRepository.fetch_one("SELECT quiz_id FROM quizzes WHERE quiz_id = ?", (quiz_id,)):
+                quiz_id = None
+
+        due_str = (datetime.now(timezone.utc) + timedelta(days=int(payload.due_days))).strftime("%Y-%m-%d %H:%M:%S")
+        res = BaseRepository.execute(
+            """
+            INSERT INTO class_assignments (
+                class_id, title, instructions, lesson_id, sim_id, quiz_id,
+                due_at, created_by, semester, assessment_type
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                payload.classroom_id,
+                clean_title,
+                clean_desc,
+                lesson_id,
+                sim_id,
+                quiz_id,
+                due_str,
+                uid,
+                int(payload.semester),
+                payload.assessment_type,
+            ),
+        )
+        aid = int(res["lastrowid"])
+        BaseRepository.log_audit(
+            uid,
+            "CREATE_ASSIGNMENT",
+            "class_assignments",
+            aid,
+            f"Pando Teacher Copilot giao nhiệm vụ 1 chạm '{clean_title}' cho lớp #{payload.classroom_id} ({cls['join_code']})",
+            ip_address=ip_address,
+        )
+        created = BaseRepository.fetch_one("SELECT * FROM class_assignments WHERE assignment_id = ?", (aid,))
+        return {
+            "assignment": created,
+            "class_code": cls["join_code"],
+            "classroom_route": f"/classrooms/{payload.classroom_id}",
+            "message_vi": f"Đã giao nhiệm vụ '{clean_title}' cho lớp {cls['join_code']}!",
+        }
+
+    @staticmethod
+    def get_teacher_overview_context(current_user: dict[str, Any]) -> dict[str, Any]:
+        ctx = tutor_agent.build_live_tutor_context(current_user)
+        return {
+            "role": ctx["role"],
+            "classrooms": ctx.get("managed_classrooms") or [],
+            "classrooms_count": int(ctx.get("classrooms_count") or 0),
+            "high_risk_count": len(ctx.get("high_risk_students") or []),
+            "high_risk_students": [
+                {
+                    "user_id": s["user_id"],
+                    "username": s["username"],
+                    "full_name": s["full_name"],
+                    "predicted_final_score": s.get("predicted_final_score"),
+                    "risk_level": s.get("risk_level"),
+                }
+                for s in (ctx.get("high_risk_students") or [])[:6]
+            ],
+            "tt22_chua_dat_count": int(ctx.get("tt22_chua_dat_count") or 0),
+            "unresolved_discussions_count": int(ctx.get("unresolved_discussions_count") or 0),
+            "drafts_count": int(ctx.get("teacher_drafts_count") or 0),
+            "pending_active_samples_count": int(ctx.get("pending_active_samples_count") or 0),
+        }

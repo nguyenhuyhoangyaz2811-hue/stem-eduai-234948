@@ -275,4 +275,30 @@ export async function reviewTutorActiveSample(sampleId, payload) {
   return data;
 }
 
+/** Pando Teacher Copilot: Kho Bản nháp Sư phạm, Giao bài 1 chạm & Tổng quan Lớp (V8.3) */
+export async function getTutorTeacherOverview() {
+  const { data } = await api.get('/tutor/teacher/overview-context');
+  return data;
+}
+
+export async function getTutorTeacherDrafts(limit = 40) {
+  const { data } = await api.get('/tutor/teacher/drafts', { params: { limit } });
+  return data;
+}
+
+export async function createTutorTeacherDraft(payload) {
+  const { data } = await api.post('/tutor/teacher/drafts', payload);
+  return data;
+}
+
+export async function deleteTutorTeacherDraft(draftId) {
+  const { data } = await api.delete(`/tutor/teacher/drafts/${draftId}`);
+  return data;
+}
+
+export async function createTutorTeacherQuickAssignment(payload) {
+  const { data } = await api.post('/tutor/teacher/quick-assignment', payload);
+  return data;
+}
+
 export default api;
