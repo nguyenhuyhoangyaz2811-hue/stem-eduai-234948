@@ -28,6 +28,7 @@ import {
   Printer,
   Search,
   ShieldCheck,
+  Timer,
   Users,
   X,
 } from 'lucide-react';
@@ -130,6 +131,13 @@ const NAV_GROUPS = [
         roles: ['STUDENT', 'TEACHER'],
         tone: 'ai',
         Icon: Brain,
+      },
+      {
+        path: '/student/focus',
+        label: 'Phòng Tập trung',
+        roles: ['STUDENT', 'TEACHER', 'ADMIN'],
+        tone: 'ai',
+        Icon: Timer,
       },
       {
         path: '/documents',

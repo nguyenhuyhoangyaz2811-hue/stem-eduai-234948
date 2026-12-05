@@ -6,8 +6,6 @@ import {
   Brain,
   CheckCircle2,
   ClipboardCheck,
-  FileText,
-  Layers,
   Loader2,
   Sparkles,
   Trash2,
@@ -16,7 +14,8 @@ import {
 } from 'lucide-react';
 import AppShell from '../components/Layout/AppShell';
 import MathMarkdown from '../components/UI/MathMarkdown';
-import { CardSkeleton } from '../components/UI/Skeleton';
+import EmptyStateCard from '../components/UI/EmptyStateCard';
+import PageSkeleton from '../components/UI/PageSkeleton';
 import StemMascot from '../components/UI/StemMascot';
 import { useToast } from '../components/UI/Toast';
 import { formatDateTimeVN, triggerCelebration } from '../constants/stemConstants';
@@ -345,14 +344,17 @@ export default function DocumentStudioPage() {
             </div>
 
             {loadingList ? (
-              <div className="p-4 space-y-3">
-                <CardSkeleton lines={2} />
-                <CardSkeleton lines={2} />
+              <div className="p-4">
+                <PageSkeleton variant="table" />
               </div>
             ) : docs.length === 0 ? (
-              <div className="p-8 text-center space-y-2 text-[13px] text-ink-muted">
-                <FileText size={26} strokeWidth={1.5} className="mx-auto" />
-                <p>Chưa có tài liệu nào. Hãy tải lên 1 tệp đề cương hoặc dán văn bản ở khung trên.</p>
+              <div className="p-4">
+                <EmptyStateCard
+                  compact
+                  mood="thinking"
+                  title="Chưa tải tài liệu nào"
+                  description="Tải lên tệp PDF/DOCX/TXT hoặc dán đoạn đề cương ở khung trên để AI tóm tắt, tạo Flashcard SM-2 & 5 câu hỏi."
+                />
               </div>
             ) : (
               <div className="divide-y divide-bordersubtle">
@@ -404,13 +406,16 @@ export default function DocumentStudioPage() {
           {/* CỘT PHẢI: 3 Tab Tóm tắt | Flashcard → SM-2 | Quiz 5 câu */}
           <section className="lg:col-span-8 card-paper overflow-hidden">
             {loadingDetail ? (
-              <div className="p-6">
-                <CardSkeleton lines={6} />
+              <div className="p-5">
+                <PageSkeleton variant="lesson" />
               </div>
             ) : !selectedDoc ? (
-              <div className="p-10 text-center space-y-2 text-[13.5px] text-ink-muted">
-                <Layers size={28} strokeWidth={1.5} className="mx-auto" />
-                <p>Chọn một tài liệu bên trái hoặc tải tệp mới để bắt đầu tóm tắt và luyện tập.</p>
+              <div className="p-6">
+                <EmptyStateCard
+                  mood="thinking"
+                  title="Chọn hoặc tải 1 tài liệu để phân tích"
+                  description="Chọn đề cương ở cột bên trái hoặc tải tệp mới ở khung phía trên để AI tạo tóm tắt, thẻ ôn SM-2 và bài tập 5 câu."
+                />
               </div>
             ) : (
               <>

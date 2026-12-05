@@ -16,7 +16,8 @@ import SimulationThumbnail from '../components/Simulations/SimulationThumbnail';
 import { getSimulationSpec } from '../components/Simulations/simulationRegistry';
 import DisciplineArt from '../components/UI/DisciplineArt';
 import PlayfulPageBanner from '../components/UI/PlayfulPageBanner';
-import { CardSkeleton } from '../components/UI/Skeleton';
+import PageSkeleton from '../components/UI/PageSkeleton';
+import EmptyStateCard from '../components/UI/EmptyStateCard';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { DISCIPLINE_META, THCS_MAX_GRADE, getDisciplineColor, getEducationLevel } from '../constants/stemConstants';
@@ -295,21 +296,13 @@ export default function SimulationCatalogPage() {
         )}
 
         {loading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-            {Array.from({ length: 6 }).map((_, idx) => (
-              <CardSkeleton key={idx} lines={4} />
-            ))}
-          </div>
+          <PageSkeleton variant="grid" />
         ) : filtered.length === 0 ? (
-          <div className="card-paper p-10 text-center space-y-2">
-            <FlaskConical size={28} strokeWidth={1.5} className="mx-auto text-ink-muted" />
-            <p className="font-heading text-[15px] font-semibold text-ink">
-              Không tìm thấy phòng mô phỏng phù hợp
-            </p>
-            <p className="text-[13px] text-ink-muted">
-              Thử đổi bộ lọc 8 môn học hoặc xóa từ khóa tìm kiếm.
-            </p>
-          </div>
+          <EmptyStateCard
+            mood="thinking"
+            title="Không tìm thấy phòng mô phỏng phù hợp"
+            description="Thử đổi bộ lọc 8 môn học hoặc xóa từ khóa tìm kiếm để mở đủ 20 phòng thí nghiệm Canvas 60 FPS."
+          />
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
             {filtered.map((sim) => {

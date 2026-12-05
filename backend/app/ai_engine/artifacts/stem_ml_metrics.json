@@ -1,11 +1,13 @@
 {
-  "model_version": "v7.0.0-rf-gbr",
-  "algorithm_summary": "RandomForestClassifier (120 cây) + GradientBoostingRegressor (120 vòng)",
-  "trained_at": "2026-12-05T18:51:21Z",
+  "model_version": "v8.0.0-automl",
+  "algorithm_summary": "AutoML Selected: LogisticRegression + Ridge (Đối chứng 4 Phân loại & 3 Hồi quy)",
+  "selected_classifier": "LogisticRegression",
+  "selected_regressor": "Ridge",
+  "trained_at": "2026-12-05T21:20:50Z",
   "seed": 42,
-  "dataset_size": 1200,
-  "train_size": 960,
-  "test_size": 240,
+  "dataset_size": 3000,
+  "train_size": 2400,
+  "test_size": 600,
   "feature_names": [
     "avg_quiz_score",
     "quiz_attempts",
@@ -16,14 +18,117 @@
     "study_streak_days",
     "bloom_apply_accuracy"
   ],
-  "accuracy": 0.9125,
-  "macro_f1": 0.8948,
-  "precision_macro": 0.9104,
-  "recall_macro": 0.8816,
-  "cv_f1_mean": 0.8984,
-  "score_mae": 0.3069,
-  "score_rmse": 0.384,
-  "score_r2": 0.9716,
+  "feature_baselines": {
+    "avg_quiz_score": 6.435,
+    "quiz_attempts": 12.0,
+    "lesson_completion_rate": 0.601,
+    "sim_sessions": 16.0,
+    "mistake_unresolved": 6.0,
+    "sm2_retention_rate": 0.613,
+    "study_streak_days": 19.0,
+    "bloom_apply_accuracy": 0.591
+  },
+  "accuracy": 0.9517,
+  "macro_f1": 0.9509,
+  "weighted_f1": 0.9513,
+  "roc_auc_ovr": 0.9956,
+  "precision_macro": 0.9506,
+  "recall_macro": 0.9519,
+  "cv_f1_mean": 0.945,
+  "score_mae": 0.1637,
+  "score_rmse": 0.2088,
+  "score_r2": 0.9908,
+  "classifier_benchmarks": [
+    {
+      "name": "LogisticRegression",
+      "accuracy": 0.9517,
+      "macro_f1": 0.9509,
+      "weighted_f1": 0.9513,
+      "roc_auc_ovr": 0.9956,
+      "cv_f1_mean": 0.945,
+      "train_time_ms": 17.5,
+      "is_selected": true
+    },
+    {
+      "name": "RandomForestClassifier",
+      "accuracy": 0.9283,
+      "macro_f1": 0.9258,
+      "weighted_f1": 0.9284,
+      "roc_auc_ovr": 0.9921,
+      "cv_f1_mean": 0.9229,
+      "train_time_ms": 316.8,
+      "is_selected": false
+    },
+    {
+      "name": "ExtraTreesClassifier",
+      "accuracy": 0.9167,
+      "macro_f1": 0.9147,
+      "weighted_f1": 0.9171,
+      "roc_auc_ovr": 0.9911,
+      "cv_f1_mean": 0.9263,
+      "train_time_ms": 261.4,
+      "is_selected": false
+    },
+    {
+      "name": "HistGradientBoostingClassifier",
+      "accuracy": 0.92,
+      "macro_f1": 0.9143,
+      "weighted_f1": 0.9193,
+      "roc_auc_ovr": 0.9897,
+      "cv_f1_mean": 0.9245,
+      "train_time_ms": 274.1,
+      "is_selected": false
+    }
+  ],
+  "regressor_benchmarks": [
+    {
+      "name": "Ridge",
+      "mae": 0.1637,
+      "rmse": 0.2088,
+      "r2_score": 0.9908,
+      "train_time_ms": 2.0,
+      "is_selected": true
+    },
+    {
+      "name": "RandomForestRegressor",
+      "mae": 0.2279,
+      "rmse": 0.2843,
+      "r2_score": 0.983,
+      "train_time_ms": 212.6,
+      "is_selected": false
+    },
+    {
+      "name": "GradientBoostingRegressor",
+      "mae": 0.1964,
+      "rmse": 0.2475,
+      "r2_score": 0.9871,
+      "train_time_ms": 476.3,
+      "is_selected": false
+    }
+  ],
+  "per_class_metrics": {
+    "LOW_RISK": {
+      "label_vi": "Ổn định / Vững kiến thức",
+      "precision": 0.9504,
+      "recall": 0.9853,
+      "f1": 0.9675,
+      "support": 136
+    },
+    "MEDIUM_RISK": {
+      "label_vi": "Cần củng cố",
+      "precision": 0.9444,
+      "recall": 0.8995,
+      "f1": 0.9214,
+      "support": 189
+    },
+    "HIGH_RISK": {
+      "label_vi": "Nguy cơ hổng kiến thức cao",
+      "precision": 0.957,
+      "recall": 0.9709,
+      "f1": 0.9639,
+      "support": 275
+    }
+  },
   "confusion_matrix": {
     "labels": [
       "LOW_RISK",
@@ -37,19 +142,19 @@
     ],
     "matrix": [
       [
-        33,
-        6,
+        134,
+        2,
         0
       ],
       [
-        2,
-        55,
-        10
+        7,
+        170,
+        12
       ],
       [
         0,
-        3,
-        131
+        8,
+        267
       ]
     ]
   },
@@ -57,56 +162,56 @@
     {
       "feature": "avg_quiz_score",
       "label_vi": "Điểm TB bài kiểm tra",
-      "importance": 0.4635,
-      "importance_pct": 46.4
-    },
-    {
-      "feature": "bloom_apply_accuracy",
-      "label_vi": "Độ chính xác bậc Vận dụng",
-      "importance": 0.1714,
-      "importance_pct": 17.1
+      "importance": 0.2441,
+      "importance_pct": 24.4
     },
     {
       "feature": "mistake_unresolved",
       "label_vi": "Câu sai chưa khắc phục",
-      "importance": 0.111,
-      "importance_pct": 11.1
+      "importance": 0.2274,
+      "importance_pct": 22.7
+    },
+    {
+      "feature": "bloom_apply_accuracy",
+      "label_vi": "Độ chính xác bậc Vận dụng",
+      "importance": 0.2067,
+      "importance_pct": 20.7
     },
     {
       "feature": "sm2_retention_rate",
       "label_vi": "Tỷ lệ nhớ thẻ SM-2",
-      "importance": 0.0936,
-      "importance_pct": 9.4
+      "importance": 0.1109,
+      "importance_pct": 11.1
     },
     {
       "feature": "lesson_completion_rate",
       "label_vi": "Tỷ lệ hoàn thành bài 5E",
-      "importance": 0.0739,
-      "importance_pct": 7.4
-    },
-    {
-      "feature": "study_streak_days",
-      "label_vi": "Chuỗi ngày học liên tiếp",
-      "importance": 0.0333,
-      "importance_pct": 3.3
-    },
-    {
-      "feature": "quiz_attempts",
-      "label_vi": "Số lượt làm đề",
-      "importance": 0.0282,
-      "importance_pct": 2.8
+      "importance": 0.0678,
+      "importance_pct": 6.8
     },
     {
       "feature": "sim_sessions",
       "label_vi": "Số phiên Phòng Lab Canvas",
-      "importance": 0.0251,
-      "importance_pct": 2.5
+      "importance": 0.0662,
+      "importance_pct": 6.6
+    },
+    {
+      "feature": "study_streak_days",
+      "label_vi": "Chuỗi ngày học liên tiếp",
+      "importance": 0.0413,
+      "importance_pct": 4.1
+    },
+    {
+      "feature": "quiz_attempts",
+      "label_vi": "Số lượt làm đề",
+      "importance": 0.0356,
+      "importance_pct": 3.6
     }
   ],
   "class_distribution": {
-    "LOW_RISK": 194,
-    "MEDIUM_RISK": 337,
-    "HIGH_RISK": 669
+    "LOW_RISK": 682,
+    "MEDIUM_RISK": 946,
+    "HIGH_RISK": 1372
   },
   "artifact_files": {
     "bundle": "stem_ml_bundle.joblib",

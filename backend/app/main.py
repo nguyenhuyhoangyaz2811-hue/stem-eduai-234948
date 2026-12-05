@@ -2,7 +2,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.ai_engine import competency_classifier, ml_predictor
+from app.ai_engine import competency_classifier, ml_predictor, rag_engine
 from app.core.config import settings
 from app.core.database import get_db_connection, init_sqlite_db
 from app.core.middleware import register_system_middlewares
@@ -16,6 +16,7 @@ from app.routers import (
     dashboard,
     documents,
     english,
+    focus,
     lessons,
     ml_analytics,
     pedagogy,
@@ -31,6 +32,7 @@ from app.routers import (
 async def lifespan(app: FastAPI):
     init_sqlite_db()
     ml_predictor.ensure_model_loaded()
+    rag_engine.ensure_index_ready()
     yield
 
 
@@ -67,6 +69,7 @@ app.include_router(coding.router)
 app.include_router(english.router)
 app.include_router(ml_analytics.router)
 app.include_router(documents.router)
+app.include_router(focus.router)
 
 
 @app.get("/api/health", tags=["0. System Health"])
@@ -108,10 +111,13 @@ def deep_health_check():
     groq_configured = bool(api_key and api_key != "your_groq_api_key_here")
     sklearn_ready = competency_classifier._SKLEARN_MODEL is not None
     ml_model_loaded, ml_accuracy = ml_predictor.is_ml_model_ready()
+    loaded_metrics = ml_predictor.get_loaded_metrics() if ml_model_loaded else {}
+    rag_info = rag_engine.get_rag_status()
 
     return {
         "status": "ok" if (db_integrity == "ok" and fk_issues == 0) else "degraded",
         "version": "7.0.0",
+        "release_edition": "V8.0-A",
         "db_integrity": db_integrity,
         "foreign_key_issues": fk_issues,
         "journal_mode": journal_mode,
@@ -122,4 +128,6 @@ def deep_health_check():
         "sklearn_ready": sklearn_ready,
         "ml_model_loaded": ml_model_loaded,
         "ml_accuracy": ml_accuracy,
+        "ml_roc_auc_ovr": float(loaded_metrics.get("roc_auc_ovr") or 0.0),
+        "rag_indexed_docs": int(rag_info.get("total_documents") or 0),
     }

@@ -4,7 +4,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { ToastProvider } from './components/UI/Toast';
 import ErrorBoundary from './components/UI/ErrorBoundary';
-import { CardSkeleton } from './components/UI/Skeleton';
+import PageSkeleton from './components/UI/PageSkeleton';
 import ProtectedRoute from './components/Auth/ProtectedRoute';
 
 import LoginPage from './pages/LoginPage';
@@ -29,6 +29,7 @@ const EnglishStudioPage = lazy(() => import('./pages/EnglishStudioPage'));
 const EnglishLessonPage = lazy(() => import('./pages/EnglishLessonPage'));
 const AIMLAnalyticsPage = lazy(() => import('./pages/AIMLAnalyticsPage'));
 const DocumentStudioPage = lazy(() => import('./pages/DocumentStudioPage'));
+const StudyFocusPage = lazy(() => import('./pages/StudyFocusPage'));
 const PortfolioPage = lazy(() => import('./pages/PortfolioPage'));
 const MasterDetailPage = lazy(() => import('./pages/MasterDetailPage'));
 const DashboardPage = lazy(() => import('./pages/DashboardPage'));
@@ -37,15 +38,8 @@ const AdminPage = lazy(() => import('./pages/AdminPage'));
 function LazyFallback() {
   return (
     <div className="min-h-screen bg-canvas p-6 md:p-10">
-      <div className="max-w-[1600px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div className="lg:col-span-8 space-y-4">
-          <CardSkeleton lines={4} />
-          <CardSkeleton lines={5} />
-        </div>
-        <div className="lg:col-span-4 space-y-4">
-          <CardSkeleton lines={3} />
-          <CardSkeleton lines={4} />
-        </div>
+      <div className="max-w-[1600px] mx-auto">
+        <PageSkeleton variant="dashboard" />
       </div>
     </div>
   );
@@ -82,6 +76,14 @@ export default function App() {
                     element={
                       <ProtectedRoute allowedRoles={['STUDENT', 'TEACHER', 'ADMIN']}>
                         <SpacedReviewPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/student/focus"
+                    element={
+                      <ProtectedRoute allowedRoles={['STUDENT', 'TEACHER', 'ADMIN']}>
+                        <StudyFocusPage />
                       </ProtectedRoute>
                     }
                   />

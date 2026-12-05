@@ -1,6 +1,5 @@
 """
-Service Lõi Machine Learning tự huấn luyện (STEM-EduAI V7.0).
-Quản lý xem chỉ số đánh giá thực, dự báo cá nhân/lớp, mô phỏng What-If và huấn luyện lại (Admin).
+Service Lõi Machine Learning Tự Huấn Luyện, Explainable AI, Local Vector RAG & Gợi ý Lộ trình (STEM-EduAI V8.0-A).
 """
 
 from __future__ import annotations
@@ -14,21 +13,29 @@ from app.ai_engine.ml_predictor import (
     get_loaded_metrics,
     predict_from_features,
 )
+from app.ai_engine.ml_recommender import get_personalized_recommendations
 from app.ai_engine.ml_trainer import FEATURE_NAMES, train_and_save_models
+from app.ai_engine.rag_engine import answer_with_rag, get_rag_status
 from app.repositories.base_repo import BaseRepository
-from app.schemas.ml_docs import MLRetrainRequest, MLSimulateRequest
+from app.schemas.ml_docs import MLRagAskRequest, MLRetrainRequest, MLSimulateRequest
 
 
 def _record_training_run(metrics: dict[str, Any], trained_by: int | None) -> int:
+    benchmarks_payload = {
+        "classifiers": metrics.get("classifier_benchmarks", []),
+        "regressors": metrics.get("regressor_benchmarks", []),
+    }
     res = BaseRepository.execute(
         """
         INSERT INTO ml_training_runs (
             model_version, algorithm_summary, dataset_size, train_size, test_size,
             accuracy, macro_f1, precision_macro, recall_macro, cv_f1_mean,
             score_mae, score_rmse, score_r2,
-            confusion_matrix_json, feature_importances_json, trained_by
+            confusion_matrix_json, feature_importances_json,
+            roc_auc_ovr, benchmarks_json, per_class_json,
+            selected_classifier, selected_regressor, trained_by
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         (
             metrics["model_version"],
@@ -46,44 +53,42 @@ def _record_training_run(metrics: dict[str, Any], trained_by: int | None) -> int
             metrics["score_r2"],
             json.dumps(metrics["confusion_matrix"], ensure_ascii=False),
             json.dumps(metrics["feature_importances"], ensure_ascii=False),
+            metrics.get("roc_auc_ovr"),
+            json.dumps(benchmarks_payload, ensure_ascii=False),
+            json.dumps(metrics.get("per_class_metrics", {}), ensure_ascii=False),
+            metrics.get("selected_classifier"),
+            metrics.get("selected_regressor"),
             trained_by,
         ),
     )
     return int(res["lastrowid"] or 0)
 
 
+_SELECT_RUNS_SQL = """
+    SELECT r.run_id, r.model_version, r.algorithm_summary, r.dataset_size,
+           r.train_size, r.test_size, r.accuracy, r.macro_f1, r.roc_auc_ovr,
+           r.score_mae, r.score_r2, r.selected_classifier, r.selected_regressor,
+           r.created_at, u.username AS trained_by_username
+    FROM ml_training_runs r
+    LEFT JOIN users u ON u.user_id = r.trained_by
+    ORDER BY r.run_id DESC
+    LIMIT 10
+"""
+
+
 class MLService:
     @staticmethod
     def get_metrics(current_user: dict) -> dict[str, Any]:
         metrics = get_loaded_metrics()
-        runs = BaseRepository.fetch_all(
-            """
-            SELECT r.run_id, r.model_version, r.algorithm_summary, r.dataset_size,
-                   r.train_size, r.test_size, r.accuracy, r.macro_f1, r.score_mae,
-                   r.score_r2, r.created_at, u.username AS trained_by_username
-            FROM ml_training_runs r
-            LEFT JOIN users u ON u.user_id = r.trained_by
-            ORDER BY r.run_id DESC
-            LIMIT 10
-            """
-        )
-        # Nếu bảng lịch sử chưa có dòng khởi tạo ban đầu, ghi nhận bản chạy đang nạp
+        runs = BaseRepository.fetch_all(_SELECT_RUNS_SQL)
         if not runs:
             _record_training_run(metrics, None)
-            runs = BaseRepository.fetch_all(
-                """
-                SELECT r.run_id, r.model_version, r.algorithm_summary, r.dataset_size,
-                       r.train_size, r.test_size, r.accuracy, r.macro_f1, r.score_mae,
-                       r.score_r2, r.created_at, u.username AS trained_by_username
-                FROM ml_training_runs r
-                LEFT JOIN users u ON u.user_id = r.trained_by
-                ORDER BY r.run_id DESC
-                LIMIT 10
-                """
-            )
+            runs = BaseRepository.fetch_all(_SELECT_RUNS_SQL)
+        rag_stats = get_rag_status(user_id=current_user["user_id"])
         return {
             **metrics,
             "training_runs": runs,
+            "rag_stats": rag_stats,
             "viewer_role": current_user["role"],
         }
 
@@ -137,6 +142,22 @@ class MLService:
         return predict_from_features(raw)
 
     @staticmethod
+    def get_recommendations(current_user: dict) -> dict[str, Any]:
+        return get_personalized_recommendations(current_user)
+
+    @staticmethod
+    def ask_rag(payload: MLRagAskRequest, current_user: dict) -> dict[str, Any]:
+        return answer_with_rag(
+            query=payload.query,
+            user_id=current_user["user_id"],
+            top_k=payload.top_k,
+        )
+
+    @staticmethod
+    def get_rag_status(current_user: dict) -> dict[str, Any]:
+        return get_rag_status(user_id=current_user["user_id"])
+
+    @staticmethod
     def retrain(payload: MLRetrainRequest, admin_user: dict, ip_address: str = "127.0.0.1") -> dict[str, Any]:
         extra_rows: list[dict[str, Any]] = []
         if payload.include_db_records:
@@ -147,7 +168,13 @@ class MLService:
                 feats = extract_student_features(st["user_id"])
                 if feats["quiz_attempts"] > 0:
                     score = feats["avg_quiz_score"]
-                    risk = "HIGH_RISK" if score < 5.0 else ("MEDIUM_RISK" if score < 7.0 else "LOW_RISK")
+                    risk_idx = (
+                        0.55 * score
+                        + 2.4 * feats["bloom_apply_accuracy"]
+                        + 1.2 * feats["sm2_retention_rate"]
+                        - 0.14 * feats["mistake_unresolved"]
+                    )
+                    risk = "HIGH_RISK" if risk_idx < 4.6 else ("MEDIUM_RISK" if risk_idx < 6.7 else "LOW_RISK")
                     row = {k: feats[k] for k in FEATURE_NAMES}
                     row["final_score"] = round(score, 1)
                     row["risk_level"] = risk
@@ -155,7 +182,7 @@ class MLService:
 
         metrics = train_and_save_models(
             seed=payload.seed,
-            n_samples=1200,
+            n_samples=3000,
             extra_rows=extra_rows if len(extra_rows) >= 5 else None,
         )
         ensure_model_loaded(force_reload=True)
@@ -165,7 +192,11 @@ class MLService:
             "ML_RETRAIN",
             "ml_training_runs",
             run_id,
-            f"Admin {admin_user['username']} huấn luyện lại ML (acc={metrics['accuracy']}, r2={metrics['score_r2']})",
+            (
+                f"Admin {admin_user['username']} huấn luyện AutoML V8.0-A "
+                f"({metrics['selected_classifier']} + {metrics['selected_regressor']}, "
+                f"acc={metrics['accuracy']}, auc={metrics['roc_auc_ovr']}, r2={metrics['score_r2']})"
+            ),
             ip_address,
         )
         return {

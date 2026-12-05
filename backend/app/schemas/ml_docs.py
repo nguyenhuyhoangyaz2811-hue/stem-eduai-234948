@@ -20,6 +20,13 @@ class MLRetrainRequest(BaseModel):
     include_db_records: bool = Field(True)
 
 
+class MLRagAskRequest(BaseModel):
+    """Truy vấn hỏi-đáp xuyên toàn hệ thống qua động cơ Local Vector RAG (TF-IDF + Cosine)."""
+
+    query: str = Field(..., min_length=2, max_length=600)
+    top_k: int = Field(3, ge=1, le=5)
+
+
 class AnalyzeTextDocumentRequest(BaseModel):
     title: str = Field(..., min_length=2, max_length=120)
     content: str = Field(..., min_length=20, max_length=40000)

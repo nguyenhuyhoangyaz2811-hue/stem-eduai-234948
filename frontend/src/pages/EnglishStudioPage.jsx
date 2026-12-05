@@ -4,7 +4,6 @@ import {
   AlertCircle,
   ArrowRight,
   Award,
-  BookOpen,
   CheckCircle2,
   Clock,
   Compass,
@@ -12,6 +11,7 @@ import {
   Languages,
   MessageSquare,
   Mic,
+  PenTool,
   RefreshCw,
   Search,
   Volume2,
@@ -19,8 +19,10 @@ import {
 import AppShell from '../components/Layout/AppShell';
 import PlacementCheckModal from '../components/English/PlacementCheckModal';
 import SpeakingCoachPanel from '../components/English/SpeakingCoachPanel';
+import WritingCoachPanel from '../components/English/WritingCoachPanel';
 import PlayfulPageBanner from '../components/UI/PlayfulPageBanner';
-import { CardSkeleton } from '../components/UI/Skeleton';
+import PageSkeleton from '../components/UI/PageSkeleton';
+import EmptyStateCard from '../components/UI/EmptyStateCard';
 import {
   getEnglishLessons,
   getEnglishOverview,
@@ -187,6 +189,10 @@ export default function EnglishStudioPage() {
 
   // Tải danh sách bài học theo đúng phân hệ & trình độ đang chọn
   const loadLessons = useCallback(async () => {
+    if (category === 'WRITING') {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError('');
     try {
@@ -222,7 +228,9 @@ export default function EnglishStudioPage() {
 
   const handleSwitchCategory = (nextCat) => {
     setCategory(nextCat);
-    persistPref({ selected_category: nextCat });
+    if (nextCat !== 'WRITING') {
+      persistPref({ selected_category: nextCat });
+    }
   };
 
   const handleSelectGrade = (g) => {
@@ -274,6 +282,18 @@ export default function EnglishStudioPage() {
           >
             <Mic size={15} strokeWidth={2.1} />
             <span>{speakingOpen ? 'Thu gọn Phòng Luyện Nói' : 'Phòng Luyện Nói'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleSwitchCategory(category === 'WRITING' ? 'K12' : 'WRITING')}
+            className={
+              category === 'WRITING'
+                ? 'btn-tactile-primary px-4 py-2 text-[12.5px]'
+                : 'btn-tactile-secondary px-4 py-2 text-[12.5px] text-ink'
+            }
+          >
+            <PenTool size={15} strokeWidth={2.1} />
+            <span>Luyện Viết AI (Writing)</span>
           </button>
           <button
             type="button"
@@ -352,14 +372,14 @@ export default function EnglishStudioPage() {
           </section>
         )}
 
-        {/* Thanh 3 phân hệ chính (Segmented Track Tabs) */}
-        <section className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+        {/* Thanh 4 phân hệ chính (3 lộ trình bài học + Tab Luyện Viết AI 4 tiêu chí) */}
+        <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
           {(tracks.length > 0
             ? tracks
             : [
-                { category: 'K12', name: 'Phổ thông Lớp 1–12', tagline: 'GDPT 2018 từ Pre-A1 đến B1+', accent_color: '#1D4ED8', completed_lessons: 0, total_lessons: 12, progress_pct: 0 },
-                { category: 'COMMUNICATION', name: 'Mất gốc → Giao tiếp', tagline: '4 nấc từ IPA đến phản xạ tự tin', accent_color: '#059669', completed_lessons: 0, total_lessons: 4, progress_pct: 0 },
-                { category: 'CERTIFICATE', name: 'Chứng chỉ & Bằng cấp', tagline: 'IELTS, TOEIC, VSTEP, Cambridge', accent_color: '#EA580C', completed_lessons: 0, total_lessons: 4, progress_pct: 0 },
+                { category: 'K12', name: 'Phổ thông Lớp 1–12', tagline: 'GDPT 2018 từ Pre-A1 đến B1+', accent_color: '#1D4ED8', completed_lessons: 0, total_lessons: 14, progress_pct: 0 },
+                { category: 'COMMUNICATION', name: 'Mất gốc → Giao tiếp', tagline: '4 nấc từ IPA đến phản xạ tự tin', accent_color: '#059669', completed_lessons: 0, total_lessons: 8, progress_pct: 0 },
+                { category: 'CERTIFICATE', name: 'Chứng chỉ & Bằng cấp', tagline: 'IELTS, TOEIC, VSTEP, Cambridge', accent_color: '#EA580C', completed_lessons: 0, total_lessons: 8, progress_pct: 0 },
               ]
           ).map((tr) => {
             const active = category === tr.category;
@@ -401,8 +421,40 @@ export default function EnglishStudioPage() {
               </button>
             );
           })}
+
+          {/* Thẻ Tab thứ 4: Luyện Viết AI 4 tiêu chí */}
+          <button
+            type="button"
+            onClick={() => handleSwitchCategory('WRITING')}
+            style={{ '--card-accent': '#0284C7' }}
+            className={`text-left card-tactile card-interactive p-4 flex flex-col justify-between gap-3 ${
+              category === 'WRITING' ? 'border-primary border-b-primary bg-primary-soft/35' : ''
+            }`}
+          >
+            <div className="flex items-start justify-between gap-2">
+              <span className="w-9 h-9 rounded-lg flex items-center justify-center text-white shrink-0 bg-sky-600">
+                <PenTool size={18} strokeWidth={1.75} />
+              </span>
+              <span className="px-2 py-0.5 rounded-full bg-success-soft border border-emerald-400/60 text-[11px] font-heading font-extrabold text-success">
+                AI 4 Tiêu chí
+              </span>
+            </div>
+            <div className="space-y-1">
+              <p className="font-heading text-[15.5px] font-bold text-ink">Luyện Viết AI (Writing)</p>
+              <p className="text-[12.5px] text-ink-secondary leading-snug">
+                Chấm bài IELTS, VSTEP &amp; THPT 4 tiêu chí, bắt lỗi người Việt &amp; đoạn mẫu nâng cấp.
+              </p>
+            </div>
+            <div className="h-1 w-full rounded-full bg-sky-600/30 overflow-hidden">
+              <div className="h-full w-full rounded-full bg-sky-600" />
+            </div>
+          </button>
         </section>
 
+        {category === 'WRITING' ? (
+          <WritingCoachPanel />
+        ) : (
+        <>
         {/* BỘ ĐIỀU CHỈNH TRÌNH ĐỘ THEO PHÂN HỆ ĐANG CHỌN */}
         <section className="card-paper p-4 md:p-5 space-y-4">
           {category === 'K12' && (
@@ -639,21 +691,13 @@ export default function EnglishStudioPage() {
 
         {/* Danh sách Bài học & Lộ trình */}
         {loading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <CardSkeleton key={i} lines={4} />
-            ))}
-          </div>
+          <PageSkeleton variant="grid" />
         ) : lessons.length === 0 ? (
-          <div className="card-paper p-10 text-center space-y-2">
-            <BookOpen size={28} strokeWidth={1.5} className="mx-auto text-ink-muted" />
-            <p className="font-heading text-[15px] font-semibold text-ink">
-              Không tìm thấy bài học Tiếng Anh khớp bộ lọc
-            </p>
-            <p className="text-[13px] text-ink-muted">
-              Thử xóa từ khóa tìm kiếm hoặc bấm &quot;Xem tất cả&quot; để xem đủ bài học trong phân hệ này.
-            </p>
-          </div>
+          <EmptyStateCard
+            mood="thinking"
+            title="Không tìm thấy bài học Tiếng Anh khớp bộ lọc"
+            description='Thử xóa từ khóa tìm kiếm hoặc bấm "Xem tất cả" để xem đủ 30 bài học trong English Studio.'
+          />
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {lessons.map((les) => (
@@ -726,6 +770,8 @@ export default function EnglishStudioPage() {
               </article>
             ))}
           </div>
+        )}
+        </>
         )}
       </div>
 

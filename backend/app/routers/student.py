@@ -119,6 +119,6 @@ def delete_mistake_resolution_by_id(
 @router.get("/search")
 def search_everything(
     q: str = Query("", max_length=120),
-    _: dict = Depends(get_current_user),
+    current_user: dict = Depends(get_current_user),
 ):
-    return LearningService.global_search(q)
+    return LearningService.global_search(q, current_user)

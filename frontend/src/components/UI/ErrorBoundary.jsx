@@ -1,6 +1,13 @@
 import React from 'react';
-import { AlertTriangle, RefreshCw } from 'lucide-react';
+import { Home, RefreshCw } from 'lucide-react';
+import StemMascot from './StemMascot';
 
+/**
+ * Lớp bảo vệ lỗi toàn cục (ErrorBoundary V8.0-C):
+ * Bọc khu vực ứng dụng trong App.jsx để không bao giờ rơi vào màn hình trắng xóa.
+ * Hiển thị thẻ phục hồi Tactile Playful Craft cùng Gấu trúc Pando (mood="encourage")
+ * và 2 nút hành động rõ ràng: "Thử lại" & "Về trang chính".
+ */
 export default class ErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
@@ -10,46 +17,67 @@ export default class ErrorBoundary extends React.Component {
   static getDerivedStateFromError(error) {
     return {
       hasError: true,
-      message: error?.message || 'Đã xảy ra lỗi hiển thị không mong muốn.',
+      message: error?.message || 'Đã xảy ra sự cố hiển thị tạm thời.',
     };
   }
 
   componentDidCatch() {
-    // Giữ lỗi gọn trong state hiển thị khôi phục, không để màn hình trắng xóa
+    // Giữ thông điệp phục hồi gọn gàng trong state, không ghi log ồn ra console sản phẩm
   }
 
-  handleReload = () => {
+  handleRetry = () => {
     this.setState({ hasError: false, message: '' });
     window.location.reload();
+  };
+
+  handleGoHome = () => {
+    this.setState({ hasError: false, message: '' });
+    window.location.assign('/');
   };
 
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen flex items-center justify-center bg-canvas text-ink p-6">
-          <div className="max-w-md w-full bg-surface border border-borderline rounded-lg p-6 space-y-4">
-            <div className="flex items-center gap-2.5 text-danger">
-              <AlertTriangle size={20} strokeWidth={1.75} />
-              <h1 className="font-heading text-[18px] font-bold">
-                Phiên hiển thị gặp sự cố tạm thời
-              </h1>
+        <div className="min-h-screen flex items-center justify-center bg-canvas text-ink p-5 sm:p-8">
+          <div className="max-w-lg w-full card-tactile p-6 sm:p-8 text-center space-y-5">
+            <div className="flex justify-center">
+              <StemMascot size="lg" mood="encourage" />
             </div>
-            <p className="text-[13.5px] text-ink-secondary leading-relaxed">
-              Dữ liệu học tập đã lưu trên máy chủ vẫn an toàn. Hãy tải lại trang để khôi phục giao diện làm việc.
-            </p>
+
+            <div className="space-y-2">
+              <h1 className="font-heading text-[21px] sm:text-[23px] font-extrabold text-ink">
+                Ối! Giao diện gặp trục trặc nhỏ
+              </h1>
+              <p className="text-[14px] text-ink-secondary leading-relaxed">
+                Đừng lo lắng, toàn bộ tiến độ học tập, điểm XP và bài làm đã lưu trên máy chủ vẫn an toàn 100%.
+                Hãy thử tải lại hoặc quay về trang chính nhé!
+              </p>
+            </div>
+
             {this.state.message && (
-              <p className="text-[12px] font-mono bg-subtle border border-borderline rounded-lg p-2.5 text-ink-muted break-words">
-                {this.state.message}
+              <p className="text-[12px] font-mono bg-subtle border border-borderline rounded-[12px] px-3.5 py-2.5 text-ink-muted break-words text-left">
+                Chi tiết kỹ thuật: {this.state.message}
               </p>
             )}
-            <button
-              type="button"
-              onClick={this.handleReload}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-solid hover:bg-primary-solidhover text-white text-[13px] font-semibold transition duration-150"
-            >
-              <RefreshCw size={15} strokeWidth={1.75} />
-              <span>Tải lại trang</span>
-            </button>
+
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+              <button
+                type="button"
+                onClick={this.handleRetry}
+                className="btn-tactile-primary inline-flex items-center gap-2 px-5 py-2.5 rounded-[12px] border-2 text-[13.5px] font-heading font-extrabold cursor-pointer"
+              >
+                <RefreshCw size={15} strokeWidth={2.2} aria-hidden="true" />
+                <span>Thử lại</span>
+              </button>
+              <button
+                type="button"
+                onClick={this.handleGoHome}
+                className="btn-tactile-secondary inline-flex items-center gap-2 px-5 py-2.5 rounded-[12px] border-2 text-[13.5px] font-heading font-extrabold cursor-pointer"
+              >
+                <Home size={15} strokeWidth={2.2} aria-hidden="true" />
+                <span>Về trang chính</span>
+              </button>
+            </div>
           </div>
         </div>
       );

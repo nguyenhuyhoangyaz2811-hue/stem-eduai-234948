@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertCircle,
-  ArrowRight,
   BookOpen,
   Brain,
   CheckCircle2,
@@ -14,7 +13,8 @@ import {
 import AppShell from '../components/Layout/AppShell';
 import QuestionRenderer from '../components/Quiz/QuestionRenderer';
 import MathMarkdown from '../components/UI/MathMarkdown';
-import { CardSkeleton } from '../components/UI/Skeleton';
+import EmptyStateCard from '../components/UI/EmptyStateCard';
+import PageSkeleton from '../components/UI/PageSkeleton';
 import { useToast } from '../components/UI/Toast';
 import api from '../services/api';
 import {
@@ -217,32 +217,15 @@ export default function MistakeNotebookPage() {
       )}
 
       {loading ? (
-        <div className="space-y-4">
-          <CardSkeleton lines={4} />
-          <CardSkeleton lines={4} />
-        </div>
+        <PageSkeleton variant="table" />
       ) : mistakes.length === 0 ? (
-        <section className="bg-surface border border-borderline rounded-lg p-8 max-w-2xl space-y-3">
-          <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-success-soft border border-emerald-300 dark:border-emerald-800 text-[12px] font-semibold text-success">
-            <CheckCircle2 size={15} strokeWidth={1.75} />
-            <span>Không còn câu sai tồn đọng</span>
-          </div>
-          <h2 className="font-heading text-[18px] font-bold text-primary">
-            Bạn đã xử lý hết các câu hỏi làm sai trong bộ lọc hiện tại
-          </h2>
-          <p className="text-[14px] text-ink-secondary">
-            Hãy thử sức thêm với các đề kiểm tra có câu hỏi mức Vận dụng cao (HARD) hoặc bài tập tính toán nhập đáp số.
-          </p>
-          <div className="pt-1">
-            <Link
-              to="/quizzes"
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-solid hover:bg-primary-solidhover text-white text-[13px] font-semibold"
-            >
-              <span>Chuyển tới Kho đề Luyện tập & Kiểm tra</span>
-              <ArrowRight size={15} strokeWidth={1.75} />
-            </Link>
-          </div>
-        </section>
+        <EmptyStateCard
+          mood="cheer"
+          title="Không còn câu sai tồn đọng trong bộ lọc hiện tại"
+          description="Bạn đã xử lý rất tốt các câu hỏi từng làm sai! Hãy thử sức thêm với các đề kiểm tra chuẩn 2025 mức Vận dụng & Vận dụng cao."
+          actionLabel="Chuyển tới Kho đề Luyện tập & Kiểm tra"
+          actionTo="/quizzes"
+        />
       ) : practicing ? (
         <div className="space-y-4">
           <div className="p-3.5 rounded-lg bg-accent-soft border border-teal-300 dark:border-teal-800 text-[13px] text-primary font-medium">

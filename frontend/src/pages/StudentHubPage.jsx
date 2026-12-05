@@ -8,9 +8,12 @@ import {
   Brain,
   BrainCircuit,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   ClipboardList,
   Clock,
   Code2,
+  Compass,
   FileText,
   Flame,
   FlaskConical,
@@ -19,6 +22,7 @@ import {
   Map as MapIcon,
   RefreshCw,
   Sparkles,
+  TrendingUp,
 } from 'lucide-react';
 import {
   Bar,
@@ -34,12 +38,13 @@ import AppShell from '../components/Layout/AppShell';
 import SimulationThumbnail from '../components/Simulations/SimulationThumbnail';
 import ActivityHeatmap from '../components/UI/ActivityHeatmap';
 import DisciplineArt from '../components/UI/DisciplineArt';
-import { CardSkeleton } from '../components/UI/Skeleton';
+import PageSkeleton from '../components/UI/PageSkeleton';
 import StemMascot from '../components/UI/StemMascot';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
-import api, { getMyMLPrediction } from '../services/api';
+import api, { getMyMLPrediction, getMyMLRecommendations } from '../services/api';
 import {
+  APP_RELEASE_LABEL,
   COMPETENCY_META,
   DISCIPLINE_BLURBS,
   DISCIPLINE_META,
@@ -126,6 +131,8 @@ export default function StudentHubPage() {
   const [pathData, setPathData] = useState(null);
   const [portfolio, setPortfolio] = useState(null);
   const [mlPred, setMlPred] = useState(null);
+  const [mlRecs, setMlRecs] = useState(null);
+  const [showShapDetails, setShowShapDetails] = useState(false);
   const [sims, setSims] = useState([]);
   const [activeTab, setActiveTab] = useState('charts');
   const [loading, setLoading] = useState(true);
@@ -135,7 +142,7 @@ export default function StudentHubPage() {
     setLoading(true);
     setError('');
     try {
-      const [ovRes, pedRes, gmRes, lpRes, simRes, pfRes, mlRes] = await Promise.all([
+      const [ovRes, pedRes, gmRes, lpRes, simRes, pfRes, mlRes, recRes] = await Promise.all([
         api.get('/student/overview'),
         api.get('/student/pedagogy-profile'),
         api.get('/student/gamification').catch(() => ({ data: null })),
@@ -143,6 +150,7 @@ export default function StudentHubPage() {
         api.get('/simulations').catch(() => ({ data: [] })),
         api.get('/student/portfolio').catch(() => ({ data: null })),
         getMyMLPrediction().catch(() => null),
+        getMyMLRecommendations().catch(() => null),
       ]);
       setOverview(ovRes.data);
       setPedagogy(pedRes.data);
@@ -151,6 +159,7 @@ export default function StudentHubPage() {
       setSims(Array.isArray(simRes.data) ? simRes.data : []);
       setPortfolio(pfRes.data);
       setMlPred(mlRes);
+      setMlRecs(recRes);
     } catch (err) {
       setError(err.response?.data?.detail || 'Không tải được dữ liệu góc học tập cá nhân.');
     } finally {
@@ -258,7 +267,7 @@ export default function StudentHubPage() {
       <div className="hidden print-only mb-5 pb-3 border-b-2 border-primary">
         <div className="flex justify-between items-start text-[12px]">
           <div>
-            <p className="font-bold text-primary">STEM-EduAI V7.2 — HỒ SƠ TIẾN ĐỘ HỌC TẬP CÁ NHÂN</p>
+            <p className="font-bold text-primary">STEM-EduAI {APP_RELEASE_LABEL} — HỒ SƠ TIẾN ĐỘ HỌC TẬP CÁ NHÂN</p>
             <p className="text-ink-secondary">
               Học sinh: {user?.full_name} (@{user?.username}) •{' '}
               {gradeLevel ? `Lớp ${gradeLevel} • ${eduLevel} • SGK ${getTextbookName(textbookCode)}` : 'THCS/THPT'}
@@ -285,15 +294,7 @@ export default function StudentHubPage() {
       )}
 
       {loading ? (
-        <div className="space-y-6">
-          <CardSkeleton lines={4} />
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-            {Array.from({ length: 8 }).map((_, i) => (
-              <CardSkeleton key={i} lines={2} />
-            ))}
-          </div>
-          <CardSkeleton lines={5} />
-        </div>
+        <PageSkeleton variant="dashboard" />
       ) : (
         <div className="space-y-7">
           {/* HÀNG 1: HERO CHÀO MỪNG TACTILE PLAYFUL 2 CỘT (Gấu trúc Pando + XP mật ong | Đấu trường 5 phút chấm bi) */}
@@ -618,6 +619,59 @@ export default function StudentHubPage() {
               })}
             </div>
           </section>
+
+          {/* LỘ TRÌNH AI GỢI Ý CÁ NHÂN HÓA HÔM NAY (HYBRID ML RECOMMENDER — TOP 5) */}
+          {mlRecs?.recommendations?.length > 0 && (
+            <section aria-label="Lộ trình AI gợi ý hôm nay" className="no-print card-tactile p-5 space-y-3.5">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="space-y-0.5 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Compass size={17} strokeWidth={2.2} className="text-primary shrink-0" aria-hidden="true" />
+                    <h2 className="font-heading text-[16.5px] font-extrabold text-ink leading-tight">
+                      Lộ trình AI Gợi ý cho bạn hôm nay
+                    </h2>
+                    <span className="pill-playful px-2 py-0.5 bg-primary-soft border-primary/40 text-primary text-[11px]">
+                      Top {mlRecs.recommendations.length} ưu tiên
+                    </span>
+                  </div>
+                  <p className="text-[12.5px] text-ink-secondary leading-relaxed">
+                    {mlRecs.strategy_summary_vi}
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-3">
+                {mlRecs.recommendations.map((rec, idx) => (
+                  <Link
+                    key={`${rec.type}-${idx}`}
+                    to={rec.target_route || '/student/path'}
+                    className="group rounded-[14px] border-2 border-borderline border-b-[3px] border-b-borderstrong bg-surface hover:border-primary/65 p-3.5 flex flex-col justify-between gap-2.5 transition duration-150"
+                  >
+                    <div className="space-y-2 min-w-0">
+                      <div className="flex items-center justify-between gap-1.5 text-[10.5px] tabular-nums">
+                        <span className="px-2 py-0.5 rounded-full bg-subtle border border-borderline font-heading font-extrabold text-ink-secondary truncate">
+                          {rec.badge}
+                        </span>
+                        <span className="px-1.5 py-0.5 rounded-md bg-success-soft text-success border border-emerald-400/60 font-mono font-bold shrink-0">
+                          {rec.match_score}%
+                        </span>
+                      </div>
+                      <p className="font-heading text-[13px] font-extrabold text-ink group-hover:text-primary leading-snug line-clamp-2">
+                        {rec.title}
+                      </p>
+                      <p className="text-[11.5px] text-ink-secondary leading-snug line-clamp-3">
+                        {rec.reason_vi}
+                      </p>
+                    </div>
+                    <div className="pt-2 border-t border-bordersubtle flex items-center justify-between text-[11.5px] font-heading font-extrabold text-primary">
+                      <span>Thực hiện ngay</span>
+                      <ArrowRight size={13.5} strokeWidth={2.2} className="transition-transform duration-150 group-hover:translate-x-0.5" />
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
 
           {/* HÀNG 3: LƯỚI 12 CỘT (8 Trái 3-Tab | 4 Phải đúng 2 khối gọn) */}
           <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
@@ -1029,7 +1083,58 @@ export default function StudentHubPage() {
                     </div>
                   )}
 
-                  {mlPred.top_factors?.[0] && (
+                  {mlPred.actionable_gain?.summary_vi && (
+                    <div className="p-2.5 rounded-[10px] bg-primary-soft/70 border border-primary/35 flex items-start gap-2 text-[12px]">
+                      <TrendingUp size={15} strokeWidth={2.2} className="text-primary shrink-0 mt-0.5" aria-hidden="true" />
+                      <p className="text-ink leading-snug">{mlPred.actionable_gain.summary_vi}</p>
+                    </div>
+                  )}
+
+                  {Array.isArray(mlPred.feature_contributions) && mlPred.feature_contributions.length > 0 && (
+                    <div className="border-t border-bordersubtle pt-2.5 space-y-2">
+                      <button
+                        type="button"
+                        aria-expanded={showShapDetails}
+                        onClick={() => setShowShapDetails((v) => !v)}
+                        className="no-print w-full flex items-center justify-between gap-2 text-[12px] font-heading font-extrabold text-primary hover:underline cursor-pointer"
+                      >
+                        <span>
+                          {showShapDetails
+                            ? 'Thu gọn phân tích 3 yếu tố tác động nhất'
+                            : 'Xem 3 yếu tố SHAP tác động nhất đến điểm của bạn'}
+                        </span>
+                        {showShapDetails ? <ChevronUp size={14.5} /> : <ChevronDown size={14.5} />}
+                      </button>
+
+                      {showShapDetails && (
+                        <div className="space-y-1.5 pt-1 tabular-nums">
+                          {mlPred.feature_contributions.slice(0, 3).map((fc) => {
+                            const delta = Number(fc.delta_score) || 0;
+                            const isPos = delta > 0.01;
+                            const isNeg = delta < -0.01;
+                            const badgeCls = isPos
+                              ? 'bg-success-soft text-success border-emerald-400/60'
+                              : isNeg
+                                ? 'bg-danger-soft text-danger border-red-400/60'
+                                : 'bg-subtle text-ink-muted border-borderline';
+                            return (
+                              <div
+                                key={fc.feature}
+                                className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-subtle border border-bordersubtle text-[11.5px]"
+                              >
+                                <span className="font-semibold text-ink truncate">{fc.label_vi}</span>
+                                <span className={`px-1.5 py-0.5 rounded-md border font-mono text-[11px] font-bold shrink-0 ${badgeCls}`}>
+                                  {delta > 0 ? `+${delta.toFixed(2)}đ` : `${delta.toFixed(2)}đ`}
+                                </span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {mlPred.top_factors?.[0] && !mlPred.actionable_gain?.summary_vi && (
                     <div className="text-[12.5px] text-ink-secondary leading-relaxed border-t border-bordersubtle pt-2.5">
                       <span className="font-semibold text-ink">
                         {mlPred.top_factors[0].label} ({mlPred.top_factors[0].value_display}):{' '}

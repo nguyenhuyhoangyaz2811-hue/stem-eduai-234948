@@ -1,6 +1,8 @@
 """
-Bộ suy luận Machine Learning thời gian thực từ file trọng số `.joblib` (STEM-EduAI V7.0).
-Trích xuất 8 đặc trưng thực từ SQLite của học sinh, suy luận dưới 5ms/request và giải thích 3 yếu tố chính.
+Bộ suy luận Machine Learning & Explainable AI cục bộ từ file trọng số `.joblib` (STEM-EduAI V8.0-A).
+- Trích xuất 8 đặc trưng thực từ SQLite của học sinh, suy luận dưới 5ms/request.
+- Tính đóng góp định lượng cục bộ kiểu SHAP (`feature_contributions`: delta_score trên thang 10 cho đủ 8 đặc trưng).
+- Mô phỏng tự động gợi ý cải thiện định lượng (`actionable_gain`) có con số tăng điểm thực từ mô hình hồi quy.
 """
 
 from __future__ import annotations
@@ -29,9 +31,20 @@ from app.services.tt22_grading_service import classify_tt22_rank
 _LOCK = threading.Lock()
 _CACHED_BUNDLE: Optional[dict[str, Any]] = None
 
+_DEFAULT_BASELINES: dict[str, float] = {
+    "avg_quiz_score": 5.8,
+    "quiz_attempts": 10.0,
+    "lesson_completion_rate": 0.52,
+    "sim_sessions": 12.0,
+    "mistake_unresolved": 7.0,
+    "sm2_retention_rate": 0.56,
+    "study_streak_days": 15.0,
+    "bloom_apply_accuracy": 0.53,
+}
+
 
 def ensure_model_loaded(force_reload: bool = False) -> dict[str, Any]:
-    """Nạp gói mô hình `.joblib` vào bộ nhớ; nếu chưa có file thì tự huấn luyện 1 lần (<2s)."""
+    """Nạp gói mô hình `.joblib` vào bộ nhớ; nếu chưa có file thì tự huấn luyện 1 lần."""
     global _CACHED_BUNDLE
     with _LOCK:
         if _CACHED_BUNDLE is not None and not force_reload:
@@ -103,7 +116,6 @@ def extract_student_features(user_id: int) -> dict[str, float]:
         or 0
     )
 
-    # Đếm câu sai chưa đánh dấu đã khắc phục
     unresolved_mistakes = int(
         (
             BaseRepository.fetch_one(
@@ -122,7 +134,6 @@ def extract_student_features(user_id: int) -> dict[str, float]:
         or 0
     )
 
-    # Tỷ lệ nhớ chắc thẻ SM-2 (từ ease_factor & repetitions)
     sm2_row = BaseRepository.fetch_one(
         """
         SELECT COUNT(*) AS total,
@@ -141,13 +152,11 @@ def extract_student_features(user_id: int) -> dict[str, float]:
 
     streak_days = LearningService._compute_streak_days(user_id)
 
-    # Độ chính xác ở bậc Vận dụng / Vận dụng cao (ước lượng từ submissions + error_reflections)
     attempts = int(quiz_row.get("attempts") or 0)
     avg_score = float(quiz_row.get("avg_score") or 0.0)
     if attempts > 0:
         bloom_apply_acc = max(0.0, min(1.0, (avg_score / 10.0) - min(0.25, unresolved_mistakes * 0.03)))
     else:
-        # Học sinh chưa có bài thi: khởi tạo trung tính thay vì ép 0 cực đoan
         avg_score = 6.0
         bloom_apply_acc = 0.55
 
@@ -163,6 +172,178 @@ def extract_student_features(user_id: int) -> dict[str, float]:
             "bloom_apply_accuracy": bloom_apply_acc,
         }
     )
+
+
+def compute_local_contributions(
+    features_dict: dict[str, float],
+    bundle: dict[str, Any],
+) -> list[dict[str, Any]]:
+    """
+    Explainable AI Cục bộ (Baseline Sensitivity / Perturbation SHAP-style):
+    Với mỗi đặc trưng f_i trong 8 đặc trưng, đo độ chênh lệch điểm dự báo:
+        delta_i = y_hat(x) - y_hat(x với f_i gán về baseline_i)
+    Trả về danh sách đủ 8 đặc trưng sắp xếp theo |delta_score| giảm dần.
+    """
+    features = clamp_features(features_dict)
+    baselines = bundle.get("feature_baselines") or bundle.get("metrics", {}).get("feature_baselines") or _DEFAULT_BASELINES
+    reg = bundle["regressor"]
+
+    base_vec = np.array([features[name] for name in FEATURE_NAMES], dtype=float)
+    base_pred = float(np.clip(reg.predict(base_vec.reshape(1, -1))[0], 0.0, 10.0))
+
+    # Gộp 8 vector nhiễu vào 1 ma trận (8x8) để chạy duy nhất 1 lần predict (< 1ms)
+    perturbed = np.repeat(base_vec.reshape(1, -1), len(FEATURE_NAMES), axis=0)
+    for idx, fname in enumerate(FEATURE_NAMES):
+        perturbed[idx, idx] = float(baselines.get(fname, _DEFAULT_BASELINES[fname]))
+
+    perturbed_preds = np.clip(reg.predict(perturbed), 0.0, 10.0)
+
+    contributions: list[dict[str, Any]] = []
+    for idx, fname in enumerate(FEATURE_NAMES):
+        delta = round(float(base_pred - perturbed_preds[idx]), 2)
+        if delta > 0.05:
+            impact = "positive"
+        elif delta < -0.05:
+            impact = "negative"
+        else:
+            impact = "neutral"
+
+        contributions.append(
+            {
+                "feature": fname,
+                "label_vi": FEATURE_LABELS_VI[fname],
+                "current_value": features[fname],
+                "baseline_value": round(float(baselines.get(fname, _DEFAULT_BASELINES[fname])), 3),
+                "delta_score": delta,
+                "impact": impact,
+            }
+        )
+
+    contributions.sort(key=lambda item: abs(item["delta_score"]), reverse=True)
+    return contributions
+
+
+def _build_improvement_action(fname: str, current_val: float) -> Optional[tuple[float, str]]:
+    """Đề xuất mục tiêu cải thiện thực tế + mô tả tiếng Việt cho từng đặc trưng học tập."""
+    if fname == "mistake_unresolved" and current_val >= 1:
+        fix_cnt = int(min(current_val, max(2, round(current_val * 0.7))))
+        target = max(0.0, current_val - fix_cnt)
+        return target, f"khắc phục {fix_cnt} câu sai tồn đọng"
+    if fname == "sm2_retention_rate" and current_val < 0.85:
+        target = round(min(0.92, max(0.80, current_val + 0.22)), 2)
+        return target, f"tăng tỷ lệ nhớ thẻ SM-2 lên {int(round(target * 100))}%"
+    if fname == "avg_quiz_score" and current_val < 8.8:
+        target = round(min(9.2, max(7.5, current_val + 1.5)), 1)
+        return target, f"nâng điểm TB kiểm tra lên {target:.1f}/10"
+    if fname == "bloom_apply_accuracy" and current_val < 0.85:
+        target = round(min(0.90, max(0.75, current_val + 0.20)), 2)
+        return target, f"nâng độ chính xác bậc Vận dụng lên {int(round(target * 100))}%"
+    if fname == "lesson_completion_rate" and current_val < 0.85:
+        target = round(min(0.92, max(0.75, current_val + 0.25)), 2)
+        return target, f"hoàn thành {int(round(target * 100))}% bài học 5E"
+    if fname == "sim_sessions" and current_val < 15:
+        target = float(min(22, max(8, int(current_val) + 5)))
+        return target, f"thực hành thêm lên {int(target)} phiên Phòng Lab Canvas"
+    if fname == "study_streak_days" and current_val < 14:
+        target = float(min(21, max(10, int(current_val) + 7)))
+        return target, f"duy trì chuỗi học {int(target)} ngày liên tiếp"
+    if fname == "quiz_attempts" and current_val < 10:
+        target = float(min(15, int(current_val) + 3))
+        return target, f"luyện thêm {int(target - current_val)} đề kiểm tra 2025"
+    return None
+
+
+def compute_actionable_gain(
+    features: dict[str, float],
+    contributions: list[dict[str, Any]],
+    bundle: dict[str, Any],
+    current_score: float,
+    current_risk: str,
+) -> dict[str, Any]:
+    """
+    Mô phỏng cải thiện 1–2 yếu tố yếu nhất của học sinh qua chính mô hình hồi quy `.joblib`
+    để xuất câu khuyến nghị định lượng có con số tăng điểm thực tế.
+    """
+    reg = bundle["regressor"]
+    clf = bundle["classifier"]
+
+    # Ưu tiên các đặc trưng đang kéo điểm xuống (delta_score âm nhất)
+    negative_feats = sorted(
+        [c for c in contributions if c["delta_score"] < -0.03],
+        key=lambda c: c["delta_score"],
+    )
+    candidate_order = [c["feature"] for c in negative_feats]
+    # Bổ sung các đặc trưng có đòn bẩy sư phạm tốt nếu học sinh không có yếu tố âm rõ rệt
+    for fallback_feat in (
+        "mistake_unresolved",
+        "sm2_retention_rate",
+        "bloom_apply_accuracy",
+        "lesson_completion_rate",
+        "sim_sessions",
+        "avg_quiz_score",
+    ):
+        if fallback_feat not in candidate_order:
+            candidate_order.append(fallback_feat)
+
+    simulated_features = dict(features)
+    chosen_actions: list[dict[str, Any]] = []
+    phrases: list[str] = []
+
+    for fname in candidate_order:
+        proposal = _build_improvement_action(fname, simulated_features[fname])
+        if proposal is None:
+            continue
+        target_val, phrase = proposal
+        simulated_features[fname] = target_val
+        chosen_actions.append(
+            {
+                "feature": fname,
+                "label_vi": FEATURE_LABELS_VI[fname],
+                "from_value": features[fname],
+                "to_value": target_val,
+                "action_vi": phrase,
+            }
+        )
+        phrases.append(phrase)
+        if len(chosen_actions) >= 2:
+            break
+
+    if not chosen_actions:
+        return {
+            "summary_vi": (
+                f"Hồ sơ học tập đang ở ngưỡng tối ưu ({current_score:.1f}/10 — Ổn định). "
+                "Hãy duy trì nhịp ôn SM-2 và thử thách các câu Vận dụng cao để giữ vững phong độ."
+            ),
+            "estimated_score_gain": 0.0,
+            "projected_score": round(current_score, 1),
+            "projected_risk_level": current_risk,
+            "target_actions": [],
+        }
+
+    sim_vec = np.array([[simulated_features[name] for name in FEATURE_NAMES]], dtype=float)
+    projected_score = round(float(np.clip(reg.predict(sim_vec)[0], 0.0, 10.0)), 1)
+    projected_risk = str(clf.predict(sim_vec)[0])
+    gain = round(max(0.0, projected_score - current_score), 1)
+
+    joined_actions = " và ".join(phrases)
+    if gain >= 0.1:
+        summary_vi = (
+            f"Nếu {joined_actions}, điểm dự báo của bạn tăng khoảng +{gain:.1f} điểm "
+            f"(lên {projected_score:.1f}/10)."
+        )
+    else:
+        summary_vi = (
+            f"Phong độ của bạn đã rất cao ({current_score:.1f}/10); nếu {joined_actions}, "
+            f"bạn sẽ giữ vững mức {projected_score:.1f}/10 ở nhóm An toàn."
+        )
+
+    return {
+        "summary_vi": summary_vi,
+        "estimated_score_gain": gain,
+        "projected_score": projected_score,
+        "projected_risk_level": projected_risk,
+        "target_actions": chosen_actions,
+    }
 
 
 def _explain_top_factors(features: dict[str, float], bundle: dict[str, Any]) -> list[dict[str, str]]:
@@ -235,7 +416,6 @@ def _explain_top_factors(features: dict[str, float], bundle: dict[str, Any]) -> 
         },
     ]
 
-    # Ưu tiên hiển thị yếu tố rủi ro (NEGATIVE) hoặc yếu tố có mức ảnh hưởng cao nhất
     candidates.sort(key=lambda c: (0 if c["direction"] == "NEGATIVE" else 1, -c["score_gap"]))
     return [
         {
@@ -250,7 +430,7 @@ def _explain_top_factors(features: dict[str, float], bundle: dict[str, Any]) -> 
 
 
 def predict_from_features(raw_features: dict[str, Any]) -> dict[str, Any]:
-    """Chạy suy luận đồng thời qua RandomForestClassifier và GradientBoostingRegressor (.joblib)."""
+    """Chạy suy luận đồng thời qua mô hình phân loại & hồi quy quán quân (.joblib) kèm Explainable AI cục bộ."""
     bundle = ensure_model_loaded()
     features = clamp_features(raw_features)
     vec = np.array([[features[name] for name in FEATURE_NAMES]], dtype=float)
@@ -258,7 +438,6 @@ def predict_from_features(raw_features: dict[str, Any]) -> dict[str, Any]:
     clf = bundle["classifier"]
     reg = bundle["regressor"]
 
-    # Xác suất từng lớp rủi ro (đảm bảo tổng chính xác = 100.0%)
     probs_raw = clf.predict_proba(vec)[0]
     classes = list(clf.classes_)
     prob_map_raw = {lbl: 0.0 for lbl in RISK_LABELS}
@@ -266,7 +445,6 @@ def predict_from_features(raw_features: dict[str, Any]) -> dict[str, Any]:
         if cls_name in prob_map_raw:
             prob_map_raw[cls_name] = float(p) * 100.0
 
-    # Làm tròn 1 chữ số thập phân và hiệu chỉnh phần tử lớn nhất để tổng bằng đúng 100.0
     rounded = {k: round(v, 1) for k, v in prob_map_raw.items()}
     diff = round(100.0 - sum(rounded.values()), 1)
     top_key = max(rounded, key=lambda k: rounded[k])
@@ -276,8 +454,15 @@ def predict_from_features(raw_features: dict[str, Any]) -> dict[str, Any]:
     pred_score = round(float(np.clip(reg.predict(vec)[0], 0.0, 10.0)), 1)
     tt22_rank_obj = classify_tt22_rank(pred_score)
 
+    contributions = compute_local_contributions(features, bundle)
+    actionable_gain = compute_actionable_gain(
+        features, contributions, bundle, pred_score, pred_risk
+    )
+
     return {
         "model_version": bundle["metrics"]["model_version"],
+        "selected_classifier": bundle.get("selected_classifier") or bundle["metrics"].get("selected_classifier"),
+        "selected_regressor": bundle.get("selected_regressor") or bundle["metrics"].get("selected_regressor"),
         "risk_level": pred_risk,
         "risk_label_vi": RISK_LABELS_VI.get(pred_risk, pred_risk),
         "risk_probabilities": rounded,
@@ -286,4 +471,6 @@ def predict_from_features(raw_features: dict[str, Any]) -> dict[str, Any]:
         "predicted_tt22_label": tt22_rank_obj["rank_label"],
         "features": features,
         "top_factors": _explain_top_factors(features, bundle),
+        "feature_contributions": contributions,
+        "actionable_gain": actionable_gain,
     }

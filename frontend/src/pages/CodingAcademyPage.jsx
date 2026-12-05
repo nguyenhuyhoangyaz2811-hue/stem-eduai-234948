@@ -17,7 +17,8 @@ import {
 } from 'lucide-react';
 import AppShell from '../components/Layout/AppShell';
 import PlayfulPageBanner from '../components/UI/PlayfulPageBanner';
-import { CardSkeleton } from '../components/UI/Skeleton';
+import PageSkeleton from '../components/UI/PageSkeleton';
+import EmptyStateCard from '../components/UI/EmptyStateCard';
 import api from '../services/api';
 
 const TRACK_ICONS = {
@@ -305,21 +306,13 @@ export default function CodingAcademyPage() {
           </div>
 
           {loading ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {Array.from({ length: 4 }).map((_, i) => (
-                <CardSkeleton key={i} lines={4} />
-              ))}
-            </div>
+            <PageSkeleton variant="grid" />
           ) : lessons.length === 0 ? (
-            <div className="card-paper p-10 text-center space-y-2">
-              <Code2 size={28} strokeWidth={1.5} className="mx-auto text-ink-muted" />
-              <p className="font-heading text-[15px] font-semibold text-ink">
-                Không tìm thấy bài học phù hợp bộ lọc
-              </p>
-              <p className="text-[13px] text-ink-muted">
-                Thử chọn lại &quot;Tất cả cấp độ&quot; hoặc xóa từ khóa tìm kiếm.
-              </p>
-            </div>
+            <EmptyStateCard
+              mood="thinking"
+              title="Không tìm thấy bài học phù hợp bộ lọc"
+              description='Thử chọn lại "Tất cả cấp độ" hoặc xóa từ khóa tìm kiếm để xem đủ 30 bài học Lập trình.'
+            />
           ) : (
             <div className="space-y-3">
               {lessons.map((les) => {

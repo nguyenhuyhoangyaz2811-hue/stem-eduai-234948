@@ -13,7 +13,8 @@ import {
   Users,
 } from 'lucide-react';
 import AppShell from '../components/Layout/AppShell';
-import { CardSkeleton } from '../components/UI/Skeleton';
+import EmptyStateCard from '../components/UI/EmptyStateCard';
+import PageSkeleton from '../components/UI/PageSkeleton';
 import { useToast } from '../components/UI/Toast';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
@@ -290,23 +291,19 @@ export default function ClassroomsPage() {
         )}
 
         {loading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-            {Array.from({ length: 3 }).map((_, idx) => (
-              <CardSkeleton key={idx} lines={4} />
-            ))}
-          </div>
+          <PageSkeleton variant="grid" />
         ) : classrooms.length === 0 ? (
-          <div className="card-paper p-10 text-center space-y-2.5">
-            <Users size={30} strokeWidth={1.5} className="mx-auto text-ink-muted" />
-            <p className="font-heading text-[16px] font-bold text-ink">
-              {isTeacherOrAdmin ? 'Bạn chưa tạo lớp học STEM nào' : 'Bạn chưa tham gia lớp học nào'}
-            </p>
-            <p className="text-[13px] text-ink-secondary max-w-md mx-auto">
-              {isTeacherOrAdmin
+          <EmptyStateCard
+            mood="thinking"
+            title={isTeacherOrAdmin ? 'Bạn chưa tạo lớp học STEM nào' : 'Bạn chưa tham gia lớp học nào'}
+            description={
+              isTeacherOrAdmin
                 ? 'Nhấn "Tạo lớp học mới" ở góc trên để sinh mã lớp, giao nhiệm vụ có hạn nộp và hỗ trợ học sinh hỏi đáp KaTeX.'
-                : 'Nhập mã lớp do giáo viên cung cấp ở khung phía trên để bắt đầu làm nhiệm vụ lớp và hỏi đáp học thuật.'}
-            </p>
-          </div>
+                : 'Nhập mã lớp do giáo viên cung cấp ở khung phía trên (ví dụ lớp mẫu NCT-10A1) để nhận nhiệm vụ lớp và theo dõi Sổ điểm Thông tư 22.'
+            }
+            actionLabel={isTeacherOrAdmin ? 'Khám phá Học liệu 5E' : 'Khám phá Học liệu 5E'}
+            actionTo="/curriculum"
+          />
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
             {classrooms.map((cls) => (

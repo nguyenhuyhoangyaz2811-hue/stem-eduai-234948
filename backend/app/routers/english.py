@@ -7,6 +7,7 @@ from app.schemas.english import (
     EnglishPreferencesUpdate,
     PlacementSubmitRequest,
     SpeakingEvaluateRequest,
+    WritingEvaluateRequest,
 )
 from app.services.english_service import EnglishService
 
@@ -111,3 +112,27 @@ def list_english_speaking_history(
 ):
     """Lịch sử luyện nói Tiếng Anh của chính người dùng hiện tại."""
     return EnglishService.list_speaking_history(current_user, limit=limit)
+
+
+@router.get("/writing/prompts")
+def list_english_writing_prompts(_: dict = Depends(get_current_user)):
+    """Danh sách 6 đề viết Tiếng Anh mẫu (IELTS Task 2, VSTEP Letter/Essay, THPT Paragraph) kèm dàn ý & từ vựng."""
+    return EnglishService.list_writing_prompts()
+
+
+@router.post("/writing/evaluate")
+def evaluate_english_writing_endpoint(
+    payload: WritingEvaluateRequest,
+    current_user: dict = Depends(get_current_user),
+):
+    """Chấm bài viết Tiếng Anh theo 4 tiêu chí chuẩn IELTS/VSTEP, bắt lỗi người Việt, lưu lịch sử & thưởng +20 XP."""
+    return EnglishService.evaluate_writing_submission(payload, current_user)
+
+
+@router.get("/writing/history")
+def list_english_writing_history(
+    limit: int = Query(15, ge=1, le=50),
+    current_user: dict = Depends(get_current_user),
+):
+    """Lịch sử nộp bài viết Tiếng Anh của chính người dùng hiện tại (chống IDOR)."""
+    return EnglishService.list_writing_history(current_user, limit=limit)

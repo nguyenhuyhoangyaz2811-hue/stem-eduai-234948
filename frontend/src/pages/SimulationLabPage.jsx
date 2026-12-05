@@ -40,6 +40,7 @@ import { useToast } from '../components/UI/Toast';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import {
+  APP_RELEASE_LABEL,
   DISCIPLINE_META,
   formatDateTimeVN,
   getChartPalette,
@@ -416,7 +417,7 @@ export default function SimulationLabPage() {
         <div className="hidden print-only mb-5 pb-3 border-b-2 border-primary space-y-2 text-[12px]">
           <div className="flex justify-between">
             <div>
-              <p className="font-bold text-primary">STEM-EduAI V7.1 — PHIẾU THỰC HÀNH PHÒNG THÍ NGHIỆM ẢO</p>
+              <p className="font-bold text-primary">STEM-EduAI {APP_RELEASE_LABEL} — PHIẾU THỰC HÀNH PHÒNG THÍ NGHIỆM ẢO</p>
               <p>
                 Thí nghiệm: <b>{sim.title}</b> ({sim.subject_code}) • Học sinh: {user?.full_name}
               </p>

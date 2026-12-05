@@ -69,8 +69,10 @@ class LearningService:
             SELECT DATE(created_at) AS d FROM sim_interactions WHERE user_id = ?
             UNION
             SELECT DATE(last_accessed_at) AS d FROM lesson_progress WHERE user_id = ?
+            UNION
+            SELECT SUBSTR(completed_at, 1, 10) AS d FROM focus_sessions WHERE user_id = ? AND status = 'COMPLETED'
             """,
-            (user_id, user_id, user_id),
+            (user_id, user_id, user_id, user_id),
         )
         active_dates: set[date] = set()
         for r in rows:
@@ -235,7 +237,26 @@ class LearningService:
         total_sims = BaseRepository.fetch_one(
             "SELECT COUNT(*) AS c FROM sim_interactions WHERE user_id = ?", (uid,)
         )["c"]
-        has_activity = bool(recent_lessons or total_submissions > 0 or total_sims > 0)
+        today_iso = date.today().isoformat()
+        focus_agg = BaseRepository.fetch_one(
+            """
+            SELECT
+                COALESCE(SUM(CASE WHEN SUBSTR(completed_at, 1, 10) = ? THEN focus_minutes ELSE 0 END), 0) AS today_minutes,
+                COALESCE(SUM(focus_minutes), 0) AS total_minutes,
+                COUNT(*) AS completed_sessions
+            FROM focus_sessions
+            WHERE user_id = ? AND status = 'COMPLETED'
+            """,
+            (today_iso, uid),
+        ) or {}
+        focus_completed_sessions = int(focus_agg.get("completed_sessions") or 0)
+        has_activity = bool(
+            recent_lessons or total_submissions > 0 or total_sims > 0 or focus_completed_sessions > 0
+        )
+
+        from app.services.portfolio_service import _build_activity_heatmap_84_days
+
+        activity_heatmap = _build_activity_heatmap_84_days(uid)
 
         now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
         due_row = BaseRepository.fetch_one(
@@ -271,6 +292,12 @@ class LearningService:
             "recent_lessons": recent_lessons,
             "starter_lessons": starter_lessons,
             "latest_ai_rec": latest_ai_rec,
+            "activity_heatmap": activity_heatmap,
+            "focus_summary": {
+                "today_minutes": int(focus_agg.get("today_minutes") or 0),
+                "total_minutes": int(focus_agg.get("total_minutes") or 0),
+                "completed_sessions": focus_completed_sessions,
+            },
         }
 
     # =========================================================================
@@ -572,10 +599,19 @@ class LearningService:
     # 4. TÌM KIẾM NHANH TOÀN CỤC (COMMAND SEARCH CTRL + K)
     # =========================================================================
     @staticmethod
-    def global_search(query: str) -> dict:
+    def global_search(query: str, current_user: Optional[dict] = None) -> dict:
         keyword = (query or "").strip()
         if not keyword:
-            return {"query": "", "lessons": [], "topics": [], "quizzes": [], "simulations": []}
+            return {
+                "query": "",
+                "lessons": [],
+                "topics": [],
+                "quizzes": [],
+                "simulations": [],
+                "coding": [],
+                "english": [],
+                "documents": [],
+            }
         like_q = f"%{keyword}%"
 
         lessons = BaseRepository.fetch_all(
@@ -584,7 +620,8 @@ class LearningService:
             FROM lessons l
             JOIN topics t ON t.topic_id = l.topic_id
             JOIN stem_subjects s ON s.subject_id = t.subject_id
-            WHERE PY_LOWER(l.title) LIKE PY_LOWER(?) OR PY_LOWER(l.content_md) LIKE PY_LOWER(?)
+            WHERE l.status = 'PUBLISHED'
+              AND (PY_LOWER(l.title) LIKE PY_LOWER(?) OR PY_LOWER(l.content_md) LIKE PY_LOWER(?))
             ORDER BY l.lesson_id ASC LIMIT 6
             """,
             (like_q, like_q),
@@ -628,10 +665,59 @@ class LearningService:
             """,
             (like_q, like_q),
         )
+        coding = BaseRepository.fetch_all(
+            """
+            SELECT cl.lesson_id, cl.slug, cl.title, cl.level_code,
+                   ct.name AS track_name, ct.slug AS track_slug
+            FROM coding_lessons cl
+            JOIN coding_tracks ct ON ct.track_id = cl.track_id
+            WHERE PY_LOWER(cl.title) LIKE PY_LOWER(?)
+               OR PY_LOWER(cl.summary) LIKE PY_LOWER(?)
+               OR PY_LOWER(ct.name) LIKE PY_LOWER(?)
+            ORDER BY ct.sort_order ASC, cl.order_index ASC LIMIT 6
+            """,
+            (like_q, like_q, like_q),
+        )
+        english = BaseRepository.fetch_all(
+            """
+            SELECT el.lesson_id, el.slug, el.title, el.cefr_level, el.grade_number,
+                   el.cert_code, et.name AS track_name, et.category
+            FROM english_lessons el
+            JOIN english_tracks et ON et.track_id = el.track_id
+            WHERE PY_LOWER(el.title) LIKE PY_LOWER(?)
+               OR PY_LOWER(el.summary) LIKE PY_LOWER(?)
+               OR PY_LOWER(et.name) LIKE PY_LOWER(?)
+               OR PY_LOWER(COALESCE(el.cert_code, '')) LIKE PY_LOWER(?)
+            ORDER BY et.sort_order ASC, el.order_index ASC LIMIT 6
+            """,
+            (like_q, like_q, like_q, like_q),
+        )
+
+        # Tài liệu AI cá nhân: chống IDOR tuyệt đối — CHỈ tìm trong study_documents của chính current_user
+        documents: list[dict] = []
+        if current_user and current_user.get("user_id") is not None:
+            documents = BaseRepository.fetch_all(
+                """
+                SELECT doc_id, filename, file_type, subject_tag, word_count
+                FROM study_documents
+                WHERE user_id = ?
+                  AND (
+                    PY_LOWER(filename) LIKE PY_LOWER(?)
+                    OR PY_LOWER(COALESCE(subject_tag, '')) LIKE PY_LOWER(?)
+                    OR PY_LOWER(COALESCE(raw_excerpt, '')) LIKE PY_LOWER(?)
+                  )
+                ORDER BY doc_id DESC LIMIT 5
+                """,
+                (int(current_user["user_id"]), like_q, like_q, like_q),
+            )
+
         return {
             "query": keyword,
             "lessons": lessons,
             "topics": topics,
             "quizzes": quizzes,
             "simulations": simulations,
+            "coding": coding,
+            "english": english,
+            "documents": documents,
         }

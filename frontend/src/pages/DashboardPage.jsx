@@ -22,7 +22,7 @@ import {
   Tag,
 } from 'lucide-react';
 import AppShell from '../components/Layout/AppShell';
-import { CardSkeleton, TableSkeleton } from '../components/UI/Skeleton';
+import PageSkeleton from '../components/UI/PageSkeleton';
 import { useToast } from '../components/UI/Toast';
 import { useTheme } from '../context/ThemeContext';
 import api from '../services/api';
@@ -209,15 +209,7 @@ export default function DashboardPage() {
       </div>
 
       {loading && !data ? (
-        <div className="space-y-5">
-          <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
-            <CardSkeleton lines={2} />
-            <CardSkeleton lines={2} />
-            <CardSkeleton lines={2} />
-            <CardSkeleton lines={2} />
-          </div>
-          <TableSkeleton rows={5} cols={6} />
-        </div>
+        <PageSkeleton variant="table" />
       ) : (
         <>
           {/* Dải 4 chỉ số KPI tổng quan phẳng với đường chia dọc mảnh */}

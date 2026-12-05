@@ -6,6 +6,7 @@ và Chứng nhận Hoàn thành Môn học chuẩn A4 (V5.0).
 from __future__ import annotations
 
 import hashlib
+import json
 from datetime import date, timedelta
 
 from app.repositories.base_repo import BaseRepository
@@ -34,11 +35,14 @@ def _build_activity_heatmap_84_days(user_id: int) -> list[dict]:
             SELECT sprint_date AS d FROM daily_sprints WHERE user_id = ? AND sprint_date >= ?
             UNION ALL
             SELECT DATE(submitted_at) AS d FROM assignment_submissions WHERE user_id = ? AND DATE(submitted_at) >= ?
+            UNION ALL
+            SELECT SUBSTR(completed_at, 1, 10) AS d FROM focus_sessions WHERE user_id = ? AND status = 'COMPLETED' AND SUBSTR(completed_at, 1, 10) >= ?
         )
         WHERE d IS NOT NULL
         GROUP BY d
         """,
         (
+            user_id, start_str,
             user_id, start_str,
             user_id, start_str,
             user_id, start_str,
@@ -77,6 +81,114 @@ def _cert_verify_code(user_id: int, discipline_code: str) -> str:
     raw = f"STEM-EDUAI-V5:{user_id}:{discipline_code}:NCT234948"
     digest = hashlib.sha256(raw.encode("utf-8")).hexdigest()[:8].upper()
     return f"STEM-V5-{discipline_code[:3]}-{digest}"
+
+
+def _build_extended_achievements(user_id: int) -> dict:
+    """Tổng hợp thành tích liên thông Lập trình (Coding), Tiếng Anh (Bài học · Nói · Viết) & Tài liệu AI."""
+    # 1. Học Lập trình (Coding Academy)
+    total_coding_lessons = int(
+        (BaseRepository.fetch_one("SELECT COUNT(*) AS c FROM coding_lessons") or {}).get("c") or 0
+    )
+    total_coding_exercises = int(
+        (BaseRepository.fetch_one("SELECT COUNT(*) AS c FROM coding_exercises") or {}).get("c") or 0
+    )
+    coding_rows = BaseRepository.fetch_all(
+        """
+        SELECT cp.is_completed, cp.solved_exercises_json, ct.name AS track_name
+        FROM coding_progress cp
+        JOIN coding_lessons cl ON cl.lesson_id = cp.lesson_id
+        JOIN coding_tracks ct ON ct.track_id = cl.track_id
+        WHERE cp.user_id = ?
+        """,
+        (user_id,),
+    )
+    coding_done = 0
+    coding_solved_ids: set[int] = set()
+    track_counts: dict[str, int] = {}
+    for row in coding_rows:
+        if int(row.get("is_completed") or 0) == 1:
+            coding_done += 1
+            tname = str(row.get("track_name") or "")
+            track_counts[tname] = track_counts.get(tname, 0) + 1
+        try:
+            solved = json.loads(row.get("solved_exercises_json") or "[]")
+            for x in solved:
+                if str(x).isdigit():
+                    coding_solved_ids.add(int(x))
+        except Exception:
+            pass
+    top_track = max(track_counts.items(), key=lambda kv: kv[1])[0] if track_counts else None
+
+    # 2. Tiếng Anh Toàn diện (Bài học · Luyện nói · Luyện viết AI)
+    total_eng_lessons = int(
+        (BaseRepository.fetch_one("SELECT COUNT(*) AS c FROM english_lessons") or {}).get("c") or 0
+    )
+    eng_done = int(
+        (
+            BaseRepository.fetch_one(
+                "SELECT COUNT(*) AS c FROM english_progress WHERE user_id = ? AND is_completed = 1",
+                (user_id,),
+            )
+            or {}
+        ).get("c")
+        or 0
+    )
+    spk_row = BaseRepository.fetch_one(
+        """
+        SELECT COUNT(*) AS attempts, COALESCE(ROUND(AVG(accuracy_pct), 1), 0) AS avg_pct
+        FROM english_speaking_attempts
+        WHERE user_id = ?
+        """,
+        (user_id,),
+    ) or {}
+    wrt_row = BaseRepository.fetch_one(
+        """
+        SELECT COUNT(*) AS submissions, COALESCE(ROUND(AVG(overall_score), 1), 0) AS avg_score
+        FROM english_writing_submissions
+        WHERE user_id = ?
+        """,
+        (user_id,),
+    ) or {}
+    speaking_attempts = int(spk_row.get("attempts") or 0)
+    writing_submissions = int(wrt_row.get("submissions") or 0)
+
+    # 3. Tài liệu AI cá nhân (PDF / DOCX / TXT / MD)
+    doc_row = BaseRepository.fetch_one(
+        """
+        SELECT COUNT(*) AS total_docs,
+               COALESCE(SUM(CASE WHEN sm2_imported = 1 THEN 1 ELSE 0 END), 0) AS sm2_imported_cnt,
+               COALESCE(SUM(word_count), 0) AS total_words
+        FROM study_documents
+        WHERE user_id = ?
+        """,
+        (user_id,),
+    ) or {}
+
+    return {
+        "coding": {
+            "completed_lessons": coding_done,
+            "total_lessons": total_coding_lessons,
+            "progress_pct": int(round((coding_done / total_coding_lessons) * 100)) if total_coding_lessons > 0 else 0,
+            "solved_exercises": len(coding_solved_ids),
+            "total_exercises": total_coding_exercises,
+            "top_track_name": top_track,
+        },
+        "english": {
+            "completed_lessons": eng_done,
+            "total_lessons": total_eng_lessons,
+            "progress_pct": int(round((eng_done / total_eng_lessons) * 100)) if total_eng_lessons > 0 else 0,
+            "speaking_attempts": speaking_attempts,
+            "speaking_avg_pct": float(spk_row.get("avg_pct") or 0.0),
+            "writing_submissions": writing_submissions,
+            "writing_avg_score": float(wrt_row.get("avg_score") or 0.0),
+            "total_practice_runs": speaking_attempts + writing_submissions,
+        },
+        "documents": {
+            "total_documents": int(doc_row.get("total_docs") or 0),
+            "sm2_imported_count": int(doc_row.get("sm2_imported_cnt") or 0),
+            "total_words_analyzed": int(doc_row.get("total_words") or 0),
+        },
+    }
 
 
 class PortfolioService:
@@ -226,4 +338,5 @@ class PortfolioService:
             "certificates": certificates,
             "lab_reports": lab_reports,
             "upcoming_assignments": upcoming_assignments,
+            "extended_achievements": _build_extended_achievements(uid),
         }

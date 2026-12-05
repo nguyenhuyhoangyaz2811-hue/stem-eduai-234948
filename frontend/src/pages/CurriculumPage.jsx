@@ -19,7 +19,8 @@ import {
 import AppShell from '../components/Layout/AppShell';
 import DisciplineArt from '../components/UI/DisciplineArt';
 import MathMarkdown from '../components/UI/MathMarkdown';
-import { CardSkeleton, TableSkeleton } from '../components/UI/Skeleton';
+import PageSkeleton from '../components/UI/PageSkeleton';
+import EmptyStateCard from '../components/UI/EmptyStateCard';
 import StudyCompanionDrawer from '../components/UI/StudyCompanionDrawer';
 import { useToast } from '../components/UI/Toast';
 import { useAuth } from '../context/AuthContext';
@@ -892,31 +893,15 @@ export default function CurriculumPage() {
 
       {/* Khu vực hiển thị Bài học (Grid Cards hoặc Table) */}
       {loading ? (
-        viewMode === 'grid' ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-            {Array.from({ length: 6 }).map((_, idx) => (
-              <CardSkeleton key={idx} lines={4} />
-            ))}
-          </div>
-        ) : (
-          <TableSkeleton rows={5} cols={6} />
-        )
+        <PageSkeleton variant={viewMode === 'grid' ? 'grid' : 'table'} />
       ) : filteredLessons.length === 0 ? (
-        <div className="bg-surface border border-borderline rounded-[10px] p-8 text-center space-y-2.5">
-          <p className="font-heading text-[15px] font-semibold text-primary">
-            Không có bài học nào khớp bộ lọc GDPT 2018 hiện tại
-          </p>
-          <p className="text-[13px] text-ink-secondary">
-            Hãy chuyển sang toàn bộ khối 6–12 hoặc đổi học kỳ để khám phá đủ kho bài học 5E &amp; 20 phòng Lab.
-          </p>
-          <button
-            type="button"
-            onClick={resetAllFilters}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-[10px] bg-primary-solid hover:bg-primary-solidhover text-white text-[12.5px] font-semibold"
-          >
-            Xem toàn bộ khối 6–12
-          </button>
-        </div>
+        <EmptyStateCard
+          mood="thinking"
+          title="Không có bài học nào khớp bộ lọc GDPT 2018 hiện tại"
+          description="Hãy chuyển sang toàn bộ khối 6–12 hoặc đổi học kỳ để khám phá đủ kho bài học 5E & 20 phòng Lab."
+          actionLabel="Xem toàn bộ khối 6–12"
+          onAction={resetAllFilters}
+        />
       ) : viewMode === 'grid' ? (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {filteredLessons.map((l) => {

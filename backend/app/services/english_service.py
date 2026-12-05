@@ -23,6 +23,7 @@ from typing import Any, Optional
 from fastapi import HTTPException
 
 from app.ai_engine.speaking_evaluator import evaluate_speaking
+from app.ai_engine.writing_evaluator import evaluate_english_writing, list_writing_prompts
 from app.core.sanitizer import sanitize_text
 from app.repositories.base_repo import BaseRepository
 from app.schemas.english import (
@@ -30,6 +31,7 @@ from app.schemas.english import (
     EnglishPreferencesUpdate,
     PlacementSubmitRequest,
     SpeakingEvaluateRequest,
+    WritingEvaluateRequest,
 )
 from app.services.gamification_service import GamificationService
 
@@ -733,3 +735,120 @@ class EnglishService:
             }
             for r in rows
         ]
+
+    # =========================================================================
+    # LUYỆN VIẾT TIẾNG ANH AI 4 TIÊU CHÍ (ENGLISH WRITING COACH V8.0-B)
+    # =========================================================================
+    @staticmethod
+    def list_writing_prompts() -> list[dict]:
+        return list_writing_prompts()
+
+    @staticmethod
+    def evaluate_writing_submission(payload: WritingEvaluateRequest, current_user: dict) -> dict:
+        uid = int(current_user["user_id"])
+        clean_title = (sanitize_text(payload.prompt_title) or "English Writing Practice").strip()[:200]
+        clean_essay = (sanitize_text(payload.essay_text) or "").strip()
+
+        result = evaluate_english_writing(
+            exam_type=payload.exam_type,
+            prompt_title=clean_title,
+            essay_text=clean_essay,
+            prompt_id=payload.prompt_id,
+        )
+
+        feedback_payload = {
+            "band_label": result["band_label"],
+            "scale_max": result["scale_max"],
+            "strengths_vi": result["strengths_vi"],
+            "improvements_vi": result["improvements_vi"],
+            "inline_corrections": result["inline_corrections"],
+            "upgraded_sample": result["upgraded_sample"],
+        }
+
+        res = BaseRepository.execute(
+            """
+            INSERT INTO english_writing_submissions (
+                user_id, exam_type, prompt_title, essay_text, word_count,
+                overall_score, criteria_json, feedback_json, ai_source
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                uid,
+                payload.exam_type,
+                clean_title,
+                clean_essay,
+                result["word_count"],
+                result["overall_score"],
+                json.dumps(result["criteria_scores"], ensure_ascii=False),
+                json.dumps(feedback_payload, ensure_ascii=False),
+                result["ai_source"],
+            ),
+        )
+        submission_id = int(res["lastrowid"] or 0)
+
+        # Cộng +20 XP khi bài viết >= 60 từ (tối đa 3 lần nhận XP/ngày chống spam XP)
+        xp_earned = 0
+        if result["word_count"] >= 60:
+            today_cnt_row = BaseRepository.fetch_one(
+                """
+                SELECT COUNT(*) AS c FROM xp_events
+                WHERE user_id = ? AND event_type = 'ENGLISH_WRITING'
+                  AND DATE(created_at) = DATE('now')
+                """,
+                (uid,),
+            ) or {}
+            if int(today_cnt_row.get("c") or 0) < 3:
+                xp_earned = GamificationService.award_xp(
+                    user_id=uid,
+                    event_type="ENGLISH_WRITING",
+                    xp_amount=20,
+                    description=f"Luyện viết Tiếng Anh ({payload.exam_type}) đạt {result['overall_score']}",
+                    reference_key=f"eng_write_{submission_id}",
+                )
+
+        return {
+            "submission_id": submission_id,
+            "exam_type": payload.exam_type,
+            "prompt_title": clean_title,
+            "essay_text": clean_essay,
+            "xp_earned": xp_earned,
+            **result,
+        }
+
+    @staticmethod
+    def list_writing_history(current_user: dict, limit: int = 15) -> list[dict]:
+        rows = BaseRepository.fetch_all(
+            """
+            SELECT submission_id, exam_type, prompt_title, essay_text, word_count,
+                   overall_score, criteria_json, feedback_json, ai_source, created_at
+            FROM english_writing_submissions
+            WHERE user_id = ?
+            ORDER BY submission_id DESC
+            LIMIT ?
+            """,
+            (current_user["user_id"], max(1, min(limit, 50))),
+        )
+        items = []
+        for r in rows:
+            fb = _safe_json(r.get("feedback_json"), {})
+            items.append(
+                {
+                    "submission_id": r["submission_id"],
+                    "exam_type": r["exam_type"],
+                    "prompt_title": r["prompt_title"],
+                    "essay_text": r["essay_text"],
+                    "word_count": int(r["word_count"] or 0),
+                    "overall_score": float(r["overall_score"]),
+                    "scale_max": float(fb.get("scale_max") or (9.0 if r["exam_type"] == "IELTS_TASK2" else 10.0)),
+                    "band_label": fb.get("band_label") or str(r["overall_score"]),
+                    "criteria_scores": _safe_json(r.get("criteria_json"), {}),
+                    "strengths_vi": fb.get("strengths_vi") or [],
+                    "improvements_vi": fb.get("improvements_vi") or [],
+                    "inline_corrections": fb.get("inline_corrections") or [],
+                    "upgraded_sample": fb.get("upgraded_sample") or "",
+                    "ai_source": r["ai_source"],
+                    "created_at": r["created_at"],
+                }
+            )
+        return items

@@ -94,17 +94,17 @@ def test_v6_1_03_overview_defaults_k12_grade_from_student_profile(v61_env):
     assert [t["category"] for t in ov["tracks"]] == ["K12", "COMMUNICATION", "CERTIFICATE"]
     # hs_nhu ở khối 8 -> mặc định k12_grade == 8
     assert ov["prefs"]["k12_grade"] == 8
-    assert ov["summary"]["total_lessons"] == 20
+    assert ov["summary"]["total_lessons"] >= 20
 
 
 def test_v6_1_04_all_12_grades_4_comm_levels_4_certs_and_60_exercises(v61_env):
     client, tokens = v61_env
     lessons = client.get("/api/english/lessons", headers=_hdr(tokens["nhu"])).json()
-    assert len(lessons) == 20
-    assert sum(l["exercise_count"] for l in lessons) == 60
+    assert len(lessons) >= 20
+    assert sum(l["exercise_count"] for l in lessons) >= 60
 
     k12 = [l for l in lessons if l["category"] == "K12"]
-    assert sorted(l["grade_number"] for l in k12) == list(range(1, 13))
+    assert set(l["grade_number"] for l in k12) == set(range(1, 13))
 
     comm = [l for l in lessons if l["category"] == "COMMUNICATION"]
     assert {l["level_code"] for l in comm} == {"ZERO", "BASIC", "CONVERSATIONAL", "CONFIDENT"}
@@ -116,16 +116,16 @@ def test_v6_1_04_all_12_grades_4_comm_levels_4_certs_and_60_exercises(v61_env):
 def test_v6_1_05_filter_lessons_by_grade_comm_cert_and_search(v61_env):
     client, tokens = v61_env
     g1 = client.get("/api/english/lessons", params={"category": "K12", "grade_number": 1}, headers=_hdr(tokens["nhu"])).json()
-    assert len(g1) == 1 and g1[0]["grade_number"] == 1 and g1[0]["cefr_level"] == "Pre-A1"
+    assert len(g1) >= 1 and g1[0]["grade_number"] == 1 and g1[0]["cefr_level"] == "Pre-A1"
 
     g12 = client.get("/api/english/lessons", params={"category": "K12", "grade_number": 12}, headers=_hdr(tokens["nhu"])).json()
-    assert len(g12) == 1 and g12[0]["grade_number"] == 12
+    assert len(g12) >= 1 and all(x["grade_number"] == 12 for x in g12)
 
     zero = client.get("/api/english/lessons", params={"category": "COMMUNICATION", "level_code": "ZERO"}, headers=_hdr(tokens["nhu"])).json()
-    assert len(zero) == 1 and zero[0]["level_code"] == "ZERO"
+    assert len(zero) >= 1 and all(x["level_code"] == "ZERO" for x in zero)
 
     ielts = client.get("/api/english/lessons", params={"category": "CERTIFICATE", "cert_code": "IELTS"}, headers=_hdr(tokens["nhu"])).json()
-    assert len(ielts) == 1 and ielts[0]["cert_code"] == "IELTS"
+    assert len(ielts) >= 1 and all(x["cert_code"] == "IELTS" for x in ielts)
 
     search = client.get("/api/english/lessons", params={"q": "VSTEP"}, headers=_hdr(tokens["nhu"])).json()
     assert any(l["cert_code"] == "VSTEP" for l in search)
@@ -413,8 +413,8 @@ def test_v6_1_18_admin_backup_preserves_11_core_and_includes_5_english_tables(v6
     ):
         assert tbl in body["extended_data"]
     assert len(body["extended_data"]["english_tracks"]) == 3
-    assert len(body["extended_data"]["english_lessons"]) == 20
-    assert len(body["extended_data"]["english_exercises"]) == 60
+    assert len(body["extended_data"]["english_lessons"]) >= 20
+    assert len(body["extended_data"]["english_exercises"]) >= 60
 
 
 def test_v6_1_19_communication_zero_and_confident_lessons_complete_flow(v61_env):

@@ -2848,6 +2848,160 @@ def _migration_v7_3_0_demo_personas(conn: sqlite3.Connection) -> None:
         raise RuntimeError(f"Vi phạm khóa ngoại sau migration v7.3.0: {[dict(r) for r in fk_issues]}")
 
 
+ML_TRAINING_RUNS_V8_COLUMNS = [
+    ("roc_auc_ovr", "REAL"),
+    ("benchmarks_json", "TEXT"),
+    ("per_class_json", "TEXT"),
+    ("selected_classifier", "TEXT"),
+    ("selected_regressor", "TEXT"),
+]
+
+
+def _migration_v8_0_0_ml_benchmark_rag(conn: sqlite3.Connection) -> None:
+    """Migration V8.0-A: Mở rộng ml_training_runs lưu AutoML Benchmark, ROC-AUC OvR & Per-Class metrics."""
+    _ensure_columns(conn, "ml_training_runs", ML_TRAINING_RUNS_V8_COLUMNS)
+    fk_issues = conn.execute("PRAGMA foreign_key_check;").fetchall()
+    if fk_issues:
+        raise RuntimeError(f"Vi phạm khóa ngoại sau migration v8.0.0: {[dict(r) for r in fk_issues]}")
+
+
+V8_0_1_WRITING_TABLE_DDL = """
+CREATE TABLE IF NOT EXISTS english_writing_submissions (
+    submission_id   INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id         INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    exam_type       TEXT NOT NULL CHECK(exam_type IN ('IELTS_TASK2', 'VSTEP_LETTER', 'VSTEP_ESSAY', 'THPT_PARAGRAPH', 'CUSTOM')),
+    prompt_title    TEXT NOT NULL,
+    essay_text      TEXT NOT NULL,
+    word_count      INTEGER NOT NULL CHECK(word_count > 0),
+    overall_score   REAL NOT NULL CHECK(overall_score BETWEEN 0 AND 10),
+    criteria_json   TEXT NOT NULL,
+    feedback_json   TEXT NOT NULL,
+    ai_source       TEXT NOT NULL,
+    created_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_writing_submissions_user
+    ON english_writing_submissions(user_id, submission_id DESC);
+"""
+
+
+def _ensure_v8_0_b_content_seeded(conn: sqlite3.Connection) -> bool:
+    """Nạp idempotent kho học liệu mở rộng V8.0-B (50 bài 5E, 21 đề 2025, 30 bài Coding, 30 bài English)."""
+    if not (_table_exists(conn, "disciplines") and _table_exists(conn, "lessons") and _table_exists(conn, "quizzes")):
+        return False
+    from app.core.seed_v8_0_b_stem_expansion import seed_v8_0_b_stem_expansion
+
+    changed = bool(seed_v8_0_b_stem_expansion(conn))
+
+    if _table_exists(conn, "coding_lessons") and _table_exists(conn, "english_lessons"):
+        from app.core.seed_v8_0_b_coding_english import seed_v8_0_b_coding_english
+
+        seed_v8_0_b_coding_english(conn)
+    return changed
+
+
+def _migration_v8_0_1_content_writing_integration(conn: sqlite3.Connection) -> None:
+    """Migration V8.0-B: Tạo bảng english_writing_submissions, bơm kho học liệu đa môn, chuẩn hóa hs_nhu lớp 8 & làm mới RAG."""
+    conn.executescript(V8_0_1_WRITING_TABLE_DDL)
+    _ensure_v8_0_b_content_seeded(conn)
+    # Đồng bộ lại khối lớp mặc định cho hs_nhu đúng 1 lần trong migration để khớp nhãn "Mặc định • Lớp 8"
+    if _table_exists(conn, "users"):
+        conn.execute(
+            "UPDATE users SET grade_level = 8, preferred_textbook = 'KNTT' WHERE username = 'hs_nhu'"
+        )
+    fk_issues = conn.execute("PRAGMA foreign_key_check;").fetchall()
+    if fk_issues:
+        raise RuntimeError(f"Vi phạm khóa ngoại sau migration v8.0.1: {[dict(r) for r in fk_issues]}")
+
+
+V8_0_2_FOCUS_TABLE_DDL = """
+CREATE TABLE IF NOT EXISTS focus_sessions (
+    session_id      INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id         INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    mode_label      TEXT NOT NULL CHECK(mode_label IN ('POMODORO_25','DEEP_50','SPRINT_15','CUSTOM')),
+    focus_minutes   INTEGER NOT NULL CHECK(focus_minutes BETWEEN 5 AND 180),
+    subject_tag     TEXT,
+    goal_text       TEXT,
+    tasks_completed INTEGER NOT NULL DEFAULT 0,
+    status          TEXT NOT NULL DEFAULT 'COMPLETED' CHECK(status IN ('COMPLETED','ABANDONED')),
+    xp_awarded      INTEGER NOT NULL DEFAULT 0,
+    completed_at    DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_focus_sessions_user_completed
+    ON focus_sessions(user_id, completed_at DESC);
+"""
+
+
+def _ensure_v8_0_c_focus_seeded(conn: sqlite3.Connection) -> bool:
+    """Seed idempotent 2–4 phiên Pomodoro mẫu trong 14 ngày gần nhất cho hs_xuatsac, hs_kha, hs_chuyencode."""
+    if not (_table_exists(conn, "focus_sessions") and _table_exists(conn, "users")):
+        return False
+
+    from datetime import datetime, timedelta
+
+    now = datetime.now()
+    demo_seeds = {
+        "hs_xuatsac": [
+            ("DEEP_50", 50, "Vật lý", "Giải trọn bộ 3 bài toán Dao động điều hòa & Con lắc đơn", 3, 35, 1),
+            ("POMODORO_25", 25, "Toán học Ứng dụng", "Ôn tập tích phân & ứng dụng tính diện tích hình phẳng", 2, 20, 3),
+            ("DEEP_50", 50, "Tin học & Thuật toán", "Luyện đồ thị BFS/DFS và tối ưu độ phức tạp", 4, 35, 5),
+            ("POMODORO_25", 25, "Tiếng Anh", "Viết bài IELTS Task 2 chủ đề AI trong giáo dục", 2, 20, 8),
+        ],
+        "hs_kha": [
+            ("POMODORO_25", 25, "Sinh học", "Ôn sơ đồ lai Mendel và kiểm định tỷ lệ phân ly 3:1", 2, 20, 2),
+            ("POMODORO_25", 25, "Hóa học", "Thực hành bài tập chuẩn độ Axit–Bazơ và thang pH", 3, 20, 4),
+            ("SPRINT_15", 15, "Tiếng Anh", "Luyện phát âm 10 câu giao tiếp học thuật STEM", 2, 20, 9),
+        ],
+        "hs_chuyencode": [
+            ("DEEP_50", 50, "Học Lập trình", "Hoàn thiện chuỗi bài tập con trỏ C++ và đệ quy Python", 4, 35, 1),
+            ("POMODORO_25", 25, "Cơ khí & Robotics", "Kiểm chứng bài toán động học ngược cánh tay robot 2-DOF", 2, 20, 4),
+            ("POMODORO_25", 25, "Toán học Ứng dụng", "Ôn tập tổ hợp và xác suất phân phối nhị thức", 2, 20, 7),
+        ],
+    }
+
+    inserted = False
+    for username, sessions in demo_seeds.items():
+        u_row = conn.execute(
+            "SELECT user_id FROM users WHERE username = ?",
+            (username,),
+        ).fetchone()
+        if not u_row:
+            continue
+        uid = int(u_row["user_id"])
+        existing_cnt = int(
+            conn.execute(
+                "SELECT COUNT(*) AS c FROM focus_sessions WHERE user_id = ?",
+                (uid,),
+            ).fetchone()["c"]
+        )
+        if existing_cnt > 0:
+            continue
+        for mode_label, mins, subj, goal, tasks_done, xp_val, days_ago in sessions:
+            ts = (now - timedelta(days=days_ago)).replace(hour=19, minute=30, second=0, microsecond=0)
+            conn.execute(
+                """
+                INSERT INTO focus_sessions (
+                    user_id, mode_label, focus_minutes, subject_tag,
+                    goal_text, tasks_completed, status, xp_awarded, completed_at
+                )
+                VALUES (?, ?, ?, ?, ?, ?, 'COMPLETED', ?, ?)
+                """,
+                (uid, mode_label, mins, subj, goal, tasks_done, xp_val, ts.strftime("%Y-%m-%d %H:%M:%S")),
+            )
+            inserted = True
+    return inserted
+
+
+def _migration_v8_0_2_focus_studio(conn: sqlite3.Connection) -> None:
+    """Migration V8.0-C: Tạo bảng 3NF focus_sessions cho Phòng Tập trung Pomodoro và seed dữ liệu mẫu demo."""
+    conn.executescript(V8_0_2_FOCUS_TABLE_DDL)
+    _ensure_v8_0_c_focus_seeded(conn)
+    fk_issues = conn.execute("PRAGMA foreign_key_check;").fetchall()
+    if fk_issues:
+        raise RuntimeError(f"Vi phạm khóa ngoại sau migration v8.0.2: {[dict(r) for r in fk_issues]}")
+
+
 MIGRATIONS: List[Tuple[str, str, Callable[[sqlite3.Connection], None]]] = [
     (
         "v2.0.0_multi_format_and_learning",
@@ -2909,6 +3063,21 @@ MIGRATIONS: List[Tuple[str, str, Callable[[sqlite3.Connection], None]]] = [
         "Bổ sung 6 hồ sơ học sinh demo đa học lực (Xuất sắc, Khá, Trung bình, Yếu cảnh báo ML, Chuyên Code, Đầu cấp)",
         _migration_v7_3_0_demo_personas,
     ),
+    (
+        "v8.0.0_ml_benchmark_rag",
+        "Mở rộng ml_training_runs lưu AutoML Benchmark (4 phân loại + 3 hồi quy), ROC-AUC OvR, Per-Class metrics & Local Vector RAG V8.0-A",
+        _migration_v8_0_0_ml_benchmark_rag,
+    ),
+    (
+        "v8.0.1_content_writing_integration",
+        "Mở rộng 50 bài 5E cân bằng 8 môn, 21 đề 2025, 30 bài Coding, 30 bài English, bảng AI Writing Coach & làm mới Local Vector RAG V8.0-B",
+        _migration_v8_0_1_content_writing_integration,
+    ),
+    (
+        "v8.0.2_focus_studio",
+        "Tạo bảng 3NF focus_sessions cho Phòng Tập trung Tự học Pomodoro + Web Audio & seed dữ liệu mẫu demo V8.0-C",
+        _migration_v8_0_2_focus_studio,
+    ),
 ]
 
 
@@ -2950,7 +3119,16 @@ def run_migrations(conn: sqlite3.Connection) -> List[str]:
     _ensure_v6_0_coding_seeded(conn)
     _ensure_v6_1_english_seeded(conn)
     _ensure_v7_3_demo_personas_seeded(conn)
+    v8b_changed = _ensure_v8_0_b_content_seeded(conn)
+    _ensure_v8_0_c_focus_seeded(conn)
     conn.commit()
+    if newly_applied or v8b_changed:
+        try:
+            from app.ai_engine import rag_engine
+
+            rag_engine.refresh_index(conn)
+        except Exception:
+            pass
     return newly_applied
 
 

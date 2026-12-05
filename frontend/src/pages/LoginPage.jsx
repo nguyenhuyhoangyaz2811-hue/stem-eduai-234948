@@ -18,7 +18,7 @@ import LoginPreviewCanvas from '../components/Auth/LoginPreviewCanvas';
 import DisciplineArt from '../components/UI/DisciplineArt';
 import StemMascot from '../components/UI/StemMascot';
 import ThemeToggle from '../components/UI/ThemeToggle';
-import { DISCIPLINE_META, GRADE_LEVELS, getDisciplineColor } from '../constants/stemConstants';
+import { APP_RELEASE_LABEL, DISCIPLINE_META, GRADE_LEVELS, getDisciplineColor } from '../constants/stemConstants';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 
@@ -196,7 +196,7 @@ export default function LoginPage() {
             </div>
             <div>
               <p className="font-heading text-[17px] font-extrabold text-ink leading-tight">
-                STEM-EduAI V7.3
+                STEM-EduAI {APP_RELEASE_LABEL}
               </p>
               <p className="text-[11.5px] text-ink-secondary">
                 Đề tài 125 • Khoa CNTT — Trường ĐH Nam Cần Thơ

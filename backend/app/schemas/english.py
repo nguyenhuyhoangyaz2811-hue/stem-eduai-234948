@@ -5,6 +5,7 @@ EnglishCategory = Literal["K12", "COMMUNICATION", "CERTIFICATE"]
 CommLevelCode = Literal["ZERO", "BASIC", "CONVERSATIONAL", "CONFIDENT"]
 CertCode = Literal["IELTS", "TOEIC", "VSTEP", "CAMBRIDGE"]
 AccentCode = Literal["en-US", "en-GB"]
+WritingExamType = Literal["IELTS_TASK2", "VSTEP_LETTER", "VSTEP_ESSAY", "THPT_PARAGRAPH", "CUSTOM"]
 
 
 class EnglishPreferencesUpdate(BaseModel):
@@ -49,3 +50,12 @@ class SpeakingEvaluateRequest(BaseModel):
     target_sentence: str = Field(..., min_length=2, max_length=500)
     spoken_text: str = Field(default="", max_length=500)
     accent: AccentCode = Field(default="en-US")
+
+
+class WritingEvaluateRequest(BaseModel):
+    """Dữ liệu nộp bài viết Tiếng Anh chấm 4 tiêu chí IELTS / VSTEP / THPT (V8.0-B)."""
+
+    exam_type: WritingExamType = Field(default="IELTS_TASK2")
+    prompt_id: Optional[str] = Field(default=None, max_length=80)
+    prompt_title: str = Field(..., min_length=3, max_length=200)
+    essay_text: str = Field(..., min_length=10, max_length=15000)

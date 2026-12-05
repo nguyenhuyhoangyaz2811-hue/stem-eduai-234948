@@ -9,10 +9,11 @@ import {
   Send,
   Volume2,
 } from 'lucide-react';
+import EmptyStateCard from '../UI/EmptyStateCard';
 import StemMascot from '../UI/StemMascot';
 import { useToast } from '../UI/Toast';
-import { triggerCelebration } from '../../constants/stemConstants';
-import { evaluateEnglishSpeaking } from '../../services/api';
+import { formatDateTimeVN, triggerCelebration } from '../../constants/stemConstants';
+import { evaluateEnglishSpeaking, getEnglishSpeakingHistory } from '../../services/api';
 import { speakText, stopSpeech } from '../../utils/speechHelper';
 import {
   isSpeechRecognitionSupported,
@@ -46,8 +47,21 @@ export default function SpeakingCoachPanel({
   const [evaluating, setEvaluating] = useState(false);
   const [result, setResult] = useState(null);
   const [micError, setMicError] = useState('');
+  const [history, setHistory] = useState([]);
 
   const activePrompt = prompts[activeIdx] || prompts[0] || null;
+
+  const refreshHistory = () => {
+    getEnglishSpeakingHistory(5)
+      .then((data) => {
+        setHistory(Array.isArray(data?.items) ? data.items : Array.isArray(data) ? data : []);
+      })
+      .catch(() => {});
+  };
+
+  useEffect(() => {
+    refreshHistory();
+  }, [lessonId]);
 
   useEffect(() => {
     setActiveIdx(0);
@@ -76,6 +90,7 @@ export default function SpeakingCoachPanel({
         accent,
       });
       setResult(data);
+      refreshHistory();
       if (Number(data.accuracy_pct) >= 75) {
         triggerCelebration();
       }
@@ -349,6 +364,44 @@ export default function SpeakingCoachPanel({
             <b className="text-primary">Nhận xét: </b>
             {result.feedback_vi}
           </p>
+        </div>
+      )}
+
+      {/* Lịch sử luyện nói gần đây hoặc Empty State Pando */}
+      {!compact && (
+        <div className="card-paper p-4 space-y-2.5">
+          <div className="flex items-center justify-between text-[13px]">
+            <span className="font-heading font-extrabold text-ink">
+              Lịch sử luyện nói gần đây ({history.length})
+            </span>
+          </div>
+          {history.length === 0 ? (
+            <EmptyStateCard
+              compact
+              mood="thinking"
+              title="Chưa có lịch sử luyện nói"
+              description="Bấm nút thu âm giọng nói hoặc nhập câu đọc mẫu phía trên để chấm phát âm từng từ và nhận +15 XP khi đạt từ 75%."
+            />
+          ) : (
+            <div className="divide-y divide-bordersubtle">
+              {history.slice(0, 5).map((item) => (
+                <div
+                  key={item.attempt_id}
+                  className="py-2 flex items-center justify-between gap-3 text-[12.5px]"
+                >
+                  <div className="min-w-0">
+                    <p className="font-semibold text-ink truncate">{item.target_sentence}</p>
+                    <p className="text-[11px] text-ink-muted tabular-nums">
+                      {item.accent || 'en-US'} • {formatDateTimeVN(item.created_at)}
+                    </p>
+                  </div>
+                  <span className="px-2 py-0.5 rounded-md bg-primary-soft text-primary font-mono text-[12px] font-extrabold shrink-0 tabular-nums">
+                    {item.accuracy_pct}%
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>

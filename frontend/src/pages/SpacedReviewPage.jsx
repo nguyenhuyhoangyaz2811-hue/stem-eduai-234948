@@ -2,8 +2,6 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   AlertCircle,
   BookMarked,
-  Brain,
-  CheckCircle2,
   Eye,
   Plus,
   RefreshCw,
@@ -12,9 +10,9 @@ import {
 } from 'lucide-react';
 import AppShell from '../components/Layout/AppShell';
 import MathMarkdown from '../components/UI/MathMarkdown';
+import EmptyStateCard from '../components/UI/EmptyStateCard';
 import Modal from '../components/UI/Modal';
-import { CardSkeleton } from '../components/UI/Skeleton';
-import StemMascot from '../components/UI/StemMascot';
+import PageSkeleton from '../components/UI/PageSkeleton';
 import { useToast } from '../components/UI/Toast';
 import api from '../services/api';
 import {
@@ -268,54 +266,25 @@ export default function SpacedReviewPage() {
       )}
 
       {loading ? (
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
-          <div className="xl:col-span-8">
-            <CardSkeleton lines={6} />
-          </div>
-          <div className="xl:col-span-4 space-y-4">
-            <CardSkeleton lines={4} />
-          </div>
-        </div>
+        <PageSkeleton variant="lesson" />
       ) : (
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
           {/* Cột trái 8/12: Sân khấu ôn thẻ SM-2 */}
           <div className="xl:col-span-8 space-y-4">
             {!activeCard ? (
-              <section className="bg-surface border border-borderline rounded-lg p-8 text-center space-y-3.5">
-                <div className="flex justify-center">
-                  <StemMascot size="md" mood="cheer" />
-                </div>
-                <div className="pill-playful px-3 py-1 bg-success-soft border-emerald-400/70 text-[12.5px] text-success">
-                  <CheckCircle2 size={15.5} strokeWidth={2.2} />
-                  <span>Hoàn thành mục tiêu ôn tập hôm nay</span>
-                </div>
-                <h2 className="font-heading text-[21px] font-extrabold text-primary">
-                  Không còn thẻ công thức hay câu sai nào đến hạn trong bộ lọc này
-                </h2>
-                <p className="text-[13.5px] text-ink-secondary max-w-xl mx-auto">
-                  {deck.next_upcoming_at
-                    ? `Đợt ôn tập theo chu kỳ SM-2 tiếp theo dự kiến vào: ${formatDateTimeVN(deck.next_upcoming_at)}.`
-                    : 'Bạn đã ôn qua toàn bộ các thẻ hiện có.'}
-                </p>
-                <div className="pt-2 flex flex-wrap justify-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setDueOnly(false)}
-                    className="btn-tactile-primary px-4 py-2 text-[13px]"
-                  >
-                    <Brain size={15.5} strokeWidth={2.1} />
-                    <span>Ôn tự do toàn bộ bộ thẻ ({deck.total_count})</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setCreateOpen(true)}
-                    className="btn-tactile-secondary px-4 py-2 text-[13px]"
-                  >
-                    <Plus size={15.5} strokeWidth={2.1} />
-                    <span>Tạo thêm thẻ công thức mới</span>
-                  </button>
-                </div>
-              </section>
+              <EmptyStateCard
+                mood="cheer"
+                title="Không còn thẻ công thức hay câu sai nào đến hạn trong bộ lọc này"
+                description={
+                  deck.next_upcoming_at
+                    ? `Hoàn thành mục tiêu ôn tập hôm nay! Đợt ôn tập theo chu kỳ SM-2 tiếp theo dự kiến vào: ${formatDateTimeVN(deck.next_upcoming_at)}.`
+                    : 'Hoàn thành mục tiêu ôn tập hôm nay! Bạn đã ôn qua toàn bộ các thẻ hiện có.'
+                }
+                actionLabel={`Ôn tự do toàn bộ bộ thẻ (${deck.total_count})`}
+                onAction={() => setDueOnly(false)}
+                secondaryActionLabel="Tạo thêm thẻ công thức mới"
+                onSecondaryAction={() => setCreateOpen(true)}
+              />
             ) : (
               <section
                 className="card-tactile p-5 md:p-7 space-y-5"

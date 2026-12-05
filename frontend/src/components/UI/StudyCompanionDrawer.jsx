@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { MessageSquareText, Send, Sparkles, X } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ArrowUpRight, BookOpen, MessageSquareText, Send, Sparkles, X } from 'lucide-react';
 import api from '../../services/api';
 import MathMarkdown from './MathMarkdown';
 
@@ -77,6 +78,9 @@ export default function StudyCompanionDrawer({
           role: 'assistant',
           content: res.data.reply_md,
           source: res.data.source,
+          rag_source: res.data.rag_source,
+          citations: Array.isArray(res.data.citations) ? res.data.citations : [],
+          retrieval_ms: res.data.retrieval_ms,
         },
       ]);
     } catch (err) {
@@ -147,7 +151,11 @@ export default function StudyCompanionDrawer({
         {/* Khu vực hội thoại */}
         <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-3.5">
           {loadingHistory ? (
-            <p className="text-[12.5px] text-ink-muted">Đang tải lịch sử hội thoại...</p>
+            <div className="space-y-2.5 py-1" role="status" aria-busy="true">
+              <div className="skeleton-shimmer h-10 w-4/5 rounded-[10px]" />
+              <div className="skeleton-shimmer h-14 w-11/12 rounded-[10px]" />
+              <div className="skeleton-shimmer h-10 w-2/3 rounded-[10px] ml-auto" />
+            </div>
           ) : messages.length === 0 ? (
             <div className="p-4 rounded-[10px] bg-subtle border border-borderline space-y-1.5 text-[13px] text-ink-secondary">
               <p className="font-semibold text-ink">Chào bạn, mình là Trợ lý STEM!</p>
@@ -174,11 +182,43 @@ export default function StudyCompanionDrawer({
                     {isUser ? (
                       <p className="whitespace-pre-wrap">{msg.content}</p>
                     ) : (
-                      <div className="space-y-1.5">
+                      <div className="space-y-2">
                         <MathMarkdown content={msg.content} className="academic-prose text-[13px]" />
-                        {msg.source && (
-                          <p className="text-[10px] font-mono text-ink-muted pt-1 border-t border-bordersubtle">
-                            Nguồn: {msg.source}
+                        {Array.isArray(msg.citations) && msg.citations.length > 0 && (
+                          <div className="pt-2 border-t border-bordersubtle space-y-1.5">
+                            <p className="inline-flex items-center gap-1 text-[10.5px] font-heading font-extrabold uppercase tracking-wide text-primary">
+                              <BookOpen size={11.5} strokeWidth={2.2} />
+                              <span>Nguồn trích dẫn học liệu (RAG)</span>
+                            </p>
+                            <div className="space-y-1.5">
+                              {msg.citations.slice(0, 3).map((cit, idx) => (
+                                <Link
+                                  key={`${cit.source_type}-${cit.source_id}-${idx}`}
+                                  to={cit.route || '/curriculum'}
+                                  onClick={() => setOpen(false)}
+                                  className="group flex items-start justify-between gap-2 p-2 rounded-[10px] bg-surface border-2 border-borderline hover:border-primary/60 transition duration-150"
+                                >
+                                  <div className="min-w-0 flex-1">
+                                    <p className="text-[12px] font-heading font-bold text-ink group-hover:text-primary leading-snug line-clamp-1">
+                                      {cit.title}
+                                    </p>
+                                    <p className="text-[10.5px] text-ink-muted truncate mt-0.5">
+                                      {cit.subtitle}
+                                    </p>
+                                  </div>
+                                  <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-primary-soft text-primary font-mono text-[10px] font-bold shrink-0 tabular-nums">
+                                    <span>{cit.similarity_pct}%</span>
+                                    <ArrowUpRight size={10.5} strokeWidth={2.2} />
+                                  </span>
+                                </Link>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                        {(msg.rag_source || msg.source) && (
+                          <p className="text-[10px] font-mono text-ink-muted pt-1 border-t border-bordersubtle tabular-nums">
+                            Nguồn: {msg.rag_source || msg.source}
+                            {typeof msg.retrieval_ms === 'number' ? ` · Truy hồi ${msg.retrieval_ms} ms` : ''}
                           </p>
                         )}
                       </div>

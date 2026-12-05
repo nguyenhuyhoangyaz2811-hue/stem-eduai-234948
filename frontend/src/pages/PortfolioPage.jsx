@@ -4,7 +4,10 @@ import {
   AlertCircle,
   Award,
   CheckCircle2,
+  Code2,
+  FileText,
   FlaskConical,
+  Languages,
   Lock,
   Printer,
   RefreshCw,
@@ -15,10 +18,11 @@ import AppShell from '../components/Layout/AppShell';
 import ActivityHeatmap from '../components/UI/ActivityHeatmap';
 import CertificateModal from '../components/UI/CertificateModal';
 import DisciplineArt from '../components/UI/DisciplineArt';
-import { CardSkeleton } from '../components/UI/Skeleton';
+import PageSkeleton from '../components/UI/PageSkeleton';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import {
+  APP_RELEASE_LABEL,
   DISCIPLINE_META,
   TT22_RANK_META,
   formatDateTimeVN,
@@ -108,10 +112,7 @@ export default function PortfolioPage() {
       )}
 
       {loading || !portfolio ? (
-        <div className="space-y-5">
-          <CardSkeleton lines={4} />
-          <CardSkeleton lines={6} />
-        </div>
+        <PageSkeleton variant="dashboard" />
       ) : (
         <div className="space-y-6">
           {/* HÀNG 1: TIÊU ĐỀ HỌC BẠ ĐIỆN TỬ (EDITORIAL BLUEPRINT) */}
@@ -119,7 +120,7 @@ export default function PortfolioPage() {
             <div className="blueprint-header px-6 py-5 border-b border-borderline flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <div className="space-y-1">
                 <p className="text-[11px] font-heading font-extrabold uppercase tracking-wider text-primary">
-                  Học bạ Điện tử Thông tư 22/2021/TT-BGDĐT • STEM-EduAI V7.1
+                  Học bạ Điện tử Thông tư 22/2021/TT-BGDĐT • STEM-EduAI {APP_RELEASE_LABEL}
                 </p>
                 <h2 className="font-heading text-[22px] font-extrabold text-ink">
                   {student.full_name}
@@ -375,6 +376,134 @@ export default function PortfolioPage() {
               })}
             </div>
           </section>
+
+          {/* HÀNG 2B (V8.0-B): THÀNH TÍCH MỞ RỘNG — LẬP TRÌNH · TIẾNG ANH · TÀI LIỆU AI (HIỂN THỊ CẢ BẢN IN A4) */}
+          {portfolio.extended_achievements && (
+            <section className="space-y-3 print-break-inside-avoid">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-heading text-[16.5px] font-bold text-ink">
+                  Thành tích Mở rộng: Lập trình · Tiếng Anh · Tài liệu AI
+                </h2>
+                <span className="text-[12px] text-ink-muted">
+                  Liên thông trực tiếp từ Coding Academy, English Studio &amp; Trợ lý Tài liệu AI
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 tabular-nums">
+                {/* 1. Học Lập trình */}
+                <article className="card-tactile p-4 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="w-9 h-9 rounded-[10px] bg-emerald-500 text-white border-2 border-emerald-700 flex items-center justify-center shrink-0">
+                        <Code2 size={18} strokeWidth={2.1} />
+                      </span>
+                      <div>
+                        <h3 className="font-heading text-[14px] font-extrabold text-ink">Học Lập trình</h3>
+                        <p className="text-[11px] text-ink-muted">
+                          {portfolio.extended_achievements.coding.top_track_name
+                            ? `Thế mạnh: ${portfolio.extended_achievements.coding.top_track_name}`
+                            : 'Python · C · C++ · Java · Web'}
+                        </p>
+                      </div>
+                    </div>
+                    <span className="font-mono text-[13px] font-extrabold text-success">
+                      {portfolio.extended_achievements.coding.progress_pct}%
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 text-center text-[11.5px]">
+                    <div className="p-2 rounded-lg bg-subtle border border-bordersubtle">
+                      <p className="text-ink-muted">Bài hoàn thành</p>
+                      <p className="font-mono font-bold text-ink">
+                        {portfolio.extended_achievements.coding.completed_lessons}/{portfolio.extended_achievements.coding.total_lessons}
+                      </p>
+                    </div>
+                    <div className="p-2 rounded-lg bg-subtle border border-bordersubtle">
+                      <p className="text-ink-muted">Bài tập đã giải</p>
+                      <p className="font-mono font-bold text-success">
+                        {portfolio.extended_achievements.coding.solved_exercises}/{portfolio.extended_achievements.coding.total_exercises}
+                      </p>
+                    </div>
+                  </div>
+                </article>
+
+                {/* 2. Tiếng Anh (Bài học · Nói · Viết) */}
+                <article className="card-tactile p-4 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="w-9 h-9 rounded-[10px] bg-orange-500 text-white border-2 border-orange-700 flex items-center justify-center shrink-0">
+                        <Languages size={18} strokeWidth={2.1} />
+                      </span>
+                      <div>
+                        <h3 className="font-heading text-[14px] font-extrabold text-ink">Tiếng Anh Toàn diện</h3>
+                        <p className="text-[11px] text-ink-muted">
+                          {portfolio.extended_achievements.english.total_practice_runs} lượt Luyện Nói &amp; Viết AI
+                        </p>
+                      </div>
+                    </div>
+                    <span className="font-mono text-[13px] font-extrabold text-accent">
+                      {portfolio.extended_achievements.english.progress_pct}%
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-1.5 text-center text-[11px]">
+                    <div className="p-2 rounded-lg bg-subtle border border-bordersubtle">
+                      <p className="text-ink-muted">Bài học</p>
+                      <p className="font-mono font-bold text-ink">
+                        {portfolio.extended_achievements.english.completed_lessons}/{portfolio.extended_achievements.english.total_lessons}
+                      </p>
+                    </div>
+                    <div className="p-2 rounded-lg bg-subtle border border-bordersubtle">
+                      <p className="text-ink-muted">TB Nói</p>
+                      <p className="font-mono font-bold text-primary">
+                        {portfolio.extended_achievements.english.speaking_attempts > 0
+                          ? `${portfolio.extended_achievements.english.speaking_avg_pct}%`
+                          : '—'}
+                      </p>
+                    </div>
+                    <div className="p-2 rounded-lg bg-subtle border border-bordersubtle">
+                      <p className="text-ink-muted">TB Viết</p>
+                      <p className="font-mono font-bold text-accent">
+                        {portfolio.extended_achievements.english.writing_submissions > 0
+                          ? portfolio.extended_achievements.english.writing_avg_score
+                          : '—'}
+                      </p>
+                    </div>
+                  </div>
+                </article>
+
+                {/* 3. Tài liệu AI & Thẻ SM-2 */}
+                <article className="card-tactile p-4 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="w-9 h-9 rounded-[10px] bg-amber-400 text-[#1A1D26] border-2 border-amber-700 flex items-center justify-center shrink-0">
+                        <FileText size={18} strokeWidth={2.1} />
+                      </span>
+                      <div>
+                        <h3 className="font-heading text-[14px] font-extrabold text-ink">Tài liệu AI cá nhân</h3>
+                        <p className="text-[11px] text-ink-muted">PDF · DOCX · TXT · MD</p>
+                      </div>
+                    </div>
+                    <span className="font-mono text-[13px] font-extrabold text-ai">
+                      {portfolio.extended_achievements.documents.total_documents} tệp
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 text-center text-[11.5px]">
+                    <div className="p-2 rounded-lg bg-subtle border border-bordersubtle">
+                      <p className="text-ink-muted">Đã nạp SM-2</p>
+                      <p className="font-mono font-bold text-success">
+                        {portfolio.extended_achievements.documents.sm2_imported_count} bộ thẻ
+                      </p>
+                    </div>
+                    <div className="p-2 rounded-lg bg-subtle border border-bordersubtle">
+                      <p className="text-ink-muted">Tổng số từ AI đọc</p>
+                      <p className="font-mono font-bold text-ink">
+                        {portfolio.extended_achievements.documents.total_words_analyzed.toLocaleString('vi-VN')}
+                      </p>
+                    </div>
+                  </div>
+                </article>
+              </div>
+            </section>
+          )}
 
           {/* HÀNG 3: THANG TƯ DUY BLOOM + HUY HIỆU + PHIẾU THỰC HÀNH LAB */}
           <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">

@@ -92,6 +92,22 @@ export async function getEnglishSpeakingHistory(limit = 10) {
   return data;
 }
 
+/** Phòng Luyện Viết Tiếng Anh AI chấm 4 tiêu chí IELTS / VSTEP / THPT (V8.0-B) */
+export async function getEnglishWritingPrompts() {
+  const { data } = await api.get('/english/writing/prompts');
+  return data;
+}
+
+export async function evaluateEnglishWriting(payload) {
+  const { data } = await api.post('/english/writing/evaluate', payload, { timeout: 20000 });
+  return data;
+}
+
+export async function getEnglishWritingHistory(limit = 10) {
+  const { data } = await api.get('/english/writing/history', { params: { limit } });
+  return data;
+}
+
 /** Lõi Machine Learning tự huấn luyện .joblib (V7.0) */
 export async function getMLMetrics() {
   const { data } = await api.get('/ml/metrics');
@@ -114,7 +130,23 @@ export async function simulateMLScenario(features) {
 }
 
 export async function retrainMLModels(payload = { seed: 42, include_db_records: true }) {
-  const { data } = await api.post('/ml/retrain', payload);
+  const { data } = await api.post('/ml/retrain', payload, { timeout: 30000 });
+  return data;
+}
+
+/** Gợi ý Lộ trình Cá nhân hóa Đa lĩnh vực & Local Vector RAG (V8.0-A) */
+export async function getMyMLRecommendations() {
+  const { data } = await api.get('/ml/recommendations/me');
+  return data;
+}
+
+export async function askLocalRag(query, topK = 3) {
+  const { data } = await api.post('/ml/rag/ask', { query, top_k: topK });
+  return data;
+}
+
+export async function getLocalRagStatus() {
+  const { data } = await api.get('/ml/rag/status');
   return data;
 }
 
@@ -152,6 +184,17 @@ export async function deleteStudyDocument(docId) {
 
 export async function importDocumentToSM2(docId) {
   const { data } = await api.post(`/documents/${docId}/import-sm2`);
+  return data;
+}
+
+/** Phòng Tập trung Tự học Pomodoro & Thống kê chuyên cần (V8.0-C) */
+export async function createFocusSession(payload) {
+  const { data } = await api.post('/focus/sessions', payload);
+  return data;
+}
+
+export async function getFocusStats() {
+  const { data } = await api.get('/focus/stats');
   return data;
 }
 
