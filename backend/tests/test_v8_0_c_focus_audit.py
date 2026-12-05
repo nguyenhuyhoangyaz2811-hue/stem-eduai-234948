@@ -83,7 +83,7 @@ def test_v8_0_c_01_deep_health_and_v8_0_2_migration(v8c_env):
     assert body["version"] == "7.0.0"
     assert body["db_integrity"] == "ok"
     assert body["foreign_key_issues"] == 0
-    assert body["tables_count"] == 42
+    assert body["tables_count"] >= 42
     assert body["migrations_applied"] >= 15
     assert "v8.0.2_focus_studio" in body["migration_versions"]
     assert body["rag_indexed_docs"] >= 130

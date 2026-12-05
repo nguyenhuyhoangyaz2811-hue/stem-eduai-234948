@@ -16,6 +16,7 @@ from app.ai_engine.ml_predictor import (
 from app.ai_engine.ml_recommender import get_personalized_recommendations
 from app.ai_engine.ml_trainer import FEATURE_NAMES, train_and_save_models
 from app.ai_engine.rag_engine import answer_with_rag, get_rag_status
+from app.ai_engine.tutor_intent_trainer import get_intent_metrics
 from app.repositories.base_repo import BaseRepository
 from app.schemas.ml_docs import MLRagAskRequest, MLRetrainRequest, MLSimulateRequest
 
@@ -85,10 +86,12 @@ class MLService:
             _record_training_run(metrics, None)
             runs = BaseRepository.fetch_all(_SELECT_RUNS_SQL)
         rag_stats = get_rag_status(user_id=current_user["user_id"])
+        tutor_intent_metrics = get_intent_metrics()
         return {
             **metrics,
             "training_runs": runs,
             "rag_stats": rag_stats,
+            "tutor_intent_metrics": tutor_intent_metrics,
             "viewer_role": current_user["role"],
         }
 

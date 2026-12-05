@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   Award,
   Bell,
@@ -102,6 +103,7 @@ function formatSessionTime(raw) {
 
 export default function StudyFocusPage() {
   const toast = useToast();
+  const [searchParams] = useSearchParams();
   const audioRef = useRef(null);
   const webAudioOk = useMemo(() => isWebAudioSupported(), []);
 
@@ -134,6 +136,29 @@ export default function StudyFocusPage() {
 
   const [stats, setStats] = useState(null);
   const [loadingStats, setLoadingStats] = useState(true);
+
+  // Tự động đọc query params (?minutes=25&subject=...) từ nút Tool-Calling của Pando AI Tutor Pro (V8.2)
+  useEffect(() => {
+    const rawMin = Number(searchParams.get('minutes'));
+    const rawSubj = (searchParams.get('subject') || '').trim();
+    if (Number.isFinite(rawMin) && rawMin >= 5 && rawMin <= 180) {
+      const matchedPreset = FOCUS_MODES.find((m) => m.focusMinutes === rawMin);
+      if (matchedPreset) {
+        setSelectedModeId(matchedPreset.id);
+      }
+      setPhase('FOCUS');
+      setIsRunning(false);
+      setSecondsLeft(Math.round(rawMin) * 60);
+      setEarlyMinutes(Math.round(rawMin));
+    }
+    if (rawSubj) {
+      const exact = SUBJECT_TAGS.find((t) => t.toLowerCase() === rawSubj.toLowerCase());
+      const partial = exact || SUBJECT_TAGS.find((t) => t.toLowerCase().includes(rawSubj.toLowerCase()) || rawSubj.toLowerCase().includes(t.toLowerCase()));
+      if (partial) {
+        setSubjectTag(partial);
+      }
+    }
+  }, [searchParams]);
 
   const tasksCompletedCount = useMemo(
     () => tasks.filter((item) => item.done).length,

@@ -3002,6 +3002,103 @@ def _migration_v8_0_2_focus_studio(conn: sqlite3.Connection) -> None:
         raise RuntimeError(f"Vi phạm khóa ngoại sau migration v8.0.2: {[dict(r) for r in fk_issues]}")
 
 
+V8_1_0_PANDO_TUTOR_DDL = """
+CREATE TABLE IF NOT EXISTS tutor_messages (
+    msg_id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id           INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    role              TEXT NOT NULL CHECK(role IN ('user','assistant')),
+    content           TEXT NOT NULL,
+    intent            TEXT,
+    confidence        REAL,
+    pando_mood        TEXT DEFAULT 'wave',
+    action_links_json TEXT,
+    citations_json    TEXT,
+    current_route     TEXT,
+    ai_source         TEXT,
+    created_at        DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS tutor_study_plans (
+    plan_id       INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id       INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    title         TEXT NOT NULL,
+    duration_days INTEGER NOT NULL CHECK(duration_days BETWEEN 1 AND 30),
+    goal_focus    TEXT,
+    summary_vi    TEXT,
+    is_active     INTEGER NOT NULL DEFAULT 1,
+    created_at    DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS tutor_plan_items (
+    item_id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    plan_id           INTEGER NOT NULL REFERENCES tutor_study_plans(plan_id) ON DELETE CASCADE,
+    day_number        INTEGER NOT NULL CHECK(day_number BETWEEN 1 AND 30),
+    task_title        TEXT NOT NULL,
+    task_detail       TEXT,
+    estimated_minutes INTEGER NOT NULL DEFAULT 15,
+    target_route      TEXT,
+    is_completed      INTEGER NOT NULL DEFAULT 0,
+    completed_at      DATETIME
+);
+
+CREATE INDEX IF NOT EXISTS idx_tutor_messages_user ON tutor_messages(user_id, msg_id DESC);
+CREATE INDEX IF NOT EXISTS idx_tutor_plans_user_active ON tutor_study_plans(user_id, is_active, plan_id DESC);
+CREATE INDEX IF NOT EXISTS idx_tutor_plan_items_plan ON tutor_plan_items(plan_id, day_number, item_id);
+"""
+
+
+def _migration_v8_1_0_pando_ai_tutor(conn: sqlite3.Connection) -> None:
+    """Migration V8.1: Tạo 3 bảng 3NF cho Gia sư AI Toàn năng Pando (tutor_messages, tutor_study_plans, tutor_plan_items)."""
+    conn.executescript(V8_1_0_PANDO_TUTOR_DDL)
+    fk_issues = conn.execute("PRAGMA foreign_key_check;").fetchall()
+    if fk_issues:
+        raise RuntimeError(f"Vi phạm khóa ngoại sau migration v8.1.0: {[dict(r) for r in fk_issues]}")
+
+
+V8_2_0_PANDO_AGENTIC_ACTIVE_LEARNING_DDL = """
+CREATE TABLE IF NOT EXISTS tutor_feedback (
+    feedback_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    msg_id      INTEGER NOT NULL REFERENCES tutor_messages(msg_id) ON DELETE CASCADE,
+    user_id     INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    rating      INTEGER NOT NULL CHECK(rating IN (-1, 1)),
+    comment     TEXT,
+    created_at  DATETIME DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(msg_id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS tutor_active_samples (
+    sample_id        INTEGER PRIMARY KEY AUTOINCREMENT,
+    msg_id           INTEGER REFERENCES tutor_messages(msg_id) ON DELETE SET NULL,
+    utterance_text   TEXT NOT NULL,
+    predicted_intent TEXT NOT NULL,
+    confidence       REAL NOT NULL,
+    corrected_intent TEXT,
+    status           TEXT NOT NULL DEFAULT 'PENDING' CHECK(status IN ('PENDING','APPROVED','IGNORED')),
+    reviewed_by      INTEGER REFERENCES users(user_id) ON DELETE SET NULL,
+    created_at       DATETIME DEFAULT CURRENT_TIMESTAMP,
+    reviewed_at      DATETIME
+);
+
+CREATE INDEX IF NOT EXISTS idx_tutor_feedback_user ON tutor_feedback(user_id, msg_id);
+CREATE INDEX IF NOT EXISTS idx_tutor_active_samples_status ON tutor_active_samples(status, sample_id DESC);
+"""
+
+TUTOR_MESSAGES_V8_2_COLUMNS = [
+    ("reasoning_json", "TEXT"),
+    ("interactive_quiz_json", "TEXT"),
+    ("tool_cards_json", "TEXT"),
+]
+
+
+def _migration_v8_2_0_pando_agentic_active_learning(conn: sqlite3.Connection) -> None:
+    """Migration V8.2: Tạo 2 bảng 3NF tutor_feedback & tutor_active_samples và mở rộng siêu dữ liệu Agentic trên tutor_messages."""
+    conn.executescript(V8_2_0_PANDO_AGENTIC_ACTIVE_LEARNING_DDL)
+    _ensure_columns(conn, "tutor_messages", TUTOR_MESSAGES_V8_2_COLUMNS)
+    fk_issues = conn.execute("PRAGMA foreign_key_check;").fetchall()
+    if fk_issues:
+        raise RuntimeError(f"Vi phạm khóa ngoại sau migration v8.2.0: {[dict(r) for r in fk_issues]}")
+
+
 MIGRATIONS: List[Tuple[str, str, Callable[[sqlite3.Connection], None]]] = [
     (
         "v2.0.0_multi_format_and_learning",
@@ -3077,6 +3174,16 @@ MIGRATIONS: List[Tuple[str, str, Callable[[sqlite3.Connection], None]]] = [
         "v8.0.2_focus_studio",
         "Tạo bảng 3NF focus_sessions cho Phòng Tập trung Tự học Pomodoro + Web Audio & seed dữ liệu mẫu demo V8.0-C",
         _migration_v8_0_2_focus_studio,
+    ),
+    (
+        "v8.1.0_pando_ai_tutor",
+        "Tạo 3 bảng 3NF cho Chatbox Gia sư AI Toàn năng Pando (tutor_messages, tutor_study_plans, tutor_plan_items) V8.1",
+        _migration_v8_1_0_pando_ai_tutor,
+    ),
+    (
+        "v8.2.0_pando_agentic_active_learning",
+        "Tạo 2 bảng 3NF tutor_feedback & tutor_active_samples cho vòng lặp Active Learning và siêu dữ liệu Agentic V8.2",
+        _migration_v8_2_0_pando_agentic_active_learning,
     ),
 ]
 

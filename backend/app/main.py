@@ -2,7 +2,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.ai_engine import competency_classifier, ml_predictor, rag_engine
+from app.ai_engine import competency_classifier, ml_predictor, rag_engine, tutor_intent_trainer
 from app.core.config import settings
 from app.core.database import get_db_connection, init_sqlite_db
 from app.core.middleware import register_system_middlewares
@@ -25,6 +25,7 @@ from app.routers import (
     simulations,
     student,
     subjects,
+    tutor,
 )
 
 
@@ -33,6 +34,7 @@ async def lifespan(app: FastAPI):
     init_sqlite_db()
     ml_predictor.ensure_model_loaded()
     rag_engine.ensure_index_ready()
+    tutor_intent_trainer.ensure_intent_model_loaded()
     yield
 
 
@@ -70,6 +72,7 @@ app.include_router(english.router)
 app.include_router(ml_analytics.router)
 app.include_router(documents.router)
 app.include_router(focus.router)
+app.include_router(tutor.router)
 
 
 @app.get("/api/health", tags=["0. System Health"])
@@ -113,6 +116,7 @@ def deep_health_check():
     ml_model_loaded, ml_accuracy = ml_predictor.is_ml_model_ready()
     loaded_metrics = ml_predictor.get_loaded_metrics() if ml_model_loaded else {}
     rag_info = rag_engine.get_rag_status()
+    tutor_intent_loaded, tutor_intent_accuracy = tutor_intent_trainer.is_intent_model_ready()
 
     return {
         "status": "ok" if (db_integrity == "ok" and fk_issues == 0) else "degraded",
@@ -130,4 +134,6 @@ def deep_health_check():
         "ml_accuracy": ml_accuracy,
         "ml_roc_auc_ovr": float(loaded_metrics.get("roc_auc_ovr") or 0.0),
         "rag_indexed_docs": int(rag_info.get("total_documents") or 0),
+        "tutor_intent_loaded": tutor_intent_loaded,
+        "tutor_intent_accuracy": tutor_intent_accuracy,
     }

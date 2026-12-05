@@ -22,18 +22,27 @@ import threading
 import time
 import unicodedata
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any, Optional
 
 import httpx
+import joblib
 import numpy as np
+from sklearn.decomposition import TruncatedSVD
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
+from sklearn.preprocessing import Normalizer
 
 from app.core import database as core_database
 from app.core.config import settings
 from app.core.sanitizer import sanitize_text
 
 logger = logging.getLogger(__name__)
+
+ARTIFACTS_DIR = Path(__file__).resolve().parent / "artifacts"
+RAG_SEMANTIC_BUNDLE_PATH = ARTIFACTS_DIR / "rag_semantic_bundle.joblib"
+TARGET_EMBEDDING_DIMS = 96
+RRF_K = 40.0
 
 _INDEX_LOCK = threading.Lock()
 _CACHED_INDEX: Optional[dict[str, Any]] = None
@@ -176,7 +185,7 @@ def _load_public_documents(conn: sqlite3.Connection) -> list[dict[str, Any]]:
                     "category": r["discipline_name"] or r["subject_code"],
                     "route": f"/lessons/{r['lesson_id']}",
                     "snippet": _clean_snippet(r["learning_goal"] or r["engage_prompt"] or r["content_md"] or ""),
-                    "body": full_text[:1600],
+                    "body": full_text[:3600],
                     "formulas": _extract_formulas(r["content_md"] or ""),
                     "code_sample": "",
                     "search_text": search_text,
@@ -330,8 +339,82 @@ def _load_public_documents(conn: sqlite3.Connection) -> list[dict[str, Any]]:
     return docs
 
 
+def _semantic_chunk_document(doc: dict[str, Any], target_chars: int = 380) -> list[dict[str, Any]]:
+    """
+    Tách học liệu thành các đoạn tri thức có cấu trúc (Chunks ~250–450 ký tự),
+    giữ nguyên trọn vẹn khối công thức KaTeX ($$...$$) và tiêu đề mục Markdown.
+    """
+    raw_body = (doc.get("body") or doc.get("snippet") or "").strip()
+    if not raw_body:
+        raw_body = doc.get("title") or ""
+
+    # Bảo vệ khối $$...$$ không bị cắt đôi khi tách đoạn theo dòng trống
+    protected = re.sub(
+        r"\$\$.*?\$\$",
+        lambda m: m.group(0).replace("\n", " "),
+        raw_body,
+        flags=re.DOTALL,
+    )
+    paragraphs = [p.strip() for p in re.split(r"\n{1,}", protected) if p.strip()]
+
+    chunk_texts: list[str] = []
+    cur_buf = ""
+    current_heading = ""
+    for para in paragraphs:
+        if para.startswith("#"):
+            if cur_buf and len(cur_buf) >= 160:
+                chunk_texts.append(cur_buf.strip())
+                cur_buf = ""
+            current_heading = para.lstrip("# ").strip()
+            cur_buf = f"{current_heading}: " if current_heading else ""
+            continue
+        candidate = f"{cur_buf}\n{para}".strip() if cur_buf else para
+        if len(candidate) <= target_chars + 90 or len(cur_buf) < 120:
+            cur_buf = candidate
+        else:
+            chunk_texts.append(cur_buf.strip())
+            prefix = f"{current_heading}: " if current_heading and len(current_heading) < 80 else ""
+            cur_buf = f"{prefix}{para}".strip()
+    if cur_buf.strip():
+        chunk_texts.append(cur_buf.strip())
+
+    if not chunk_texts:
+        chunk_texts = [raw_body[:450]]
+
+    chunks: list[dict[str, Any]] = []
+    parent_formulas = doc.get("formulas") or []
+    for idx, c_text in enumerate(chunk_texts):
+        c_formulas = _extract_formulas(c_text) or parent_formulas
+        c_snippet = _clean_snippet(c_text, max_len=260)
+        # Ghép tiêu đề + phân môn vào chuỗi tìm kiếm để mỗi chunk giữ đủ ngữ cảnh môn học
+        c_search = _build_dual_search_text(
+            f"{doc['title']} {doc['title']} {doc['category']} {doc['subtitle']} {c_text}"
+        )
+        chunks.append(
+            {
+                "chunk_id": f"{doc['source_type']}:{doc['source_id']}#c{idx}",
+                "source_type": doc["source_type"],
+                "source_id": doc["source_id"],
+                "title": doc["title"],
+                "subtitle": doc["subtitle"],
+                "category": doc["category"],
+                "route": doc["route"],
+                "snippet": c_snippet,
+                "body": c_text[:1200],
+                "formulas": c_formulas[:3],
+                "code_sample": doc.get("code_sample") or "",
+                "search_text": c_search,
+            }
+        )
+    return chunks
+
+
 def build_knowledge_index(conn: Optional[sqlite3.Connection] = None) -> dict[str, Any]:
-    """Xây dựng và lưu cache ma trận vector TF-IDF cho toàn bộ tri thức công khai trong SQLite."""
+    """
+    Xây dựng chỉ mục Hybrid Dense + Sparse Chunked RAG (V8.2):
+    - Nhánh Sparse: TF-IDF (word 1-2g có dấu + không dấu) trên toàn bộ Semantic Chunks.
+    - Nhánh Dense: TruncatedSVD (LSA Embeddings 96 chiều) + L2 Normalizer, lưu cache rag_semantic_bundle.joblib.
+    """
     global _CACHED_INDEX
     owns_conn = conn is None
     active_conn = conn or core_database.get_db_connection()
@@ -340,14 +423,29 @@ def build_knowledge_index(conn: Optional[sqlite3.Connection] = None) -> dict[str
         db_key = _get_conn_db_key(active_conn)
         docs = _load_public_documents(active_conn)
 
-        corpus = [d["search_text"] for d in docs] if docs else ["stem eduai"]
+        chunks: list[dict[str, Any]] = []
+        for d in docs:
+            chunks.extend(_semantic_chunk_document(d))
+
+        corpus = [c["search_text"] for c in chunks] if chunks else ["stem eduai"]
         vectorizer = TfidfVectorizer(
             ngram_range=(1, 2),
             sublinear_tf=True,
-            max_features=15000,
+            max_features=20000,
             token_pattern=r"(?u)\b[a-zA-Z0-9À-ỹ_]{1,}\b",
         )
-        matrix = vectorizer.fit_transform(corpus)
+        sparse_matrix = vectorizer.fit_transform(corpus)
+
+        # Huấn luyện không gian nhúng vector đặc LSA (TruncatedSVD 96 chiều + L2 Normalizer)
+        max_rank = max(2, min(sparse_matrix.shape[0] - 1, sparse_matrix.shape[1] - 1))
+        n_dims = min(TARGET_EMBEDDING_DIMS, max_rank)
+        svd: Optional[TruncatedSVD] = None
+        normalizer: Optional[Normalizer] = None
+        dense_matrix: Optional[np.ndarray] = None
+        if sparse_matrix.shape[0] >= 3 and sparse_matrix.shape[1] >= 3:
+            svd = TruncatedSVD(n_components=n_dims, random_state=42)
+            normalizer = Normalizer(copy=False)
+            dense_matrix = normalizer.fit_transform(svd.fit_transform(sparse_matrix)).astype(np.float32)
 
         breakdown: dict[str, int] = {
             "LESSON": 0,
@@ -360,11 +458,42 @@ def build_knowledge_index(conn: Optional[sqlite3.Connection] = None) -> dict[str
             breakdown[st] = breakdown.get(st, 0) + 1
 
         built_ms = round((time.perf_counter() - t0) * 1000.0, 1)
+
+        # Đóng gói artifact ngữ nghĩa rag_semantic_bundle.joblib (không ghi đè liên tục trong pytest tạm)
+        try:
+            ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
+            is_temp_db = "temp" in db_key.lower() or "pytest" in db_key.lower()
+            if (not is_temp_db or not RAG_SEMANTIC_BUNDLE_PATH.exists()) and svd is not None and dense_matrix is not None:
+                joblib.dump(
+                    {
+                        "version": "v8.2.0-hybrid-lsa",
+                        "embedding_dims": int(n_dims),
+                        "total_documents": len(docs),
+                        "indexed_chunks": len(chunks),
+                        "vocab_size": int(len(vectorizer.vocabulary_)),
+                        "vectorizer": vectorizer,
+                        "svd": svd,
+                        "normalizer": normalizer,
+                        "dense_shape": list(dense_matrix.shape),
+                    },
+                    RAG_SEMANTIC_BUNDLE_PATH,
+                    compress=3,
+                )
+        except Exception as exc:
+            logger.warning("Không lưu được rag_semantic_bundle.joblib: %s", exc)
+
         idx_obj = {
             "db_key": db_key,
             "docs": docs,
+            "chunks": chunks,
             "vectorizer": vectorizer,
-            "matrix": matrix,
+            "matrix": sparse_matrix,
+            "svd": svd,
+            "normalizer": normalizer,
+            "dense_matrix": dense_matrix,
+            "embedding_dims": int(n_dims if dense_matrix is not None else 0),
+            "indexed_chunks": len(chunks),
+            "retrieval_mode": "HYBRID_SPARSE_DENSE_RRF",
             "breakdown": breakdown,
             "total_documents": len(docs),
             "vocab_size": int(len(vectorizer.vocabulary_)),
@@ -463,73 +592,149 @@ def _search_user_private_documents(
             active_conn.close()
 
 
+_SUBJECT_BOOST_TOKENS: dict[str, tuple[str, ...]] = {
+    "PHYSICS": ("vat ly", "physics"),
+    "CHEMISTRY": ("hoa hoc", "chemistry"),
+    "BIOLOGY": ("sinh hoc", "biology"),
+    "ASTRONOMY": ("thien van", "astronomy"),
+    "COMPUTER_SCIENCE": ("tin hoc", "thuat toan", "computer"),
+    "ELECTRICAL_ENG": ("dien", "electrical"),
+    "MECHANICS_ROBOTICS": ("co khi", "robot", "mechanics"),
+    "APPLIED_MATH": ("toan", "math"),
+    "CODING_PYTHON": ("python",),
+    "CODING_C": ("ngon ngu c", "lap trinh c"),
+    "CODING_CPP": ("c++", "cpp"),
+    "CODING_JAVA": ("java",),
+    "CODING_HTML_CSS": ("html", "css"),
+    "ENGLISH": ("tieng anh", "english", "ielts", "vstep"),
+}
+
+
 def retrieve(
     query: str,
     top_k: int = 3,
     user_id: Optional[int] = None,
     conn: Optional[sqlite3.Connection] = None,
+    subject_code: Optional[str] = None,
 ) -> list[dict[str, Any]]:
     """
-    Truy hồi top_k đoạn tri thức liên quan nhất theo độ tương đồng Cosine TF-IDF (< 30ms).
-    Tự động kết hợp 4 nguồn công khai + tài liệu riêng của chính `user_id` (chống IDOR).
+    Truy hồi Hybrid Dense + Sparse Chunked RAG với Reciprocal Rank Fusion (RRF < 25ms):
+    1. Nhánh Sparse: TF-IDF Cosine trên toàn bộ Semantic Chunks (có dấu + không dấu).
+    2. Nhánh Dense: Cosine Similarity trên vector đặc 96 chiều LSA (TruncatedSVD).
+    3. Hợp nhất hạng RRF: score_RRF(c) = 1/(40 + rank_sparse) + 1/(40 + rank_dense).
+    Tự động trộn tài liệu cá nhân `study_documents` CHỈ của `user_id` hiện tại (chống IDOR).
     """
     clean_q = sanitize_text(query) or ""
     if not clean_q.strip():
         return []
 
     index = ensure_index_ready(conn=conn)
-    docs = index["docs"]
-    if not docs:
+    chunks = index.get("chunks") or index.get("docs") or []
+    if not chunks:
         return []
 
     query_dual = _build_dual_search_text(clean_q)
-    q_vec = index["vectorizer"].transform([query_dual])
-    sims = cosine_similarity(q_vec, index["matrix"]).ravel()
+    q_sparse = index["vectorizer"].transform([query_dual])
+    sparse_sims = cosine_similarity(q_sparse, index["matrix"]).ravel()
 
-    # Cộng điểm thưởng nhẹ khi cụm từ không dấu khớp trực tiếp tiêu đề bài học
+    # Nhánh Dense LSA 96 chiều
+    svd = index.get("svd")
+    normalizer = index.get("normalizer")
+    dense_mat = index.get("dense_matrix")
+    if svd is not None and normalizer is not None and dense_mat is not None:
+        q_dense_raw = svd.transform(q_sparse)
+        if float(np.linalg.norm(q_dense_raw)) > 1e-9:
+            q_dense = normalizer.transform(q_dense_raw).astype(np.float32)
+            dense_sims = (dense_mat @ q_dense.T).ravel()
+        else:
+            dense_sims = np.zeros(len(chunks), dtype=np.float32)
+    else:
+        dense_sims = np.zeros(len(chunks), dtype=np.float32)
+
+    # Tính thứ hạng (1-based) cho RRF
+    n_chunks = len(chunks)
+    sparse_order = np.argsort(-sparse_sims)
+    dense_order = np.argsort(-dense_sims)
+    sparse_rank = np.empty(n_chunks, dtype=np.float64)
+    dense_rank = np.empty(n_chunks, dtype=np.float64)
+    sparse_rank[sparse_order] = np.arange(1, n_chunks + 1, dtype=np.float64)
+    dense_rank[dense_order] = np.arange(1, n_chunks + 1, dtype=np.float64)
+
     q_plain_tokens = [
         t for t in re.findall(r"[a-z0-9_]{2,}", _strip_vi_accents(_normalize_tech_tokens(clean_q)))
         if t not in _VI_EN_STOPWORDS
     ]
-    scored_candidates: list[tuple[float, dict[str, Any]]] = []
-    for idx, base_sim in enumerate(sims):
-        score = float(base_sim)
-        if score <= 0.0 and not q_plain_tokens:
+    subj_tokens = _SUBJECT_BOOST_TOKENS.get((subject_code or "").upper(), ())
+
+    # Chỉ chấm chi tiết tập ứng viên top 40 từ mỗi nhánh để đảm bảo tốc độ < 15ms
+    candidate_indices = set(sparse_order[:40].tolist()) | set(dense_order[:40].tolist())
+    max_possible_rrf = (1.0 / (RRF_K + 1.0)) + (1.0 / (RRF_K + 1.0))
+
+    scored_candidates: list[tuple[float, float, float, float, dict[str, Any]]] = []
+    for idx in candidate_indices:
+        sp = float(sparse_sims[idx])
+        dn = max(0.0, float(dense_sims[idx]))
+        if sp <= 0.005 and dn <= 0.15 and not q_plain_tokens:
             continue
-        doc = docs[idx]
+        chunk = chunks[idx]
+        rrf_val = (1.0 / (RRF_K + float(sparse_rank[idx]))) + (1.0 / (RRF_K + float(dense_rank[idx])))
+        # Điểm hiển thị lai kết hợp sparse + dense + chuẩn hóa RRF
+        combined = 0.52 * sp + 0.24 * dn + 0.24 * (rrf_val / max_possible_rrf)
+
         if q_plain_tokens:
-            title_plain = _strip_vi_accents(_normalize_tech_tokens(f"{doc['title']} {doc['category']}"))
+            title_plain = _strip_vi_accents(_normalize_tech_tokens(f"{chunk['title']} {chunk['category']}"))
             matched_in_title = sum(1 for tok in q_plain_tokens if tok in title_plain)
             if matched_in_title > 0:
-                score = min(0.99, score + 0.12 * (matched_in_title / len(q_plain_tokens)))
-        if score >= 0.025:
-            scored_candidates.append((score, doc))
+                combined = min(0.99, combined + 0.14 * (matched_in_title / len(q_plain_tokens)))
+        if subj_tokens:
+            cat_plain = _strip_vi_accents(f"{chunk['category']} {chunk['subtitle']}".lower())
+            if any(st in cat_plain for st in subj_tokens):
+                combined = min(0.99, combined + 0.08)
+
+        if combined >= 0.05 or sp >= 0.025 or dn >= 0.35:
+            scored_candidates.append((combined, rrf_val, sp, dn, chunk))
 
     # Trộn tài liệu cá nhân của ĐÚNG user_id hiện tại (tuyệt đối không lộ tài liệu người khác)
     if user_id is not None:
         private_hits = _search_user_private_documents(query_dual, user_id=user_id, conn=conn)
-        scored_candidates.extend(private_hits)
+        for p_score, p_doc in private_hits:
+            p_plain = _strip_vi_accents(_normalize_tech_tokens(f"{p_doc['title']} {p_doc['body']}"))
+            tok_ratio = (
+                sum(1 for tok in q_plain_tokens if tok in p_plain) / len(q_plain_tokens)
+                if q_plain_tokens
+                else 0.0
+            )
+            # Chuẩn hóa điểm tài liệu cá nhân cùng thang với điểm lai RRF của khối công khai
+            p_combined = min(0.99, 0.52 * p_score + 0.24 + 0.24 * tok_ratio)
+            scored_candidates.append((p_combined, max(0.04, 0.02 + 0.028 * tok_ratio), p_score, 0.0, p_doc))
 
-    scored_candidates.sort(key=lambda pair: pair[0], reverse=True)
+    scored_candidates.sort(key=lambda tup: tup[0], reverse=True)
 
-    # Nếu câu hỏi quá ngắn/chung chung không khớp ngưỡng, lấy top doc có cosine cao nhất nếu > 0
-    if not scored_candidates and len(sims) > 0:
-        best_idx = int(np.argmax(sims))
-        if float(sims[best_idx]) > 0.0:
-            scored_candidates.append((float(sims[best_idx]), docs[best_idx]))
+    if not scored_candidates and n_chunks > 0:
+        best_idx = int(sparse_order[0])
+        scored_candidates.append(
+            (
+                max(0.05, float(sparse_sims[best_idx])),
+                1.0 / (RRF_K + 1.0),
+                float(sparse_sims[best_idx]),
+                float(dense_sims[best_idx]),
+                chunks[best_idx],
+            )
+        )
 
     results: list[dict[str, Any]] = []
-    seen_routes: set[str] = set()
-    for score, doc in scored_candidates:
+    seen_sources: set[str] = set()
+    for combined, rrf_val, sp, dn, doc in scored_candidates:
         dedup_key = f"{doc['source_type']}:{doc['source_id']}"
-        if dedup_key in seen_routes:
+        if dedup_key in seen_sources:
             continue
-        seen_routes.add(dedup_key)
-        clipped = min(0.99, max(0.0, float(score)))
+        seen_sources.add(dedup_key)
+        clipped = min(0.99, max(0.0, float(combined)))
         results.append(
             {
                 "source_type": doc["source_type"],
                 "source_id": doc["source_id"],
+                "chunk_id": doc.get("chunk_id") or dedup_key,
                 "title": doc["title"],
                 "subtitle": doc["subtitle"],
                 "category": doc["category"],
@@ -539,6 +744,9 @@ def retrieve(
                 "code_sample": doc.get("code_sample") or "",
                 "similarity_score": round(clipped, 4),
                 "similarity_pct": round(clipped * 100.0, 1),
+                "rrf_score": round(float(rrf_val), 5),
+                "sparse_score": round(float(sp), 4),
+                "dense_score": round(float(dn), 4),
                 "route": doc["route"],
             }
         )
@@ -728,8 +936,12 @@ def get_rag_status(
 
     return {
         "index_ready": True,
-        "engine": "TF-IDF (unigram+bigram VI/EN) + Cosine Similarity",
+        "engine": "Hybrid Dense-Sparse Chunked RAG (TF-IDF + 96-dim TruncatedSVD LSA + RRF)",
+        "retrieval_mode": index.get("retrieval_mode", "HYBRID_SPARSE_DENSE_RRF"),
         "total_documents": index["total_documents"],
+        "indexed_chunks": int(index.get("indexed_chunks") or index["total_documents"]),
+        "embedding_dims": int(index.get("embedding_dims") or TARGET_EMBEDDING_DIMS),
+        "semantic_artifact": RAG_SEMANTIC_BUNDLE_PATH.name,
         "vocab_size": index["vocab_size"],
         "built_ms": index["built_ms"],
         "built_at": index["built_at"],
@@ -738,3 +950,11 @@ def get_rag_status(
             "USER_DOCUMENTS": user_docs_count,
         },
     }
+
+
+def get_status(
+    user_id: Optional[int] = None,
+    conn: Optional[sqlite3.Connection] = None,
+) -> dict[str, Any]:
+    """Alias chuẩn hóa trả trạng thái Hybrid Dense-Sparse RAG."""
+    return get_rag_status(user_id=user_id, conn=conn)

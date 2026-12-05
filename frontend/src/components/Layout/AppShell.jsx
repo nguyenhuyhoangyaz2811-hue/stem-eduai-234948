@@ -37,6 +37,7 @@ import api from '../../services/api';
 import CommandSearchModal from '../UI/CommandSearchModal';
 import ConfettiBurst from '../UI/ConfettiBurst';
 import GradeProfileModal from '../UI/GradeProfileModal';
+import PandoTutorWidget from '../UI/PandoTutorWidget';
 import ShortcutHelpModal from '../UI/ShortcutHelpModal';
 import StemToolkitModal from '../UI/StemToolkitModal';
 import ThemeToggle from '../UI/ThemeToggle';
@@ -729,6 +730,7 @@ export default function AppShell({
       <StemToolkitModal open={toolkitOpen} onClose={() => setToolkitOpen(false)} />
       <ShortcutHelpModal open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
       {isStudent && <GradeProfileModal open={gradeModalOpen} onClose={closeGradeModal} />}
+      {user && !presenterMode && <PandoTutorWidget pageTitle={title} />}
     </div>
   );
 }

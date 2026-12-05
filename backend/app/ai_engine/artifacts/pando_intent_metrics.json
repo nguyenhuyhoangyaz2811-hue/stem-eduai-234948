@@ -1,0 +1,439 @@
+{
+  "model_version": "v8.2.0-pando-nlp-pro",
+  "selected_model": "CalibratedLinearSVC",
+  "feature_pipeline": "FeatureUnion(Word TF-IDF 1–2g + Char-wb TF-IDF 3–5g, Dual Accented/Unaccented/Teencode)",
+  "split_strategy": "GroupShuffleSplit 80/20 + 5-Fold GroupKFold (0 Data Leakage)",
+  "trained_at": "2026-12-05T22:23:29Z",
+  "seed": 42,
+  "dataset_size": 2463,
+  "train_size": 1956,
+  "test_size": 507,
+  "active_samples_used": 0,
+  "num_intents": 12,
+  "intents": [
+    {
+      "code": "SYSTEM_HOWTO",
+      "label_vi": "Hướng dẫn hệ thống",
+      "description_vi": "Giải thích chức năng, cách thao tác, phím tắt và điều hướng trong STEM-EduAI."
+    },
+    {
+      "code": "LESSON_CONCEPT_QA",
+      "label_vi": "Giải đáp kiến thức & bài học",
+      "description_vi": "Tra cứu công thức KaTeX, định luật khoa học và nội dung bài học qua Hybrid Dense-Sparse RAG."
+    },
+    {
+      "code": "STUDY_PLAN_CREATE",
+      "label_vi": "Lập kế hoạch học tập",
+      "description_vi": "Sinh lộ trình học 1/3/7 ngày cá nhân hóa và lưu thành checklist theo dõi trong SQLite."
+    },
+    {
+      "code": "DAILY_REMINDER_NEXT",
+      "label_vi": "Nhắc việc & tiến độ hôm nay",
+      "description_vi": "Kiểm tra việc cần làm ngay, hạn ôn SM-2, câu sai tồn đọng và tiến độ cá nhân."
+    },
+    {
+      "code": "MISTAKE_EXAM_COACH",
+      "label_vi": "Gỡ câu sai & chiến thuật thi",
+      "description_vi": "Phân tích lỗ hổng câu sai, chiến thuật đề thi 2025 (Đúng/Sai 4 ý) và nâng điểm Thông tư 22."
+    },
+    {
+      "code": "CODING_ENGLISH_COACH",
+      "label_vi": "Định hướng Lập trình & Tiếng Anh",
+      "description_vi": "Tư vấn lộ trình Python/C/C++/Java/HTML và Tiếng Anh K12, giao tiếp, IELTS/VSTEP."
+    },
+    {
+      "code": "FOCUS_MOTIVATION",
+      "label_vi": "Tập trung Pomodoro & động lực",
+      "description_vi": "Gỡ rối khi mất tập trung, chán nản, khó nhớ công thức và gợi ý phiên Pomodoro."
+    },
+    {
+      "code": "GREETING_META",
+      "label_vi": "Chào hỏi & giới thiệu Pando",
+      "description_vi": "Chào hỏi thân thiện và giới thiệu các năng lực cốt lõi của Gia sư AI Pando."
+    },
+    {
+      "code": "QUIZ_ME_PRACTICE",
+      "label_vi": "Đố vui & Mini-Quiz trong chat",
+      "description_vi": "Ra câu hỏi trắc nghiệm thực tế ngay trong bong bóng chat, chấm điểm bảo mật & cộng XP."
+    },
+    {
+      "code": "COMPARE_DEEP_DIVE",
+      "label_vi": "So sánh & Phân biệt khái niệm",
+      "description_vi": "Lập bảng Markdown đối chiếu bản chất, công thức và lỗi hay nhầm giữa 2 khái niệm."
+    },
+    {
+      "code": "FOLLOWUP_ELABORATE",
+      "label_vi": "Đào sâu & Hỏi nối tiếp đa lượt",
+      "description_vi": "Dùng bộ nhớ 5 lượt gần nhất để cho ví dụ đời sống, giải thích dễ hiểu hơn hoặc tóm tắt ngắn."
+    },
+    {
+      "code": "QUICK_ACTION_TOOL",
+      "label_vi": "Thực thi Công cụ Nhanh (Tool-Calling)",
+      "description_vi": "Lưu ngay kiến thức thành thẻ ôn SM-2 hoặc đặt hẹn phiên Pomodoro 1 chạm."
+    }
+  ],
+  "accuracy": 0.9606,
+  "macro_f1": 0.9603,
+  "precision_macro": 0.9619,
+  "recall_macro": 0.9614,
+  "cv_f1_mean": 0.9363,
+  "benchmarks": [
+    {
+      "name": "CalibratedLinearSVC",
+      "accuracy": 0.9606,
+      "macro_f1": 0.9603,
+      "cv_f1_mean": 0.9363,
+      "train_time_ms": 4094.6,
+      "is_selected": true
+    },
+    {
+      "name": "LogisticRegression",
+      "accuracy": 0.9527,
+      "macro_f1": 0.9526,
+      "cv_f1_mean": 0.9424,
+      "train_time_ms": 7714.0,
+      "is_selected": false
+    },
+    {
+      "name": "ComplementNB",
+      "accuracy": 0.8994,
+      "macro_f1": 0.8955,
+      "cv_f1_mean": 0.883,
+      "train_time_ms": 1499.6,
+      "is_selected": false
+    },
+    {
+      "name": "SGDClassifier",
+      "accuracy": 0.9349,
+      "macro_f1": 0.9348,
+      "cv_f1_mean": 0.9094,
+      "train_time_ms": 1947.8,
+      "is_selected": false
+    }
+  ],
+  "nlp_benchmarks": [
+    {
+      "name": "CalibratedLinearSVC",
+      "accuracy": 0.9606,
+      "macro_f1": 0.9603,
+      "cv_f1_mean": 0.9363,
+      "train_time_ms": 4094.6,
+      "is_selected": true
+    },
+    {
+      "name": "LogisticRegression",
+      "accuracy": 0.9527,
+      "macro_f1": 0.9526,
+      "cv_f1_mean": 0.9424,
+      "train_time_ms": 7714.0,
+      "is_selected": false
+    },
+    {
+      "name": "ComplementNB",
+      "accuracy": 0.8994,
+      "macro_f1": 0.8955,
+      "cv_f1_mean": 0.883,
+      "train_time_ms": 1499.6,
+      "is_selected": false
+    },
+    {
+      "name": "SGDClassifier",
+      "accuracy": 0.9349,
+      "macro_f1": 0.9348,
+      "cv_f1_mean": 0.9094,
+      "train_time_ms": 1947.8,
+      "is_selected": false
+    }
+  ],
+  "per_class_metrics": {
+    "SYSTEM_HOWTO": {
+      "label_vi": "Hướng dẫn hệ thống",
+      "precision": 1.0,
+      "recall": 0.8222,
+      "f1": 0.9024,
+      "support": 45
+    },
+    "LESSON_CONCEPT_QA": {
+      "label_vi": "Giải đáp kiến thức & bài học",
+      "precision": 0.907,
+      "recall": 0.9286,
+      "f1": 0.9176,
+      "support": 42
+    },
+    "STUDY_PLAN_CREATE": {
+      "label_vi": "Lập kế hoạch học tập",
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 42
+    },
+    "DAILY_REMINDER_NEXT": {
+      "label_vi": "Nhắc việc & tiến độ hôm nay",
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 42
+    },
+    "MISTAKE_EXAM_COACH": {
+      "label_vi": "Gỡ câu sai & chiến thuật thi",
+      "precision": 0.9333,
+      "recall": 1.0,
+      "f1": 0.9655,
+      "support": 42
+    },
+    "CODING_ENGLISH_COACH": {
+      "label_vi": "Định hướng Lập trình & Tiếng Anh",
+      "precision": 0.8889,
+      "recall": 0.9524,
+      "f1": 0.9195,
+      "support": 42
+    },
+    "FOCUS_MOTIVATION": {
+      "label_vi": "Tập trung Pomodoro & động lực",
+      "precision": 0.9474,
+      "recall": 0.8571,
+      "f1": 0.9,
+      "support": 42
+    },
+    "GREETING_META": {
+      "label_vi": "Chào hỏi & giới thiệu Pando",
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 42
+    },
+    "QUIZ_ME_PRACTICE": {
+      "label_vi": "Đố vui & Mini-Quiz trong chat",
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 42
+    },
+    "COMPARE_DEEP_DIVE": {
+      "label_vi": "So sánh & Phân biệt khái niệm",
+      "precision": 0.9333,
+      "recall": 1.0,
+      "f1": 0.9655,
+      "support": 42
+    },
+    "FOLLOWUP_ELABORATE": {
+      "label_vi": "Đào sâu & Hỏi nối tiếp đa lượt",
+      "precision": 1.0,
+      "recall": 0.9762,
+      "f1": 0.988,
+      "support": 42
+    },
+    "QUICK_ACTION_TOOL": {
+      "label_vi": "Thực thi Công cụ Nhanh (Tool-Calling)",
+      "precision": 0.9333,
+      "recall": 1.0,
+      "f1": 0.9655,
+      "support": 42
+    }
+  },
+  "confusion_matrix": {
+    "labels": [
+      "SYSTEM_HOWTO",
+      "LESSON_CONCEPT_QA",
+      "STUDY_PLAN_CREATE",
+      "DAILY_REMINDER_NEXT",
+      "MISTAKE_EXAM_COACH",
+      "CODING_ENGLISH_COACH",
+      "FOCUS_MOTIVATION",
+      "GREETING_META",
+      "QUIZ_ME_PRACTICE",
+      "COMPARE_DEEP_DIVE",
+      "FOLLOWUP_ELABORATE",
+      "QUICK_ACTION_TOOL"
+    ],
+    "label_names": [
+      "Hướng dẫn hệ thống",
+      "Giải đáp kiến thức & bài học",
+      "Lập kế hoạch học tập",
+      "Nhắc việc & tiến độ hôm nay",
+      "Gỡ câu sai & chiến thuật thi",
+      "Định hướng Lập trình & Tiếng Anh",
+      "Tập trung Pomodoro & động lực",
+      "Chào hỏi & giới thiệu Pando",
+      "Đố vui & Mini-Quiz trong chat",
+      "So sánh & Phân biệt khái niệm",
+      "Đào sâu & Hỏi nối tiếp đa lượt",
+      "Thực thi Công cụ Nhanh (Tool-Calling)"
+    ],
+    "matrix": [
+      [
+        37,
+        3,
+        0,
+        0,
+        3,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        39,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        42,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        42,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        42,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        40,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        36,
+        0,
+        0,
+        0,
+        0,
+        3
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        42,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        42,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        42,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        41,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        42
+      ]
+    ]
+  },
+  "artifact_files": {
+    "bundle": "pando_intent_bundle.joblib",
+    "metrics": "pando_intent_metrics.json",
+    "dataset": "pando_intent_dataset.csv"
+  }
+}

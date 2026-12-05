@@ -66,7 +66,7 @@ export default function CertificateModal({ open, onClose, student, certificate }
                   TRƯỜNG ĐẠI HỌC NAM CẦN THƠ • KHOA CÔNG NGHỆ THÔNG TIN
                 </p>
                 <p className="text-[11.5px] font-semibold tracking-[0.14em] uppercase text-[#B45309]">
-                  HỆ THỐNG HỖ TRỢ HỌC TẬP STEM-EDUAI V5.0
+                  HỆ THỐNG HỖ TRỢ HỌC TẬP STEM-EDUAI V8.2
                 </p>
               </div>
 

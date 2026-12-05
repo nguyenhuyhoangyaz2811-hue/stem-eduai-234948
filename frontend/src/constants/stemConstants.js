@@ -5,7 +5,7 @@ export function cn(...inputs) {
   return twMerge(clsx(inputs));
 }
 
-export const APP_RELEASE_LABEL = 'V8.0';
+export const APP_RELEASE_LABEL = 'V8.2';
 export const EXAM_TIME_WARNING_RATIO = 0.2;
 export const TOAST_DURATION_MS = 3000;
 export const MIN_GRADE = 6;

@@ -198,4 +198,81 @@ export async function getFocusStats() {
   return data;
 }
 
+/** Gia sư AI Toàn năng Pando AI Tutor (NLP Intent .joblib + System KB + RAG + Planner V8.1) */
+export async function chatWithPandoTutor(payload) {
+  const { data } = await api.post('/tutor/chat', payload, { timeout: 15000 });
+  return data;
+}
+
+export async function getTutorHistory(limit = 30) {
+  const { data } = await api.get('/tutor/history', { params: { limit } });
+  return data;
+}
+
+export async function clearTutorHistory() {
+  const { data } = await api.delete('/tutor/history');
+  return data;
+}
+
+export async function getTutorReminders() {
+  const { data } = await api.get('/tutor/reminders');
+  return data;
+}
+
+export async function getTutorActivePlan() {
+  const { data } = await api.get('/tutor/plans');
+  return data;
+}
+
+export async function generateTutorPlan(payload) {
+  const { data } = await api.post('/tutor/plans/generate', payload);
+  return data;
+}
+
+export async function toggleTutorPlanItem(itemId, isCompleted) {
+  const { data } = await api.patch(`/tutor/plans/items/${itemId}`, {
+    is_completed: Boolean(isCompleted),
+  });
+  return data;
+}
+
+export async function getTutorIntentMetrics() {
+  const { data } = await api.get('/tutor/intent-metrics');
+  return data;
+}
+
+export async function retrainTutorIntentModel(seed = 42) {
+  const { data } = await api.post('/tutor/retrain-intent', { seed }, { timeout: 30000 });
+  return data;
+}
+
+/** Năng lực Agentic & Active Learning của Pando AI Tutor Pro (V8.2) */
+export async function answerTutorMiniQuiz(questionId, selectedOption) {
+  const { data } = await api.post('/tutor/quiz/answer', {
+    question_id: questionId,
+    selected_option: selectedOption,
+  });
+  return data;
+}
+
+export async function createTutorQuickFlashcard(payload) {
+  const { data } = await api.post('/tutor/tools/quick-flashcard', payload);
+  return data;
+}
+
+export async function submitTutorFeedback(payload) {
+  const { data } = await api.post('/tutor/feedback', payload);
+  return data;
+}
+
+export async function getTutorActiveLearning(limit = 30) {
+  const { data } = await api.get('/tutor/active-learning', { params: { limit } });
+  return data;
+}
+
+export async function reviewTutorActiveSample(sampleId, payload) {
+  const { data } = await api.patch(`/tutor/active-learning/${sampleId}`, payload);
+  return data;
+}
+
 export default api;

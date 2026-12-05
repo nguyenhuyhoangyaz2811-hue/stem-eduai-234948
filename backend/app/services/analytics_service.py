@@ -50,6 +50,11 @@ EXTENDED_V2_TABLES = [
     "english_speaking_attempts",
     "english_writing_submissions",
     "focus_sessions",
+    "tutor_messages",
+    "tutor_study_plans",
+    "tutor_plan_items",
+    "tutor_feedback",
+    "tutor_active_samples",
 ]
 _ALLOWED_TABLES_WHITELIST = frozenset(ALL_TABLES_3NF + EXTENDED_V2_TABLES)
 

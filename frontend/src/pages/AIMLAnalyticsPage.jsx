@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   Database,
   Loader2,
+  MessageSquare,
   Play,
   RefreshCw,
   Search,
@@ -39,7 +40,10 @@ import {
   askLocalRag,
   getAllStudentsMLPrediction,
   getMLMetrics,
+  getTutorActiveLearning,
   retrainMLModels,
+  retrainTutorIntentModel,
+  reviewTutorActiveSample,
   simulateMLScenario,
 } from '../services/api';
 
@@ -215,6 +219,10 @@ export default function AIMLAnalyticsPage() {
   const [students, setStudents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [retraining, setRetraining] = useState(false);
+  const [retrainingIntent, setRetrainingIntent] = useState(false);
+  const [activeLearning, setActiveLearning] = useState(null);
+  const [sampleDraftLabels, setSampleDraftLabels] = useState({});
+  const [reviewingSampleId, setReviewingSampleId] = useState(null);
   const [error, setError] = useState('');
 
   // Bộ giả lập What-If trực tiếp gọi .joblib
@@ -244,11 +252,20 @@ export default function AIMLAnalyticsPage() {
     setLoading(true);
     setError('');
     try {
-      const [mData, stData] = await Promise.all([
+      const [mData, stData, alData] = await Promise.all([
         getMLMetrics(),
         getAllStudentsMLPrediction(),
+        getTutorActiveLearning(25).catch(() => null),
       ]);
       setMetrics(mData);
+      if (alData) {
+        setActiveLearning(alData);
+        const initDrafts = {};
+        (alData.items || []).forEach((s) => {
+          initDrafts[s.sample_id] = s.corrected_intent || s.predicted_intent;
+        });
+        setSampleDraftLabels(initDrafts);
+      }
       const stList = Array.isArray(stData) ? stData : [];
       setStudents(stList);
       setSelectedStudentId((prev) => prev ?? stList[0]?.user_id ?? null);
@@ -326,6 +343,47 @@ export default function AIMLAnalyticsPage() {
       toast.error(err.response?.data?.detail || 'Không thể huấn luyện lại mô hình.');
     } finally {
       setRetraining(false);
+    }
+  };
+
+  const handleRetrainIntent = async () => {
+    if (!isAdmin || retrainingIntent) return;
+    setRetrainingIntent(true);
+    try {
+      const res = await retrainTutorIntentModel(42);
+      setMetrics((prev) => (prev ? { ...prev, tutor_intent_metrics: res } : prev));
+      const alData = await getTutorActiveLearning(25).catch(() => null);
+      if (alData) setActiveLearning(alData);
+      toast.success(
+        `Huấn luyện lại 4 thuật toán NLP thành công! Quán quân ${res.selected_model} • Accuracy ${(res.accuracy * 100).toFixed(1)}% • Đã nạp ${res.active_samples_used || 0} mẫu Active Learning.`
+      );
+    } catch (err) {
+      toast.error(err.response?.data?.detail || 'Không thể huấn luyện lại mô hình NLP Pando.');
+    } finally {
+      setRetrainingIntent(false);
+    }
+  };
+
+  const handleReviewSample = async (sampleId, nextStatus) => {
+    if (!isAdmin || reviewingSampleId) return;
+    setReviewingSampleId(sampleId);
+    try {
+      const chosenIntent = sampleDraftLabels[sampleId];
+      await reviewTutorActiveSample(sampleId, {
+        status: nextStatus,
+        corrected_intent: nextStatus === 'APPROVED' ? chosenIntent : null,
+      });
+      const alData = await getTutorActiveLearning(25).catch(() => null);
+      if (alData) setActiveLearning(alData);
+      toast.success(
+        nextStatus === 'APPROVED'
+          ? `Đã duyệt mẫu #${sampleId} với nhãn ${chosenIntent}. Bấm Huấn luyện lại NLP để nạp vào .joblib!`
+          : `Đã bỏ qua mẫu #${sampleId}.`
+      );
+    } catch (err) {
+      toast.error(err.response?.data?.detail || 'Không cập nhật được mẫu Active Learning.');
+    } finally {
+      setReviewingSampleId(null);
     }
   };
 
@@ -1009,17 +1067,20 @@ export default function AIMLAnalyticsPage() {
                 <BookOpen size={18} strokeWidth={2} className="text-primary shrink-0 mt-0.5" />
                 <div>
                   <h3 className="font-heading text-[15.5px] font-extrabold text-ink">
-                    Kiểm thử Động cơ Local Vector RAG Xuyên Toàn Hệ thống (TF-IDF + Cosine)
+                    Kiểm thử Động cơ Hybrid Dense-Sparse Chunked RAG (TF-IDF + 96-dim LSA + RRF)
                   </h3>
                   <p className="text-[12px] text-ink-secondary">
-                    Truy hồi tri thức trực tiếp từ SQLite kèm trích dẫn nguồn bài học thật trong &lt; 30ms — hoạt động 100% kể cả khi không có Internet hay Groq API Key
+                    Tách đoạn tri thức giữ trọn KaTeX, hợp nhất hạng từ khóa &amp; vector ngữ nghĩa 96 chiều bằng Reciprocal Rank Fusion (&lt; 25ms, 100% offline)
                   </p>
                 </div>
               </div>
               {ragStats && (
                 <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-mono tabular-nums">
                   <span className="pill-playful px-2.5 py-0.5 bg-primary-soft border-primary/40 text-primary">
-                    {ragStats.total_documents} học liệu đã lập chỉ mục
+                    {ragStats.indexed_chunks || ragStats.total_documents} đoạn / {ragStats.total_documents} học liệu
+                  </span>
+                  <span className="px-2 py-0.5 rounded-md bg-success-soft border border-emerald-400/50 text-success font-bold">
+                    {ragStats.embedding_dims || 96}-dim LSA · RRF
                   </span>
                   <span className="px-2 py-0.5 rounded-md bg-subtle border border-borderline text-ink-secondary">
                     5E: {ragStats.breakdown?.LESSON ?? 0} · Lab: {ragStats.breakdown?.SIMULATION ?? 0} · Code: {ragStats.breakdown?.CODING ?? 0} · Anh: {ragStats.breakdown?.ENGLISH ?? 0}
@@ -1129,6 +1190,229 @@ export default function AIMLAnalyticsPage() {
               </div>
             )}
           </section>
+
+          {/* Thẻ Siêu Mô hình NLP 12 Ý định + Đối chứng 4 Thuật toán + Active Learning (V8.2) */}
+          {metrics?.tutor_intent_metrics && (
+            <section className="card-tactile p-5 space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-bordersubtle">
+                <div className="flex items-start gap-2.5 min-w-0">
+                  <div className="w-9 h-9 rounded-[11px] bg-primary-soft border border-primary/35 text-primary flex items-center justify-center shrink-0 mt-0.5">
+                    <MessageSquare size={17} strokeWidth={2.2} aria-hidden="true" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="font-heading text-[15.5px] font-extrabold text-ink">
+                        Mô hình NLP 12 Ý định Gia sư Pando Pro &amp; Vòng lặp Active Learning
+                      </h3>
+                      <span className="px-2 py-0.5 rounded-full text-[11px] font-mono bg-subtle border border-borderline text-ink-secondary">
+                        {metrics.tutor_intent_metrics.artifact_files?.bundle || 'pando_intent_bundle.joblib'}
+                      </span>
+                    </div>
+                    <p className="text-[12px] text-ink-secondary mt-0.5">
+                      Quán quân: <b className="text-ink">{metrics.tutor_intent_metrics.selected_model}</b> •{' '}
+                      {metrics.tutor_intent_metrics.split_strategy || 'GroupShuffleSplit 80/20'} •{' '}
+                      <span className="tabular-nums">
+                        {Number(metrics.tutor_intent_metrics.dataset_size || 0).toLocaleString('vi-VN')} mẫu (
+                        {metrics.tutor_intent_metrics.train_size} Train / {metrics.tutor_intent_metrics.test_size} Test độc lập ·{' '}
+                        {metrics.tutor_intent_metrics.active_samples_used || 0} mẫu Active Learning)
+                      </span>
+                    </p>
+                  </div>
+                </div>
+
+                {isAdmin && (
+                  <button
+                    type="button"
+                    disabled={retrainingIntent}
+                    onClick={handleRetrainIntent}
+                    className="btn-tactile-primary px-3.5 py-2 rounded-[11px] border-2 text-[12.5px] font-heading font-extrabold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+                  >
+                    {retrainingIntent ? (
+                      <Loader2 size={14} className="animate-spin" aria-hidden="true" />
+                    ) : (
+                      <RefreshCw size={14} strokeWidth={2.2} aria-hidden="true" />
+                    )}
+                    <span>{retrainingIntent ? 'Đang huấn luyện 4 thuật toán...' : 'Huấn luyện lại NLP kèm mẫu thực tế'}</span>
+                  </button>
+                )}
+              </div>
+
+              {/* 4 KPI thực đo của Mô hình NLP Ý định */}
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 tabular-nums">
+                <div className="rounded-[12px] bg-subtle border border-borderline p-3">
+                  <p className="text-[11px] font-bold uppercase text-ink-muted">Accuracy (Test)</p>
+                  <p className="font-heading text-[21px] font-extrabold text-primary mt-0.5">
+                    {(Number(metrics.tutor_intent_metrics.accuracy || 0) * 100).toFixed(2)}%
+                  </p>
+                </div>
+                <div className="rounded-[12px] bg-subtle border border-borderline p-3">
+                  <p className="text-[11px] font-bold uppercase text-ink-muted">Macro-F1 (Test)</p>
+                  <p className="font-heading text-[21px] font-extrabold text-success mt-0.5">
+                    {(Number(metrics.tutor_intent_metrics.macro_f1 || 0) * 100).toFixed(2)}%
+                  </p>
+                </div>
+                <div className="rounded-[12px] bg-subtle border border-borderline p-3">
+                  <p className="text-[11px] font-bold uppercase text-ink-muted">5-Fold GroupKFold</p>
+                  <p className="font-heading text-[21px] font-extrabold text-ink mt-0.5">
+                    {(Number(metrics.tutor_intent_metrics.cv_f1_mean || 0) * 100).toFixed(2)}%
+                  </p>
+                </div>
+                <div className="rounded-[12px] bg-subtle border border-borderline p-3">
+                  <p className="text-[11px] font-bold uppercase text-ink-muted">Hài lòng người dùng</p>
+                  <p className="font-heading text-[21px] font-extrabold text-accent mt-0.5">
+                    {activeLearning?.stats ? `${activeLearning.stats.helpful_rate_pct}%` : '100%'}
+                  </p>
+                </div>
+              </div>
+
+              {/* Bảng Đối chứng 4 Thuật toán NLP */}
+              {Array.isArray(metrics.tutor_intent_metrics.nlp_benchmarks || metrics.tutor_intent_metrics.benchmarks) && (
+                <div className="overflow-x-auto rounded-[12px] border border-borderline">
+                  <table className="w-full text-left text-[12.5px]">
+                    <thead className="bg-subtle border-b border-borderline text-[11px] uppercase text-ink-secondary">
+                      <tr>
+                        <th className="px-3.5 py-2 font-bold">Thuật toán NLP (12 Ý định)</th>
+                        <th className="px-3 py-2 font-bold text-right">Accuracy</th>
+                        <th className="px-3 py-2 font-bold text-right">Macro-F1</th>
+                        <th className="px-3 py-2 font-bold text-right">5-Fold CV</th>
+                        <th className="px-3 py-2 font-bold text-right">Thời gian</th>
+                        <th className="px-3 py-2 font-bold text-center">Trạng thái</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-bordersubtle tabular-nums">
+                      {(metrics.tutor_intent_metrics.nlp_benchmarks || metrics.tutor_intent_metrics.benchmarks).map((b) => (
+                        <tr key={b.name} className={b.is_selected ? 'bg-primary-soft/45' : ''}>
+                          <td className="px-3.5 py-2 font-mono font-bold text-ink">{b.name}</td>
+                          <td className="px-3 py-2 text-right font-mono font-semibold text-ink">
+                            {(Number(b.accuracy || 0) * 100).toFixed(2)}%
+                          </td>
+                          <td className="px-3 py-2 text-right font-mono font-bold text-primary">
+                            {(Number(b.macro_f1 || 0) * 100).toFixed(2)}%
+                          </td>
+                          <td className="px-3 py-2 text-right font-mono text-ink-secondary">
+                            {(Number(b.cv_f1_mean || 0) * 100).toFixed(2)}%
+                          </td>
+                          <td className="px-3 py-2 text-right font-mono text-ink-muted">{b.train_time_ms}ms</td>
+                          <td className="px-3 py-2 text-center">
+                            {b.is_selected ? (
+                              <span className="px-2 py-0.5 rounded-full bg-success-soft border border-emerald-400/60 text-success text-[11px] font-heading font-extrabold">
+                                Được chọn (.joblib)
+                              </span>
+                            ) : (
+                              <span className="text-[11px] text-ink-muted">Đối chứng</span>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              {/* 12 nhãn ý định tiếng Việt kèm F1 thực đo từng lớp */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+                {(metrics.tutor_intent_metrics.intents || []).map((it) => {
+                  const clsMetric = metrics.tutor_intent_metrics.per_class_metrics?.[it.code];
+                  return (
+                    <div
+                      key={it.code}
+                      className="rounded-[11px] bg-surface border border-borderline px-3 py-2 space-y-0.5"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-[10px] font-bold text-primary truncate">
+                          {it.code}
+                        </span>
+                        {clsMetric && (
+                          <span className="px-1.5 py-0.5 rounded bg-success-soft text-success font-mono text-[10px] font-extrabold tabular-nums">
+                            F1 {(Number(clsMetric.f1 || 0) * 100).toFixed(0)}%
+                          </span>
+                        )}
+                      </div>
+                      <p className="font-heading text-[12px] font-bold text-ink leading-snug">
+                        {it.label_vi}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Hàng đợi Active Learning (Human-in-the-Loop) */}
+              {activeLearning && (
+                <div className="rounded-[14px] bg-subtle border-2 border-borderline p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h4 className="font-heading text-[14px] font-extrabold text-ink">
+                        Hàng đợi Active Learning (Tự học từ phản hồi &amp; câu tin cậy &lt; 65%)
+                      </h4>
+                      <p className="text-[12px] text-ink-secondary tabular-nums">
+                        Chờ duyệt: <b>{activeLearning.stats?.pending_samples ?? 0}</b> · Đã duyệt sẵn sàng nạp:{' '}
+                        <b className="text-success">{activeLearning.stats?.approved_samples ?? 0}</b> · Tổng phản hồi:{' '}
+                        <b>{activeLearning.stats?.total_feedback ?? 0}</b>
+                      </p>
+                    </div>
+                  </div>
+
+                  {(!activeLearning.items || activeLearning.items.length === 0) ? (
+                    <p className="text-[12.5px] text-ink-muted py-2">
+                      Chưa có câu hỏi nào bị góp ý (&ldquo;Chưa đúng ý&rdquo;) hoặc có độ tin cậy dưới 65%. Khi học sinh góp ý trong Chatbox Pando, mẫu sẽ tự xuất hiện tại đây để Admin gán nhãn chuẩn.
+                    </p>
+                  ) : (
+                    <div className="space-y-2 max-h-[260px] overflow-y-auto pr-1">
+                      {activeLearning.items.slice(0, 10).map((s) => (
+                        <div
+                          key={s.sample_id}
+                          className="rounded-[11px] bg-surface border border-borderline p-3 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 text-[12px]"
+                        >
+                          <div className="min-w-0 flex-1 space-y-0.5">
+                            <p className="font-semibold text-ink break-words">&ldquo;{s.utterance_text}&rdquo;</p>
+                            <p className="text-[11px] font-mono text-ink-muted tabular-nums">
+                              Dự đoán: <b className="text-primary">{s.predicted_intent}</b> ({Math.round(Number(s.confidence || 0) * 100)}%)
+                              {s.corrected_intent ? ` → Nhãn chuẩn: ${s.corrected_intent}` : ''} · Trạng thái: <b>{s.status}</b>
+                            </p>
+                          </div>
+
+                          {isAdmin && s.status === 'PENDING' && (
+                            <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                              <select
+                                aria-label={`Chọn nhãn chuẩn cho mẫu ${s.sample_id}`}
+                                value={sampleDraftLabels[s.sample_id] || s.predicted_intent}
+                                onChange={(e) =>
+                                  setSampleDraftLabels((prev) => ({ ...prev, [s.sample_id]: e.target.value }))
+                                }
+                                className="px-2 py-1 rounded-lg bg-subtle border border-borderline text-[11.5px] font-mono text-ink"
+                              >
+                                {(activeLearning.intent_labels || []).map((opt) => (
+                                  <option key={opt.code} value={opt.code}>
+                                    {opt.code} — {opt.label_vi}
+                                  </option>
+                                ))}
+                              </select>
+                              <button
+                                type="button"
+                                disabled={reviewingSampleId === s.sample_id}
+                                onClick={() => handleReviewSample(s.sample_id, 'APPROVED')}
+                                className="btn-tactile-success px-2.5 py-1 rounded-lg border text-[11.5px] font-heading font-bold cursor-pointer"
+                              >
+                                Duyệt mẫu
+                              </button>
+                              <button
+                                type="button"
+                                disabled={reviewingSampleId === s.sample_id}
+                                onClick={() => handleReviewSample(s.sample_id, 'IGNORED')}
+                                className="btn-tactile-secondary px-2.5 py-1 rounded-lg border text-[11.5px] font-heading font-bold cursor-pointer"
+                              >
+                                Bỏ qua
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </section>
+          )}
 
           {/* Bảng Cảnh báo Sớm ML cho toàn bộ học sinh (Click dòng để xem SHAP ngay) */}
           <section className="card-paper overflow-hidden">
