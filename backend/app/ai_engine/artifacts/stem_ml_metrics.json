@@ -3,7 +3,7 @@
   "algorithm_summary": "AutoML Selected: LogisticRegression + Ridge (Đối chứng 4 Phân loại & 3 Hồi quy)",
   "selected_classifier": "LogisticRegression",
   "selected_regressor": "Ridge",
-  "trained_at": "2026-12-06T12:58:28Z",
+  "trained_at": "2026-12-06T13:31:02Z",
   "seed": 42,
   "dataset_size": 3000,
   "train_size": 2400,
@@ -46,7 +46,7 @@
       "weighted_f1": 0.9513,
       "roc_auc_ovr": 0.9956,
       "cv_f1_mean": 0.945,
-      "train_time_ms": 22.8,
+      "train_time_ms": 20.3,
       "is_selected": true
     },
     {
@@ -56,7 +56,7 @@
       "weighted_f1": 0.9284,
       "roc_auc_ovr": 0.9921,
       "cv_f1_mean": 0.9229,
-      "train_time_ms": 472.6,
+      "train_time_ms": 335.1,
       "is_selected": false
     },
     {
@@ -66,7 +66,7 @@
       "weighted_f1": 0.9171,
       "roc_auc_ovr": 0.9911,
       "cv_f1_mean": 0.9263,
-      "train_time_ms": 441.4,
+      "train_time_ms": 291.9,
       "is_selected": false
     },
     {
@@ -76,7 +76,7 @@
       "weighted_f1": 0.9193,
       "roc_auc_ovr": 0.9897,
       "cv_f1_mean": 0.9245,
-      "train_time_ms": 409.0,
+      "train_time_ms": 311.6,
       "is_selected": false
     }
   ],
@@ -86,7 +86,7 @@
       "mae": 0.1637,
       "rmse": 0.2088,
       "r2_score": 0.9908,
-      "train_time_ms": 4.4,
+      "train_time_ms": 4.0,
       "is_selected": true
     },
     {
@@ -94,7 +94,7 @@
       "mae": 0.2279,
       "rmse": 0.2843,
       "r2_score": 0.983,
-      "train_time_ms": 244.4,
+      "train_time_ms": 227.1,
       "is_selected": false
     },
     {
@@ -102,7 +102,7 @@
       "mae": 0.1964,
       "rmse": 0.2475,
       "r2_score": 0.9871,
-      "train_time_ms": 547.6,
+      "train_time_ms": 470.0,
       "is_selected": false
     }
   ],

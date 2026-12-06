@@ -16,6 +16,7 @@ import re
 from typing import Any, Optional
 
 from app.ai_engine.tutor_intent_trainer import strip_vi_accents
+from app.ai_engine.vn_text_normalizer import normalize_vietnamese_slang
 
 SUBJECT_PATTERNS: list[tuple[str, Optional[str], str, list[str]]] = [
     # (subject_code, stem_discipline_code, label_vi, plain_keywords)
@@ -92,9 +93,10 @@ def _extract_compare_terms(raw_text: str) -> Optional[dict[str, str]]:
 
 
 def extract_slots(message: str) -> dict[str, Any]:
-    """Trích xuất đầy đủ thực thể từ câu tiếng Việt (có dấu, không dấu & văn nói)."""
+    """Trích xuất đầy đủ thực thể từ câu tiếng Việt (có dấu, không dấu, phương ngữ & văn nói V8.4)."""
     raw = (message or "").strip()
-    low = raw.lower()
+    norm = normalize_vietnamese_slang(raw)
+    low = norm.lower()
     plain = strip_vi_accents(low)
     plain_padded = f" {re.sub(r'[^a-z0-9+]+', ' ', plain)} "
 
@@ -170,8 +172,8 @@ def extract_slots(message: str) -> dict[str, Any]:
             bloom_level, bloom_label_vi = b_code, b_label
             break
 
-    # 6. Cặp khái niệm so sánh
-    compare_terms = _extract_compare_terms(raw)
+    # 6. Cặp khái niệm so sánh (ưu tiên raw để giữ nguyên "vs", dự phòng norm để bắt "khác dì" -> "khác gì")
+    compare_terms = _extract_compare_terms(raw) or _extract_compare_terms(norm)
 
     # 7. Đại từ / tín hiệu nối tiếp đa lượt
     is_followup_pronoun = any(cue in plain for cue in FOLLOWUP_CUES) or bool(

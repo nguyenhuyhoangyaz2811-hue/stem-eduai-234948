@@ -11,6 +11,8 @@ Kết hợp 5 năng lực thực chiến:
 
 from __future__ import annotations
 
+import difflib
+import json
 import logging
 import re
 from datetime import date, datetime, timezone
@@ -19,8 +21,16 @@ from urllib.parse import quote
 
 import httpx
 
-from app.ai_engine import ml_predictor, ml_recommender, rag_engine, system_kb, tutor_slot_extractor
+from app.ai_engine import (
+    ml_predictor,
+    ml_recommender,
+    rag_engine,
+    system_kb,
+    tutor_conversational_kb,
+    tutor_slot_extractor,
+)
 from app.ai_engine.tutor_intent_trainer import strip_vi_accents
+from app.ai_engine.vn_text_normalizer import normalize_vietnamese_slang
 from app.core.config import settings
 from app.core.security import education_level_of
 from app.repositories.base_repo import BaseRepository
@@ -1227,25 +1237,26 @@ def disambiguate_intent_with_slots(
     slots: dict[str, Any],
 ) -> dict[str, Any]:
     """
-    Tầng Phân giải Ngữ nghĩa theo Slot (V8.3.1 — Slot-Aware Disambiguation):
+    Tầng Phân giải Ngữ nghĩa theo Slot (V8.4 — Slot-Aware + VN Slang Disambiguation):
     1. Chống nhầm `FOCUS_MOTIVATION` khi câu KHÔNG có tín hiệu mệt/chán/phủ định nhưng nêu rõ môn học hoặc muốn học.
-    2. Bảo vệ câu độ tin cậy thấp (< 0.60) khi có `slots.subject_code` và ý định học rõ ràng.
+    2. Bảo vệ câu độ tin cậy thấp (< 0.60) khi có `slots.subject_code` hoặc miền Lập trình/Tiếng Anh và ý định học rõ ràng.
     """
     from app.ai_engine import tutor_intent_trainer
 
     raw = (message or "").strip()
-    plain = strip_vi_accents(raw.lower())
+    norm = normalize_vietnamese_slang(raw)
+    plain = strip_vi_accents(norm.lower())
     orig_intent = str(intent_res.get("intent") or "GREETING_META")
     conf = float(intent_res.get("confidence") or 0.0)
     subj_code = slots.get("subject_code")
 
-    has_neg_fatigue = _has_fatigue_or_negation(raw, plain)
+    has_neg_fatigue = _has_fatigue_or_negation(norm, plain)
     is_coding_eng = bool(
         (subj_code and (subj_code.startswith("CODING_") or subj_code == "ENGLISH"))
         or any(k in plain for k in _CODING_ENGLISH_PLAIN_CUES)
     )
     has_learn_cue = any(k in plain for k in _LEARNING_AFFIRMATIVE_PLAIN_CUES) or bool(
-        re.search(r"\b(?:hoc|on|day|xem|tim|bai)\b", plain)
+        re.search(r"\b(?:hoc|on|day|xem|tim|bai|ngon\s+ngu)\b", plain)
     )
 
     new_intent: Optional[str] = None
@@ -1260,10 +1271,10 @@ def disambiguate_intent_with_slots(
             new_intent = "LESSON_CONCEPT_QA"
             reason_vi = "Không có tín hiệu mệt/phủ định, phát hiện yêu cầu học môn STEM"
 
-    # Quy tắc 2: Bảo vệ độ tin cậy thấp (< 0.60) khi có thực thể môn học + ý định học
+    # Quy tắc 2: Bảo vệ độ tin cậy thấp (< 0.60) khi có thực thể môn học hoặc tín hiệu Lập trình/Tiếng Anh
     elif (
         conf < 0.60
-        and subj_code
+        and (subj_code or is_coding_eng)
         and not has_neg_fatigue
         and orig_intent not in TEACHER_INTENTS
         and orig_intent not in ("STUDY_PLAN_CREATE", "QUIZ_ME_PRACTICE", "COMPARE_DEEP_DIVE", "QUICK_ACTION_TOOL")
@@ -1293,7 +1304,7 @@ def _is_subject_launch_query(message: str, slots: dict[str, Any]) -> bool:
     """Phát hiện câu yêu cầu mở bài / bắt đầu học cả 1 môn STEM cụ thể (VD: 'tui muốn học toán', 'học vật lý lớp 10')."""
     if not slots.get("discipline_code"):
         return False
-    plain = strip_vi_accents((message or "").strip().lower())
+    plain = strip_vi_accents(normalize_vietnamese_slang((message or "").strip()).lower())
     specific_concept_cues = (
         "la gi",
         "cong thuc",
@@ -1652,6 +1663,737 @@ def _build_teacher_exam_2025_draft(
     }
 
 
+# =============================================================================
+# V8.4: PHÂN TÁCH MIỀN CHUYÊN BIỆT, TRUY VẤN HỌC LIỆU THỰC & CHỐNG LẶP CÂU TRẢ LỜI
+# =============================================================================
+
+_CODING_DOMAIN_CUES: tuple[str, ...] = (
+    "lap trinh",
+    "coding",
+    "python",
+    "c++",
+    "java",
+    "html",
+    "css",
+    "ngon ngu c",
+    "fix bug",
+    "debug",
+    "output code",
+    "du doan output",
+    "ngon ngu lap trinh",
+    "lam web",
+    "giao dien web",
+    "trang web",
+    "con tro",
+    "thuat toan",
+    "cu phap",
+)
+
+_ENGLISH_DOMAIN_CUES: tuple[str, ...] = (
+    "tieng anh",
+    "english",
+    "ielts",
+    "toeic",
+    "vstep",
+    "cambridge",
+    "speaking",
+    "writing",
+    "luyen noi",
+    "luyen viet",
+    "phat am",
+    "tu vung",
+    "ngu phap",
+    "ngoai ngu",
+    "shadowing",
+    "listening",
+    "viet thu",
+    "viet luan",
+    "doc dien",
+    "s v o",
+)
+
+_STUDY_METHOD_CUES: tuple[str, ...] = (
+    "cach hoc",
+    "phuong phap hoc",
+    "bi quyet",
+    "meo hoc",
+    "hoc gioi",
+    "hay quen",
+    "nho cong thuc",
+    "thuoc cong thuc",
+    "nuoc rut",
+    "so cau dung sai",
+    "tri hoan",
+    "bi ngop",
+    "khong bi quen",
+    "hoc sao cho",
+    "lam sao hoc",
+    "hoc mai khong",
+    "khong lap lai loi",
+)
+
+_SUBJECT_TO_CODING_TRACK: dict[str, str] = {
+    "CODING_PYTHON": "python",
+    "CODING_C": "c",
+    "CODING_CPP": "cpp",
+    "CODING_JAVA": "java",
+    "CODING_HTML_CSS": "html_css",
+}
+
+
+def detect_coach_domain(
+    normalized_msg: str,
+    slots: dict[str, Any],
+    memory: Optional[dict[str, Any]] = None,
+) -> str:
+    """
+    Phân tách tuyệt đối miền tư vấn cho `CODING_ENGLISH_COACH` (V8.4):
+      - 'CODING_ONLY'  : chỉ hỏi Lập trình (tuyệt đối không nhồi English Studio).
+      - 'ENGLISH_ONLY' : chỉ hỏi Tiếng Anh (tuyệt đối không nhồi Coding Academy).
+      - 'BOTH'         : chỉ gộp cả 2 khi câu hỏi thực sự hỏi song song cả Lập trình và Tiếng Anh.
+    """
+    plain = strip_vi_accents((normalized_msg or "").lower())
+    plain_padded = f" {re.sub(r'[^a-z0-9+]+', ' ', plain)} "
+    subj_code = str(slots.get("subject_code") or "")
+
+    has_coding = bool(
+        subj_code.startswith("CODING_")
+        or any(c in plain for c in _CODING_DOMAIN_CUES)
+        or any(tok in plain_padded for tok in (" code ", " cpp ", " stl ", " oop "))
+    )
+    has_english = bool(
+        subj_code == "ENGLISH"
+        or any(c in plain for c in _ENGLISH_DOMAIN_CUES)
+        or any(tok in plain_padded for tok in (" ipa ", " ket ", " pet "))
+    )
+
+    if has_coding and has_english:
+        # Câu hỏi đặc thù về điều kiện học code ("học code có cần giỏi tiếng Anh không?", "dốt tiếng Anh học lập trình được không?")
+        if re.search(
+            r"(?:(?:co\s+)?can(?:\s+phai)?\s+(?:gioi\s+)?tieng\s+anh|(?:dot|yeu|khong\s+gioi|chua\s+gioi|kem)\s+tieng\s+anh).*(?:hoc\s+(?:code|lap\s+trinh)|lap\s+trinh|code)|(?:hoc\s+(?:code|lap\s+trinh)|lap\s+trinh).*(?:co\s+can(?:\s+phai)?\s+(?:gioi\s+)?tieng\s+anh|can\s+tieng\s+anh\s+khong|bao\s+nhieu\s+tu\s+vung)",
+            plain,
+        ):
+            return "CODING_ONLY"
+        return "BOTH"
+
+    if has_coding:
+        return "CODING_ONLY"
+    if has_english:
+        return "ENGLISH_ONLY"
+
+    # Nếu câu nối tiếp không lặp lại từ "code"/"tiếng anh" (VD: "vậy học ngôn ngữ nào dễ nhất?"), đọc trí nhớ hội thoại
+    if memory:
+        last_subj = str(memory.get("last_subject_code") or "")
+        last_topic_plain = strip_vi_accents(str(memory.get("last_topic") or "").lower())
+        if last_subj.startswith("CODING_") or any(c in last_topic_plain for c in ("lap trinh", "code", "python", "c++", "java", "html", "css")):
+            return "CODING_ONLY"
+        if last_subj == "ENGLISH" or any(c in last_topic_plain for c in ("tieng anh", "english", "ielts", "toeic", "vstep")):
+            return "ENGLISH_ONLY"
+
+    if "ngon ngu" in plain:
+        return "CODING_ONLY"
+    return "BOTH"
+
+
+def _is_study_method_query(plain_msg: str) -> bool:
+    return any(c in plain_msg for c in _STUDY_METHOD_CUES)
+
+
+def _fetch_coding_lessons_for_coach(
+    uid: int,
+    *,
+    sub_track: Optional[str] = None,
+    subject_code: Optional[str] = None,
+    exclude_slugs: Optional[set[str]] = None,
+    limit: int = 3,
+) -> list[dict[str, Any]]:
+    """Truy vấn trực tiếp SQLite `coding_lessons` + `coding_progress` (100% SQL `?`)."""
+    excl = exclude_slugs or set()
+    explicit_track = _SUBJECT_TO_CODING_TRACK.get(subject_code or "")
+    target_track = explicit_track or (
+        sub_track if sub_track in ("python", "c", "cpp", "java", "html_css") else None
+    )
+
+    def _query_track(track_slug: Optional[str], lim: int) -> list[dict[str, Any]]:
+        if track_slug:
+            rows = BaseRepository.fetch_all(
+                """
+                SELECT cl.lesson_id, cl.slug, cl.title, cl.level_code, cl.order_index,
+                       cl.duration_min, cl.summary, cl.example_code, cl.common_pitfall,
+                       cl.why_output, ct.slug AS track_slug, ct.name AS track_name,
+                       COALESCE(cp.is_completed, 0) AS is_completed
+                FROM coding_lessons cl
+                JOIN coding_tracks ct ON ct.track_id = cl.track_id
+                LEFT JOIN coding_progress cp ON cp.lesson_id = cl.lesson_id AND cp.user_id = ?
+                WHERE ct.slug = ?
+                ORDER BY COALESCE(cp.is_completed, 0) ASC, cl.order_index ASC, cl.lesson_id ASC
+                LIMIT ?
+                """,
+                (uid, track_slug, lim + len(excl) + 2),
+            )
+        else:
+            rows = BaseRepository.fetch_all(
+                """
+                SELECT cl.lesson_id, cl.slug, cl.title, cl.level_code, cl.order_index,
+                       cl.duration_min, cl.summary, cl.example_code, cl.common_pitfall,
+                       cl.why_output, ct.slug AS track_slug, ct.name AS track_name,
+                       COALESCE(cp.is_completed, 0) AS is_completed
+                FROM coding_lessons cl
+                JOIN coding_tracks ct ON ct.track_id = cl.track_id
+                LEFT JOIN coding_progress cp ON cp.lesson_id = cl.lesson_id AND cp.user_id = ?
+                ORDER BY COALESCE(cp.is_completed, 0) ASC, cl.order_index ASC, ct.sort_order ASC
+                LIMIT ?
+                """,
+                (uid, lim + len(excl) + 4),
+            )
+        filtered = [r for r in rows if r["slug"] not in excl]
+        return (filtered if filtered else rows)[:lim]
+
+    if target_track:
+        return _query_track(target_track, limit)
+
+    if sub_track == "beginner_compare":
+        picks: list[dict[str, Any]] = []
+        for tr in ("python", "html_css"):
+            got = _query_track(tr, 1)
+            if got:
+                picks.append(got[0])
+        return picks[:limit]
+
+    # Mặc định ("general"): lấy top 1 bài chưa học ở 3 hướng tiêu biểu Python, HTML/CSS, C++
+    picks = []
+    for tr in ("python", "html_css", "cpp"):
+        got = _query_track(tr, 1)
+        if got:
+            picks.append(got[0])
+    if len(picks) < limit:
+        seen = {p["slug"] for p in picks}
+        for r in _query_track(None, limit + 2):
+            if r["slug"] not in seen:
+                picks.append(r)
+                seen.add(r["slug"])
+            if len(picks) >= limit:
+                break
+    return picks[:limit]
+
+
+def _fetch_english_lessons_for_coach(
+    uid: int,
+    *,
+    sub_track: Optional[str] = None,
+    grade_level: int = 10,
+    comm_level: str = "ZERO",
+    exclude_slugs: Optional[set[str]] = None,
+    limit: int = 3,
+) -> list[dict[str, Any]]:
+    """Truy vấn trực tiếp SQLite `english_lessons` + `english_progress` (100% SQL `?`)."""
+    excl = exclude_slugs or set()
+    st = (sub_track or "general").lower()
+
+    def _pick(rows: list[dict[str, Any]], lim: int) -> list[dict[str, Any]]:
+        filtered = [r for r in rows if r["slug"] not in excl]
+        return (filtered if filtered else rows)[:lim]
+
+    base_select = """
+        SELECT el.lesson_id, el.slug, el.title, el.level_code, el.grade_number,
+               el.cert_code, el.cefr_level, el.order_index, el.duration_min,
+               el.summary, el.vocab_json, el.formula_json, el.common_mistakes_json,
+               et.slug AS track_slug, et.name AS track_name,
+               COALESCE(ep.is_completed, 0) AS is_completed
+        FROM english_lessons el
+        JOIN english_tracks et ON et.track_id = el.track_id
+        LEFT JOIN english_progress ep ON ep.lesson_id = el.lesson_id AND ep.user_id = ?
+    """
+
+    if st == "zero":
+        rows = BaseRepository.fetch_all(
+            base_select
+            + """
+            WHERE et.slug = 'communication'
+            ORDER BY CASE WHEN el.level_code = 'ZERO' THEN 0 ELSE 1 END ASC,
+                     COALESCE(ep.is_completed, 0) ASC, el.order_index ASC, el.lesson_id ASC
+            LIMIT ?
+            """,
+            (uid, limit + len(excl) + 3),
+        )
+        return _pick(rows, limit)
+
+    if st in ("basic", "confident"):
+        lvl = "CONFIDENT" if st == "confident" else "BASIC"
+        rows = BaseRepository.fetch_all(
+            base_select
+            + """
+            WHERE et.slug = 'communication'
+            ORDER BY CASE WHEN el.level_code = ? THEN 0 ELSE 1 END ASC,
+                     COALESCE(ep.is_completed, 0) ASC, el.order_index ASC
+            LIMIT ?
+            """,
+            (uid, lvl, limit + len(excl) + 3),
+        )
+        return _pick(rows, limit)
+
+    if st == "speaking":
+        rows = BaseRepository.fetch_all(
+            base_select
+            + """
+            WHERE et.slug = 'communication'
+            ORDER BY CASE WHEN el.slug IN ('en-comm-00-zero-ipa-svo', 'en-comm-04-zero-linking-stress', 'en-comm-01-basic-daily-life') THEN 0 ELSE 1 END ASC,
+                     COALESCE(ep.is_completed, 0) ASC, el.order_index ASC
+            LIMIT ?
+            """,
+            (uid, limit + len(excl) + 3),
+        )
+        return _pick(rows, limit)
+
+    if st == "writing":
+        rows = BaseRepository.fetch_all(
+            base_select
+            + """
+            WHERE et.slug = 'certificate'
+            ORDER BY CASE WHEN el.slug IN ('en-cert-ielts-paraphrase-writing', 'en-cert-vstep-b1-b2-letter-essay', 'en-cert-06-vstep-b2-opinion-essay') THEN 0 ELSE 1 END ASC,
+                     COALESCE(ep.is_completed, 0) ASC, el.order_index ASC
+            LIMIT ?
+            """,
+            (uid, limit + len(excl) + 3),
+        )
+        return _pick(rows, limit)
+
+    if st in ("ielts", "toeic", "vstep", "cambridge"):
+        rows = BaseRepository.fetch_all(
+            base_select
+            + """
+            WHERE el.cert_code = ?
+            ORDER BY COALESCE(ep.is_completed, 0) ASC, el.order_index ASC
+            LIMIT ?
+            """,
+            (uid, st.upper(), limit + len(excl) + 3),
+        )
+        return _pick(rows, limit)
+
+    if st == "k12":
+        rows = BaseRepository.fetch_all(
+            base_select
+            + """
+            WHERE et.slug = 'k12'
+            ORDER BY ABS(COALESCE(el.grade_number, 10) - ?) ASC,
+                     COALESCE(ep.is_completed, 0) ASC, el.order_index ASC
+            LIMIT ?
+            """,
+            (uid, int(grade_level), limit + len(excl) + 3),
+        )
+        return _pick(rows, limit)
+
+    # Mặc định ("general"): lấy 1 bài Giao tiếp theo cấp hiện tại + 1 bài K12 đúng lớp + 1 bài Chứng chỉ
+    picks: list[dict[str, Any]] = []
+    comm_rows = BaseRepository.fetch_all(
+        base_select
+        + """
+        WHERE et.slug = 'communication'
+        ORDER BY CASE WHEN el.level_code = ? THEN 0 WHEN el.level_code = 'ZERO' THEN 1 ELSE 2 END ASC,
+                 COALESCE(ep.is_completed, 0) ASC, el.order_index ASC
+        LIMIT 3
+        """,
+        (uid, str(comm_level or "ZERO").upper()),
+    )
+    k12_rows = BaseRepository.fetch_all(
+        base_select
+        + """
+        WHERE et.slug = 'k12'
+        ORDER BY ABS(COALESCE(el.grade_number, 10) - ?) ASC, COALESCE(ep.is_completed, 0) ASC, el.order_index ASC
+        LIMIT 3
+        """,
+        (uid, int(grade_level)),
+    )
+    cert_rows = BaseRepository.fetch_all(
+        base_select
+        + """
+        WHERE et.slug = 'certificate'
+        ORDER BY COALESCE(ep.is_completed, 0) ASC, el.order_index ASC
+        LIMIT 3
+        """,
+        (uid,),
+    )
+    for bucket in (comm_rows, k12_rows, cert_rows):
+        chosen = _pick(bucket, 1)
+        if chosen:
+            picks.append(chosen[0])
+    return picks[:limit]
+
+
+def _render_kb_template(template: str, vars_map: dict[str, Any]) -> str:
+    """Thay thế an toàn các biến ngữ cảnh mà KHÔNG ảnh hưởng tới dấu ngoặc nhọn KaTeX/code."""
+    out = template
+    for key, val in vars_map.items():
+        out = out.replace("{" + key + "}", str(val))
+    return out
+
+
+def _build_domain_coach_reply(
+    *,
+    normalized_msg: str,
+    ctx: dict[str, Any],
+    slots: dict[str, Any],
+    memory: dict[str, Any],
+) -> dict[str, Any]:
+    """Xây dựng câu trả lời `CODING_ENGLISH_COACH` chuyên biệt theo miền + bài học thực SQLite (V8.4)."""
+    uid = int(ctx["user_id"])
+    name = ctx["full_name"]
+    grade_level = int(slots.get("grade_level") or ctx.get("grade_level") or 10)
+    prefs = ctx.get("english_prefs") or {}
+    comm_lv = str(prefs.get("comm_level") or "ZERO")
+    plain_msg = strip_vi_accents(normalized_msg.lower())
+
+    domain = detect_coach_domain(normalized_msg, slots, memory)
+    kb_match = tutor_conversational_kb.match_coaching_scenario(
+        normalized_msg,
+        domain=domain,
+        min_score=0.24,
+    )
+
+    # Fallback có định hướng chặt trong đúng miền nếu điểm cosine dưới ngưỡng
+    if kb_match:
+        scenario = kb_match["scenario"]
+    elif domain == "CODING_ONLY":
+        subj = str(slots.get("subject_code") or "")
+        fallback_id = {
+            "CODING_PYTHON": "coding_python_roadmap",
+            "CODING_HTML_CSS": "coding_html_css_web",
+            "CODING_CPP": "coding_cpp_algorithms",
+            "CODING_C": "coding_c_foundation",
+            "CODING_JAVA": "coding_java_oop",
+        }.get(subj, "coding_general_want_to_learn")
+        scenario = tutor_conversational_kb.get_scenario_by_id(fallback_id) or tutor_conversational_kb.COACHING_SCENARIOS[1]
+    elif domain == "ENGLISH_ONLY":
+        fallback_id = "english_zero_beginner" if ("mat goc" in plain_msg or "tu dau" in plain_msg) else "english_general_want_to_learn"
+        scenario = tutor_conversational_kb.get_scenario_by_id(fallback_id) or tutor_conversational_kb.COACHING_SCENARIOS[16]
+    else:
+        scenario = tutor_conversational_kb.get_scenario_by_id("both_coding_and_english_balance") or tutor_conversational_kb.COACHING_SCENARIOS[32]
+
+    fmt_vars = {
+        "name": name,
+        "coding_done": ctx["coding_done"],
+        "coding_total": ctx["coding_total"],
+        "english_done": ctx["english_done"],
+        "english_total": ctx["english_total"],
+        "comm_level": comm_lv,
+        "grade_level": grade_level,
+    }
+    body_md = _render_kb_template(scenario["body_md"], fmt_vars)
+    followup_md = _render_kb_template(scenario["followup_prompt"], fmt_vars)
+    sub_track = scenario.get("sub_track")
+    action_links: list[dict[str, str]] = []
+
+    if domain == "CODING_ONLY":
+        lim = 2 if sub_track == "beginner_compare" else 3
+        lessons = _fetch_coding_lessons_for_coach(
+            uid,
+            sub_track=sub_track,
+            subject_code=slots.get("subject_code"),
+            limit=lim,
+        )
+        lesson_lines = "\n".join(
+            f"{i}. **[{ls['track_name']}] {ls['title']}** *({ls['level_code']} · {ls['duration_min']} phút · "
+            f"{'Đã hoàn thành' if ls['is_completed'] else 'Chưa học — ưu tiên'})*"
+            for i, ls in enumerate(lessons, start=1)
+        )
+        lessons_block = f"\n\n**Bài học thực tế gợi ý mở ngay trong Coding Academy:**\n{lesson_lines}" if lesson_lines else ""
+        draft = f"### {scenario['title']}\n\n{body_md}{lessons_block}\n\n{followup_md}"
+
+        for ls in lessons[:2]:
+            action_links.append(
+                {
+                    "label": f"Mở bài {ls['track_name']}: {ls['title'][:24]}",
+                    "route": f"/coding/lessons/{ls['slug']}",
+                }
+            )
+        action_links.append({"label": "Mở Coding Academy", "route": "/coding"})
+
+    elif domain == "ENGLISH_ONLY":
+        lim = 2 if sub_track in ("zero", "speaking", "writing", "ielts", "toeic", "vstep", "cambridge") else 3
+        lessons = _fetch_english_lessons_for_coach(
+            uid,
+            sub_track=sub_track,
+            grade_level=grade_level,
+            comm_level=comm_lv,
+            limit=lim,
+        )
+        lesson_lines = "\n".join(
+            f"{i}. **[{ls['cefr_level']}] {ls['title']}** *({ls['duration_min']} phút · "
+            f"{'Đã hoàn thành' if ls['is_completed'] else 'Chưa học — ưu tiên'})*"
+            for i, ls in enumerate(lessons, start=1)
+        )
+        lessons_block = f"\n\n**Bài học thực tế gợi ý mở ngay trong English Studio:**\n{lesson_lines}" if lesson_lines else ""
+        draft = f"### {scenario['title']}\n\n{body_md}{lessons_block}\n\n{followup_md}"
+
+        for ls in lessons[:2]:
+            action_links.append(
+                {
+                    "label": f"Mở bài: {ls['title'][:28]}",
+                    "route": f"/english/lessons/{ls['slug']}",
+                }
+            )
+        studio_label = (
+            "Mở Phòng Luyện Nói (English Studio)"
+            if sub_track in ("zero", "speaking", "basic")
+            else ("Mở Phòng Luyện Viết AI (English Studio)" if sub_track == "writing" else "Mở English Studio")
+        )
+        action_links.append({"label": studio_label, "route": "/english"})
+
+    else:
+        c_lessons = _fetch_coding_lessons_for_coach(uid, sub_track="beginner_compare", limit=1)
+        e_lessons = _fetch_english_lessons_for_coach(uid, sub_track="zero", grade_level=grade_level, comm_level=comm_lv, limit=1)
+        picks_md: list[str] = []
+        if c_lessons:
+            cl = c_lessons[0]
+            picks_md.append(f"- **Coding Academy ({cl['track_name']}):** {cl['title']} *({cl['duration_min']} phút)*")
+            action_links.append({"label": f"Mở bài {cl['track_name']}", "route": f"/coding/lessons/{cl['slug']}"})
+        if e_lessons:
+            el = e_lessons[0]
+            picks_md.append(f"- **English Studio ({el['cefr_level']}):** {el['title']} *({el['duration_min']} phút)*")
+        picks_block = ("\n\n**Bài học gợi ý khởi động ngay:**\n" + "\n".join(picks_md)) if picks_md else ""
+        draft = f"### {scenario['title']}\n\n{body_md}{picks_block}\n\n{followup_md}"
+        action_links.append({"label": "Mở Coding Academy", "route": "/coding"})
+        action_links.append({"label": "Mở English Studio", "route": "/english"})
+
+    return {
+        "draft": draft,
+        "action_links": action_links,
+        "domain": domain,
+        "scenario_id": scenario["id"],
+        "sub_track": sub_track,
+    }
+
+
+def _compute_text_similarity(text_a: str, text_b: str) -> float:
+    """Tính độ tương đồng văn bản (kết hợp Jaccard từ + SequenceMatcher) để chống lặp câu trả lời."""
+    def _clean(t: str) -> str:
+        s = strip_vi_accents((t or "").lower())
+        s = re.sub(r"[#*`|>_~\[\]()\-.,!?:;\"']", " ", s)
+        return re.sub(r"\s+", " ", s).strip()
+
+    ca = _clean(text_a)
+    cb = _clean(text_b)
+    if not ca or not cb:
+        return 0.0
+    words_a = set(ca.split())
+    words_b = set(cb.split())
+    union = words_a | words_b
+    jaccard = (len(words_a & words_b) / len(union)) if union else 0.0
+    seq_ratio = difflib.SequenceMatcher(None, ca[:1200], cb[:1200]).ratio()
+    return round(max(jaccard, seq_ratio), 4)
+
+
+def _extract_mentioned_slugs(messages: list[dict[str, Any]]) -> set[str]:
+    slugs: set[str] = set()
+    for m in messages:
+        for lnk in m.get("action_links") or []:
+            rt = str(lnk.get("route") or "")
+            if "/lessons/" in rt:
+                slugs.add(rt.rsplit("/", 1)[-1])
+    return slugs
+
+
+def apply_anti_repetition_guard(
+    *,
+    draft: str,
+    action_links: list[dict[str, str]],
+    intent: str,
+    ctx: dict[str, Any],
+    slots: dict[str, Any],
+    recent_history: list[dict[str, Any]],
+    coach_domain: Optional[str] = None,
+    coach_sub_track: Optional[str] = None,
+    rbac_guarded: bool = False,
+    similarity_threshold: float = 0.72,
+) -> tuple[str, list[dict[str, str]], bool, float]:
+    """
+    Bộ Chống Lặp Câu Trả lời (Anti-Repetition Guard — V8.4):
+    - So sánh `draft` dự kiến với 2 tin nhắn `assistant` gần nhất của chính `current_user`.
+    - Nếu similarity >= 0.72 -> tự chuyển sang **Chế độ Đào sâu (Deepen Mode)**:
+      không lặp mở đầu cũ, kéo thẳng bước thực hành kế tiếp / ví dụ code / từ vựng / câu sai thật từ SQLite.
+    """
+    if rbac_guarded or intent == "QUIZ_ME_PRACTICE" or intent in TEACHER_INTENTS:
+        return draft, action_links, False, 0.0
+
+    prev_assistant = [m for m in (recent_history or []) if m.get("role") == "assistant"][-2:]
+    if not prev_assistant:
+        return draft, action_links, False, 0.0
+
+    max_sim = max(_compute_text_similarity(draft, str(m.get("content") or "")) for m in prev_assistant)
+    if max_sim < similarity_threshold:
+        return draft, action_links, False, max_sim
+
+    uid = int(ctx["user_id"])
+    name = ctx["full_name"]
+    mentioned_slugs = _extract_mentioned_slugs(prev_assistant)
+    turn_idx = len([m for m in (recent_history or []) if m.get("role") == "assistant"])
+
+    # 1. Đào sâu miền Lập trình (CODING_ONLY): kéo bài tiếp theo + đoạn code mẫu & bẫy hay gặp từ SQLite
+    if intent == "CODING_ENGLISH_COACH" and coach_domain == "CODING_ONLY":
+        next_lessons = _fetch_coding_lessons_for_coach(
+            uid,
+            sub_track=coach_sub_track,
+            subject_code=slots.get("subject_code"),
+            exclude_slugs=mentioned_slugs,
+            limit=2,
+        )
+        if next_lessons:
+            ls = next_lessons[0]
+            code_snip = "\n".join(str(ls.get("example_code") or "").strip().splitlines()[:8])
+            lang_tag = "html" if ls["track_slug"] == "html_css" else ("cpp" if ls["track_slug"] == "cpp" else ls["track_slug"])
+            pitfall = str(ls.get("common_pitfall") or "Kiểm tra kỹ dấu chấm phẩy/thụt lề và giá trị biến ở từng bước chạy.")
+            deep_draft = (
+                f"### Bước thực hành tiếp theo ({ls['track_name']}): {ls['title']}\n\n"
+                f"Để không lặp lại phần định hướng vừa trao đổi, Pando chuyển thẳng vào **ví dụ chạy thật từ bài kế tiếp** cho {name}:\n\n"
+                f"**Tóm tắt mục tiêu bài ({ls['duration_min']} phút · `{ls['level_code']}`):** {ls['summary']}\n\n"
+                f"**Đoạn mã mẫu trực tiếp từ học liệu:**\n"
+                f"```{lang_tag}\n{code_snip}\n```\n\n"
+                f"**Lỗi kinh điển cần tránh:** {pitfall}\n\n"
+                "Thử đoán nhanh kết quả chạy của đoạn mã trên trước khi bấm mở bài để đối chiếu từng bước nhé! "
+                "Bạn muốn Pando mở thẳng bài này hay chuyển sang ngôn ngữ khác?"
+            )
+            deep_links = [
+                {"label": f"Thực hành: {ls['title'][:26]}", "route": f"/coding/lessons/{ls['slug']}"},
+                {"label": "Mở Coding Academy", "route": "/coding"},
+            ]
+            if len(next_lessons) > 1:
+                ls2 = next_lessons[1]
+                deep_links.insert(1, {"label": f"Bài tiếp: {ls2['title'][:24]}", "route": f"/coding/lessons/{ls2['slug']}"})
+            return deep_draft, deep_links[:3], True, max_sim
+
+    # 2. Đào sâu miền Tiếng Anh (ENGLISH_ONLY): kéo bài tiếp theo + từ vựng IPA / lỗi hay gặp thật từ SQLite
+    if intent == "CODING_ENGLISH_COACH" and coach_domain == "ENGLISH_ONLY":
+        prefs = ctx.get("english_prefs") or {}
+        next_en = _fetch_english_lessons_for_coach(
+            uid,
+            sub_track=coach_sub_track,
+            grade_level=int(slots.get("grade_level") or ctx.get("grade_level") or 10),
+            comm_level=str(prefs.get("comm_level") or "ZERO"),
+            exclude_slugs=mentioned_slugs,
+            limit=2,
+        )
+        if next_en:
+            ls = next_en[0]
+            vocab_items: list[dict[str, Any]] = []
+            try:
+                vocab_items = json.loads(ls.get("vocab_json") or "[]")[:3]
+            except Exception:
+                vocab_items = []
+            vocab_md = (
+                "\n".join(
+                    f"- **{v.get('word', '')}** `{v.get('ipa', '')}` — {v.get('meaning_vi') or v.get('meaning') or ''}"
+                    for v in vocab_items
+                    if isinstance(v, dict) and v.get("word")
+                )
+                if vocab_items
+                else f"- Trọng tâm bài học: {ls['summary']}"
+            )
+            deep_draft = (
+                f"### Thực hành ngay bài kế tiếp ({ls['cefr_level']}): {ls['title']}\n\n"
+                f"Thay vì nhắc lại lộ trình tổng quan trước đó, hãy bắt tay ngay vào **3 mục thực hành cốt lõi** của bài này:\n"
+                f"{vocab_md}\n\n"
+                f"**Thử thách nhanh 60 giây cho {name}:** Đọc to từng từ/cụm trên 2 lần, giữ rõ âm cuối, rồi thử đặt 1 câu ngắn mô tả hoạt động hôm nay của bạn.\n\n"
+                "Bạn muốn mở thẳng bài học này hay luyện đọc chấm phát âm ngay trong **English Studio**?"
+            )
+            deep_links = [
+                {"label": f"Học bài: {ls['title'][:26]}", "route": f"/english/lessons/{ls['slug']}"},
+                {"label": "Mở English Studio", "route": "/english"},
+            ]
+            if len(next_en) > 1:
+                ls2 = next_en[1]
+                deep_links.insert(1, {"label": f"Bài tiếp: {ls2['title'][:24]}", "route": f"/english/lessons/{ls2['slug']}"})
+            return deep_draft, deep_links[:3], True, max_sim
+
+    # 3. Đào sâu nhánh FOCUS_MOTIVATION (giữ nguyên mood encourage & route /student/focus, đổi hoàn toàn chiến thuật thực hành)
+    if intent == "FOCUS_MOTIVATION":
+        mins = int(slots.get("focus_minutes") or 15)
+        due_sm2 = int(ctx.get("due_sm2") or 0)
+        mistakes_cnt = int(ctx.get("unresolved_mistakes") or 0)
+        next_lesson = BaseRepository.fetch_one(
+            """
+            SELECT l.lesson_id, l.title, d.name AS disc_name
+            FROM lessons l
+            JOIN topics t ON t.topic_id = l.topic_id
+            JOIN disciplines d ON d.discipline_id = t.discipline_id
+            LEFT JOIN lesson_progress lp ON lp.lesson_id = l.lesson_id AND lp.user_id = ?
+            WHERE COALESCE(lp.is_completed, 0) = 0
+            ORDER BY ABS(COALESCE(t.grade_level, 10) - ?) ASC, l.lesson_id ASC
+            LIMIT 1 OFFSET ?
+            """,
+            (uid, int(ctx.get("grade_level") or 10), turn_idx % 4),
+        )
+        micro_target = (
+            f"đọc đúng phần mở đầu bài **{next_lesson['title']}** ({next_lesson['disc_name']})"
+            if next_lesson
+            else "ôn nhẹ 3 thẻ công thức SM-2 ngắn nhất"
+        )
+        variants = [
+            (
+                f"### Thử đổi chiến thuật khởi động siêu nhẹ cho {name} (Phiên {mins} phút)\n\n"
+                f"Nếu vẫn thấy nặng đầu, mình bỏ qua mục tiêu dài và thử **Kỹ thuật 5-Phút Khởi Động**:\n"
+                f"- **Mục tiêu duy nhất ngay bây giờ:** {micro_target} (hiện còn **{mistakes_cnt}** câu sai và **{due_sm2}** thẻ SM-2 đến hạn).\n"
+                "- **Cam kết nhỏ:** Chỉ cần bấm đồng hồ chạy đúng 5 phút đầu — hết 5 phút nếu vẫn muốn nghỉ thì dừng ngay không áp lực.\n\n"
+                "Bạn muốn Pando bật ngay đồng hồ Pomodoro hay đố vui 1 câu dễ để đổi không khí?"
+            ),
+            (
+                f"### Kỹ thuật Active Recall ngắn gọn giúp {name} lấy lại hứng thú\n\n"
+                "Khi chán đọc sách dài, não thường thích **tương tác nhanh kiểu trả lời đố** hơn:\n"
+                f"1. Đặt phiên **Pomodoro {mins} phút** và chọn đúng **1 việc nhỏ**: {micro_target}.\n"
+                "2. Tắt thông báo điện thoại trong 15 phút và tự ghi ra giấy 2 ý chính sau khi xem xong.\n"
+                "3. Hoàn thành xong là nhận ngay **+20 XP** và giữ chuỗi học tập của bạn.\n\n"
+                "Thử nhắn *\"Đố mình 1 câu dễ\"* hoặc bấm mở **Phòng Tập trung Pomodoro** ngay bên dưới nhé!"
+            ),
+        ]
+        deep_draft = variants[turn_idx % len(variants)]
+        deep_links = list(action_links)
+        if not any(lnk["route"] == "/student/focus" for lnk in deep_links):
+            deep_links.insert(0, {"label": "Vào Phòng Tập trung Pomodoro", "route": "/student/focus"})
+        if next_lesson:
+            deep_links.append({"label": f"Mở nhanh: {next_lesson['title'][:24]}", "route": f"/lessons/{next_lesson['lesson_id']}"})
+        return deep_draft, deep_links[:3], True, max_sim
+
+    # 4. Đào sâu các nhánh STEM / bài học / tư vấn khác: lấy bài học chưa hoàn thành kế tiếp từ SQLite
+    disc_code = slots.get("discipline_code")
+    if disc_code:
+        next_stem = BaseRepository.fetch_all(
+            """
+            SELECT l.lesson_id, l.title, t.grade_level, l.yccd_text, l.engage_prompt
+            FROM lessons l
+            JOIN topics t ON t.topic_id = l.topic_id
+            JOIN disciplines d ON d.discipline_id = t.discipline_id
+            LEFT JOIN lesson_progress lp ON lp.lesson_id = l.lesson_id AND lp.user_id = ?
+            WHERE d.code = ?
+            ORDER BY COALESCE(lp.is_completed, 0) ASC, l.lesson_id ASC
+            LIMIT 4
+            """,
+            (uid, disc_code),
+        )
+        unseen = [r for r in next_stem if str(r["lesson_id"]) not in mentioned_slugs]
+        pick = (unseen or next_stem)[0] if next_stem else None
+        if pick:
+            focus_desc = str(pick.get("yccd_text") or pick.get("engage_prompt") or "Vận dụng kiến thức cốt lõi gắn với thí nghiệm trực quan.").strip()
+            deep_draft = (
+                f"### Đào sâu thực hành: {pick['title']} *(Lớp {pick['grade_level']})*\n\n"
+                f"Để đi tiếp thay vì lặp lại danh sách cũ, bạn có thể thử ngay bài kế tiếp này:\n"
+                f"- **Trọng tâm bài:** {focus_desc[:220]}\n"
+                "- **Bước tiếp theo hiệu quả nhất:** Đọc nhanh công thức lõi → thử trả lời 1 câu Mini-Quiz kiểm tra độ hiểu → lưu thẻ SM-2 nếu thấy hay nhầm.\n\n"
+                "Bạn muốn Pando ra ngay **1 câu Mini-Quiz** cho chủ đề này hay mở thẳng bài học bên dưới?"
+            )
+            deep_links = [{"label": f"Học bài: {pick['title'][:28]}", "route": f"/lessons/{pick['lesson_id']}"}] + action_links
+            return deep_draft, deep_links[:3], True, max_sim
+
+    # Fallback đào sâu chung giữ nguyên toàn bộ action_links cốt lõi
+    deep_draft = (
+        f"### Gợi ý bước hành động cụ thể tiếp theo cho {name}\n\n"
+        f"Để không lặp lại phần giải thích trước đó, bạn có thể chọn ngay **1 trong 3 thao tác thực chiến** sau:\n"
+        f"1. **Kiểm tra nhanh bằng Mini-Quiz (+10 XP):** Nhắn *\"Đố mình 1 câu\"* kèm tên môn bạn muốn thử sức.\n"
+        f"2. **Chuyển sang thực hành trực tiếp:** Hiện bạn có **{ctx['unresolved_mistakes']} câu sai tồn đọng** và **{ctx['due_sm2']} thẻ SM-2 đến hạn** có thể xử lý ngay trong 5 phút.\n"
+        "3. **Hỏi sâu hơn một khía cạnh cụ thể:** Nêu rõ 1 bài tập, công thức hoặc lỗi bạn đang vướng để Pando phân tích từng bước.\n\n"
+        "Bạn muốn mình bắt đầu từ hướng nào ngay lúc này?"
+    )
+    return deep_draft, action_links[:3], True, max_sim
+
+
 def synthesize_tutor_reply(
     *,
     message: str,
@@ -1665,12 +2407,13 @@ def synthesize_tutor_reply(
     recent_history: list[dict[str, Any]],
     current_user: Optional[dict[str, Any]] = None,
 ) -> dict[str, Any]:
-    """Xử lý toàn diện 16 ý định Dual-Role (12 Học sinh + 4 Giáo viên Copilot) kèm AI RBAC Guard & Reasoning Trace."""
+    """Xử lý toàn diện 16 ý định Dual-Role (12 Học sinh + 4 Giáo viên Copilot) kèm Chuẩn hóa VN V8.4, Chuyên biệt miền & Chống lặp."""
     intent = intent_res["intent"]
     intent_label_vi = intent_res["intent_label_vi"]
     name = ctx["full_name"]
     role = ctx["role"]
-    plain_msg = strip_vi_accents((message or "").lower())
+    normalized_msg = normalize_vietnamese_slang((message or "").strip())
+    plain_msg = strip_vi_accents(normalized_msg.lower())
     actor_user = current_user or {
         "user_id": ctx["user_id"],
         "username": ctx["username"],
@@ -1688,6 +2431,9 @@ def synthesize_tutor_reply(
     rbac_guarded = False
     pando_mood = "focus" if role in ("TEACHER", "ADMIN") else "wave"
     memory_used = False
+    coach_domain: Optional[str] = None
+    coach_scenario_id: Optional[str] = None
+    coach_sub_track: Optional[str] = None
     draft = ""
 
     effective_subject = slots.get("subject_code") or (
@@ -2075,12 +2821,17 @@ def synthesize_tutor_reply(
         for m in matched_mods:
             action_links.append({"label": f"Mở {m['title'].split('(')[0].strip()}", "route": m["route"]})
 
-    # 2. GIẢI ĐÁP KIẾN THỨC & BÀI HỌC (SUBJECT LEARNING LAUNCHER + HYBRID DENSE-SPARSE CHUNKED RAG)
+    # 2. GIẢI ĐÁP KIẾN THỨC & BÀI HỌC (SUBJECT LAUNCHER + STEM METHOD COACHING + HYBRID DENSE-SPARSE CHUNKED RAG)
     elif intent == "LESSON_CONCEPT_QA":
         route_ctx = load_route_content_context(current_route)
         launcher = (
             _build_subject_launcher_payload(ctx=ctx, slots=slots)
-            if _is_subject_launch_query(message, slots)
+            if _is_subject_launch_query(normalized_msg, slots)
+            else None
+        )
+        stem_method_match = (
+            tutor_conversational_kb.match_coaching_scenario(normalized_msg, domain="STEM_METHOD", min_score=0.28)
+            if (not launcher and _is_study_method_query(plain_msg))
             else None
         )
         if launcher:
@@ -2094,14 +2845,39 @@ def synthesize_tutor_reply(
                 subject_code=effective_subject,
             )
             citations = rag_engine.format_citations(hits)
+        elif stem_method_match:
+            pando_mood = "focus"
+            sc = stem_method_match["scenario"]
+            coach_domain = "STEM_METHOD"
+            coach_scenario_id = sc["id"]
+            fmt_v = {
+                "name": name,
+                "grade_level": int(slots.get("grade_level") or ctx.get("grade_level") or 10),
+                "coding_done": ctx["coding_done"],
+                "coding_total": ctx["coding_total"],
+                "english_done": ctx["english_done"],
+                "english_total": ctx["english_total"],
+                "comm_level": str((ctx.get("english_prefs") or {}).get("comm_level") or "ZERO"),
+            }
+            draft = (
+                f"### {sc['title']}\n\n"
+                f"{_render_kb_template(sc['body_md'], fmt_v)}\n\n"
+                f"{_render_kb_template(sc['followup_prompt'], fmt_v)}"
+            )
+            hits = rag_engine.retrieve(normalized_msg, top_k=2, user_id=ctx["user_id"], subject_code=effective_subject)
+            citations = rag_engine.format_citations(hits)
+            if hits:
+                action_links.append({"label": f"Mở bài: {hits[0]['title'][:30]}", "route": hits[0]["route"]})
+            action_links.append({"label": "Mở 8 Môn học 5E", "route": "/curriculum"})
+            action_links.append({"label": "Mở Kho đề chuẩn 2025", "route": "/quizzes"})
         else:
             pando_mood = "thinking"
-            rag_query = message
-            if route_ctx and len(message.split()) <= 10:
-                rag_query = f"{message} {route_ctx['title']}"
+            rag_query = normalized_msg
+            if route_ctx and len(normalized_msg.split()) <= 10:
+                rag_query = f"{normalized_msg} {route_ctx['title']}"
             elif slots.get("is_followup_pronoun") and memory.get("has_memory") and memory.get("last_topic"):
                 memory_used = True
-                rag_query = f"{memory['last_topic']} {message}"
+                rag_query = f"{memory['last_topic']} {normalized_msg}"
 
             hits = rag_engine.retrieve(
                 rag_query,
@@ -2465,31 +3241,41 @@ def synthesize_tutor_reply(
             if top_neg
             else "Độ chính xác bậc Vận dụng & Câu sai tồn đọng"
         )
+        exam_kb = tutor_conversational_kb.match_coaching_scenario(normalized_msg, domain="STEM_METHOD", min_score=0.30)
+        extra_coach = ""
+        followup_exam = "Bạn muốn mở thẳng **Sổ tay câu sai** để gỡ 3 câu đầu tiên hay làm thử 1 đề chuẩn 2025?"
+        if exam_kb and exam_kb["scenario_id"] in ("stem_sprint_revision", "stem_exam2025_short_answer", "stem_mistake_review_method", "stem_tt22_grade_strategy"):
+            sc = exam_kb["scenario"]
+            coach_domain = "STEM_METHOD"
+            coach_scenario_id = sc["id"]
+            extra_coach = f"\n\n**Trọng tâm cho câu hỏi của bạn ({sc['title']}):**\n{sc['body_md']}"
+            followup_exam = sc["followup_prompt"]
         draft = (
             f"### Chiến thuật gỡ câu sai & nâng điểm chuẩn 2025 cho {name}\n\n"
             f"- Hiện bạn có **{ctx['unresolved_mistakes']} câu sai tồn đọng**; yếu tố SHAP cần kéo lên mạnh nhất: {shap_hint}.\n"
             "- **Phần II Đúng/Sai chùm 4 ý (2025):** Tính điểm lũy tiến `1 ý = 0.10` · `2 ý = 0.25` · `3 ý = 0.50` · `4 ý = 1.00`. "
             "Đừng đoán vội — hãy kiểm tra điều kiện áp dụng công thức và đơn vị SI cho từng mệnh đề `a, b, c, d`.\n"
-            "- **Công thức Thông tư 22:** $ĐTB_{mhk} = \\frac{\\sum TX + 2\\sum GK + 3\\sum CK}{n_{TX} + 2n_{GK} + 3n_{CK}}$ — điểm Giữa kỳ (×2) & Cuối kỳ (×3) quyết định xếp loại Tốt/Khá.\n"
-            "- **Hành động nhanh:** Luyện lại toàn bộ câu sai trong Sổ tay rồi kiểm chứng bằng 1 đề thi 3 Phần."
+            "- **Công thức Thông tư 22:** $ĐTB_{mhk} = \\frac{\\sum TX + 2\\sum GK + 3\\sum CK}{n_{TX} + 2n_{GK} + 3n_{CK}}$ — điểm Giữa kỳ (×2) & Cuối kỳ (×3) quyết định xếp loại Tốt/Khá."
+            f"{extra_coach}\n\n"
+            f"{followup_exam}"
         )
         action_links.append({"label": "Gỡ câu sai trong Sổ tay", "route": "/student/mistakes"})
         action_links.append({"label": "Luyện đề chuẩn 2025", "route": "/quizzes"})
 
-    # 10. ĐỊNH HƯỚNG LẬP TRÌNH & TIẾNG ANH
+    # 10. ĐỊNH HƯỚNG LẬP TRÌNH & TIẾNG ANH (V8.4 — CHUYÊN BIỆT HÓA MIỀN + 48 KỊCH BẢN NGỮ NGHĨA + SQLITE THẬT)
     elif intent == "CODING_ENGLISH_COACH":
         pando_mood = "cheer"
-        prefs = ctx.get("english_prefs") or {}
-        comm_lv = prefs.get("comm_level") or "BASIC"
-        draft = (
-            f"### Tư vấn lộ trình Lập trình & Tiếng Anh cho {name}\n\n"
-            f"- **Coding Academy:** Bạn đã hoàn thành **{ctx['coding_done']}/{ctx['coding_total']} bài**. "
-            "Nếu mới bắt đầu hãy đi từ **Python** (cú pháp gọn) hoặc **HTML/CSS** (thấy giao diện ngay); nếu ôn thi Tin học/thuật toán hãy chọn **C/C++** hoặc **Java**.\n"
-            f"- **English Studio:** Bạn đã hoàn thành **{ctx['english_done']}/{ctx['english_total']} bài** (mức giao tiếp hiện tại: `{comm_lv}`). "
-            "Nếu mất gốc, chọn lộ trình **Giao tiếp từ ZERO (Pre-A1)** để nắm phát âm IPA & ghép câu `S–V–O`, sau đó tập mỗi ngày 5 câu trên **Phòng Luyện Nói** và 1 đoạn ngắn trên **Phòng Luyện Viết AI 4 tiêu chí**."
+        coach_res = _build_domain_coach_reply(
+            normalized_msg=normalized_msg,
+            ctx=ctx,
+            slots=slots,
+            memory=memory,
         )
-        action_links.append({"label": "Mở Coding Academy", "route": "/coding"})
-        action_links.append({"label": "Mở English Studio", "route": "/english"})
+        draft = coach_res["draft"]
+        coach_domain = coach_res["domain"]
+        coach_scenario_id = coach_res["scenario_id"]
+        coach_sub_track = coach_res["sub_track"]
+        action_links.extend(coach_res["action_links"])
 
     # 11. TẬP TRUNG POMODORO & ĐỘNG LỰC HỌC
     elif intent == "FOCUS_MOTIVATION":
@@ -2497,13 +3283,33 @@ def synthesize_tutor_reply(
         mins = int(slots.get("focus_minutes") or 15)
         subj = slots.get("subject_label_vi") or "Tự học STEM"
         focus_route = f"/student/focus?minutes={mins}&subject={quote(subj)}"
-        draft = (
-            f"### Pando ở đây cổ vũ {name} nè!\n\n"
-            "Mệt hay mất tập trung là chuyện rất bình thường khi não đang xử lý nhiều bài vở. Đừng ép mình học ngay 2 tiếng — hãy áp dụng **quy tắc 2 phút + Pomodoro**:\n"
-            f"1. Mở **Phòng Tập trung Pomodoro**, chọn phiên ngắn **{mins} phút**.\n"
-            "2. Bật âm thanh **Mưa nhẹ** hoặc **Thư viện ấm** để chặn xao nhãng.\n"
-            "3. Viết đúng **1 việc nhỏ nhất** vào Checklist (ví dụ: *ôn 3 thẻ SM-2*). Xong 15 phút bạn đã có ngay **+20 XP** và lấy lại đà cực tốt!"
-        )
+        if any(k in plain_msg for k in ("quen", "cong thuc", "kho nho")):
+            draft = (
+                f"### Mẹo gỡ rối khi hay quên bài cho {name}!\n\n"
+                "Quên công thức sau vài ngày là cơ chế bình thường của trí nhớ ngắn hạn — đừng tự trách mình nhé:\n"
+                f"1. Mở **Phòng Tập trung Pomodoro {mins} phút** để tập trung sâu không bị cắt ngang.\n"
+                "2. Thay vì đọc lại nhiều lần, hãy **che đáp án và tự viết lại 3 công thức lõi** ra giấy (Active Recall).\n"
+                "3. Lưu ngay các công thức hay nhầm thành **thẻ SM-2** để hệ thống nhắc ôn đúng nhịp.\n\n"
+                "Bạn muốn mở ngay phiên Pomodoro ngắn hay ôn trước 3 thẻ SM-2 đến hạn?"
+            )
+        elif slots.get("subject_label_vi"):
+            draft = (
+                f"### Pando ở đây tiếp sức cho {name} với môn {subj}!\n\n"
+                f"Đang ngán hay chán **{subj}** là lúc não báo hiệu khối lượng đang hơi quá tải. Hãy giảm áp lực xuống mức tối thiểu:\n"
+                f"1. Bật **Phòng Tập trung Pomodoro {mins} phút** đặt sẵn chủ đề **{subj}** kèm âm thanh *Mưa nhẹ*.\n"
+                f"2. Chỉ chọn đúng **1 mục nhỏ nhất** (ví dụ: xem 1 thí nghiệm trực quan hoặc làm đúng 1 câu dễ) thay vì ép học cả chương.\n"
+                "3. Xong phiên ngắn này bạn đã có ngay **+20 XP** và phá vỡ hoàn toàn sức ỳ ban đầu.\n\n"
+                f"Bạn muốn vào ngay phiên Pomodoro {mins} phút hay để Pando đố nhẹ 1 câu **{subj}** đổi không khí?"
+            )
+        else:
+            draft = (
+                f"### Pando ở đây cổ vũ {name} nè!\n\n"
+                "Mệt hay mất tập trung là chuyện rất bình thường khi não đang xử lý nhiều bài vở. Đừng ép mình học ngay 2 tiếng — hãy áp dụng **quy tắc 2 phút + Pomodoro**:\n"
+                f"1. Mở **Phòng Tập trung Pomodoro**, chọn phiên ngắn **{mins} phút**.\n"
+                "2. Bật âm thanh **Mưa nhẹ** hoặc **Thư viện ấm** để chặn xao nhãng.\n"
+                "3. Viết đúng **1 việc nhỏ nhất** vào Checklist (ví dụ: *ôn 3 thẻ SM-2*). Xong 15 phút bạn đã có ngay **+20 XP** và lấy lại đà cực tốt!\n\n"
+                "Bạn muốn bấm vào ngay phiên Pomodoro ngắn hay ôn nhẹ 3 thẻ SM-2 trước?"
+            )
         action_links.append({"label": "Vào Phòng Tập trung Pomodoro", "route": "/student/focus"})
         action_links.append({"label": "Ôn nhẹ 3 thẻ SM-2", "route": "/student/review"})
         tool_cards.append(
@@ -2545,6 +3351,19 @@ def synthesize_tutor_reply(
             action_links.append({"label": "Xem nhắc nhở hôm nay", "route": "#tutor:reminders"})
             action_links.append({"label": "Tạo kế hoạch học tập", "route": "#tutor:plan"})
 
+    # Bộ Chống Lặp Câu Trả lời (V8.4): tự chuyển Chế độ Đào sâu nếu trùng >= 0.72 với 2 tin assistant gần nhất
+    draft, action_links, anti_repetition_triggered, anti_repetition_sim = apply_anti_repetition_guard(
+        draft=draft,
+        action_links=action_links,
+        intent=intent,
+        ctx=ctx,
+        slots=slots,
+        recent_history=recent_history,
+        coach_domain=coach_domain,
+        coach_sub_track=coach_sub_track,
+        rbac_guarded=rbac_guarded,
+    )
+
     # Không gọi Groq viết lại cho Mini-Quiz, AI RBAC Guard hoặc báo cáo/bản nháp Teacher Copilot để bảo đảm 100% số liệu & cấu trúc chuẩn xác
     skip_groq = rbac_guarded or intent == "QUIZ_ME_PRACTICE" or intent in TEACHER_INTENTS
     polished = (
@@ -2578,6 +3397,11 @@ def synthesize_tutor_reply(
         "confidence": float(intent_res["confidence"]),
         "disambiguated_from": intent_res.get("disambiguated_from"),
         "disambiguation_reason": intent_res.get("disambiguation_reason"),
+        "normalized_query": normalized_msg,
+        "coaching_domain": coach_domain,
+        "coaching_scenario_id": coach_scenario_id,
+        "anti_repetition_triggered": anti_repetition_triggered,
+        "anti_repetition_similarity": anti_repetition_sim,
         "extracted_slots": slots,
         "memory_used": memory_used,
         "memory_topic": memory.get("last_topic") if memory_used else None,

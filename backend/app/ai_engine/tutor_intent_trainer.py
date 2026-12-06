@@ -21,6 +21,7 @@ import re
 import threading
 import time
 import unicodedata
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional
@@ -36,10 +37,15 @@ from sklearn.metrics import (
     f1_score,
     precision_recall_fscore_support,
 )
-from sklearn.model_selection import GroupKFold, GroupShuffleSplit, cross_val_score
+from sklearn.model_selection import GroupKFold, GroupShuffleSplit
 from sklearn.naive_bayes import ComplementNB
 from sklearn.pipeline import FeatureUnion, Pipeline
 from sklearn.svm import LinearSVC
+
+from app.ai_engine.vn_text_normalizer import (
+    normalize_vietnamese_slang,
+    strip_vietnamese_accents,
+)
 
 ARTIFACTS_DIR = Path(__file__).resolve().parent / "artifacts"
 INTENT_BUNDLE_PATH = ARTIFACTS_DIR / "pando_intent_bundle.joblib"
@@ -141,8 +147,9 @@ _TEENCODE_MAP: list[tuple[str, str]] = [
     (r"\blàm sao\b", "lam sao"),
     (r"\bgiúp\b", "giup"),
     (r"\bbạn\b", "bn"),
-    (r"\bbiết\b", "bt"),
+    (r"\bbài tập\b", "bt"),
     (r"\btôi\b", "tui"),
+    (r"\bnhưng mà\b", "nhma"),
 ]
 
 _REVERSE_SLANG_NORM: list[tuple[str, str]] = [
@@ -151,18 +158,13 @@ _REVERSE_SLANG_NORM: list[tuple[str, str]] = [
     (r"\bmik\b|\bmk\b|\btui\b", "minh"),
     (r"\bntn\b", "nhu the nao"),
     (r"\bmn\b", "moi nguoi"),
-    (r"\bbt\b", "biet"),
     (r"\btrl\b", "tra loi"),
     (r"\bvs\b", "voi vs"),
 ]
 
 
 def strip_vi_accents(text: str) -> str:
-    if not text:
-        return ""
-    s = text.replace("đ", "d").replace("Đ", "D")
-    nfd = unicodedata.normalize("NFD", s)
-    return "".join(ch for ch in nfd if unicodedata.category(ch) != "Mn")
+    return strip_vietnamese_accents(text)
 
 
 def _to_student_casual(text: str) -> str:
@@ -177,9 +179,9 @@ def _to_student_casual(text: str) -> str:
 
 
 def normalize_vi_for_intent(text: str) -> str:
-    """Chuẩn hóa câu tiếng Việt có dấu + không dấu + teencode để Vectorizer bắt chắc mọi sắc thái."""
-    raw = (text or "").strip().lower()
-    raw = raw.replace("c++", " cpp ").replace("c#", " csharp ")
+    """Chuẩn hóa câu tiếng Việt qua bộ VN Slang Normalizer V8.4 + biểu diễn kép có dấu/không dấu (pickle-safe)."""
+    slang_clean = normalize_vietnamese_slang((text or "").strip()).lower()
+    raw = slang_clean.replace("c++", " cpp ").replace("c#", " csharp ")
     raw = raw.replace("sm-2", " sm2 ").replace("sm 2", " sm2 ")
     raw = re.sub(r"[^\w\sÀ-ỹ]", " ", raw)
     raw = re.sub(r"\s+", " ", raw).strip()
@@ -274,6 +276,19 @@ BASE_INTENT_UTTERANCES: dict[str, list[str]] = {
         "Làm sao mở danh sách phím tắt của toàn bộ ứng dụng web?",
         "Hướng dẫn bấm nộp bài viết Tiếng Anh trong tab Phòng Luyện Viết AI",
         "Chức năng tìm kiếm Ctrl K tìm được những mục nào trong hệ thống?",
+        # Văn nói/phương ngữ hướng dẫn thao tác giao diện hệ thống (V8.4)
+        "Nút bấm in đề thi 3 phần ra giấy A4 nằm ở góc nào trên trang zậy",
+        "Chỉnh giọng đọc trên giao diện ở menu cài đặt nào vậy",
+        "Làm sao lọc phòng thí nghiệm ảo theo cấp học trên web ntn",
+        "Diễn đàn hỏi đáp có gõ công thức trên web bấm mở ở đâu zậy",
+        "Cách dùng bộ lọc và thanh tìm kiếm trên hệ thống ntn",
+        "Nút tải tài liệu PDF và xuất học bạ trên web nằm ở chỗ nào",
+        "Chỉ tui cách nộp bài tập trên giao diện lớp học với",
+        "Mở bảng phím tắt nhanh và hướng dẫn thao tác web ở nút nào zậy",
+        "Giao diện trang này có những nút chức năng chính nào vậy Pando",
+        "Hướng dẫn tui bấm tạo thẻ ôn tập SM-2 trên màn hình chính đi",
+        "Cách mở chế độ trình chiếu và đổi giao diện trên web ntn",
+        "Menu sổ tay câu sai và phòng tập trung nằm ở cột bên nào zậy",
     ],
     "LESSON_CONCEPT_QA": [
         "Định luật Ôm phát biểu như thế nào và công thức tính cường độ dòng điện là gì?",
@@ -445,6 +460,27 @@ BASE_INTENT_UTTERANCES: dict[str, list[str]] = {
         "Tui muốn học về dòng điện xoay chiều",
         "Xem nhanh bài giảng lực hấp dẫn Newton",
         "Cho em học bài hàm số lượng giác lớp 11",
+        # Bộ câu văn nói/phương ngữ & phương pháp học STEM tự nhiên (V8.4)
+        "Định luật Ôm là dì zậy giải thích giúp tui",
+        "Quang hợp xảy ra như thế nào zậy Pando",
+        "Cách học giỏi môn vật lý ntn cho dễ nhớ công thức",
+        "Học hóa học sao cho dễ cân bằng phương trình zậy",
+        "Cách học giỏi môn toán để đỡ sai dấu ntn",
+        "Cách học sinh học phần quang hợp và di truyền Mendel hiệu quả",
+        "Phương pháp học thiên văn và định luật Kepler dễ hiểu",
+        "Cách học kỹ thuật điện điện tử và cổng logic hiệu quả",
+        "Cách học robotics và bộ điều khiển PID cho người mới",
+        "Cách học tin học và thuật toán tìm kiếm nhị phân dễ hiểu",
+        "Giải thích bản chất và cách áp dụng công thức vật lý cơ học điện học",
+        "Cho tui hỏi bản chất của dòng điện xoay chiều là dì",
+        "Giải thích giúp mik hiện tượng cảm ứng điện từ ntn",
+        "Mạch cầu phân áp dùng để làm dì trong thực tế zậy",
+        "Bảng Punnett trong di truyền Mendel dùng ntn",
+        "Thang đo pH và dung dịch axit bazơ khác nhau chỗ nào",
+        "Nhma nguyên lý hoạt động của thấu kính hội tụ là dì",
+        "Tui muốn tìm hiểu về đạo hàm và ứng dụng lớp 11",
+        "Học môn hóa hữu cơ phần este bắt đầu từ đâu zậy",
+        "Cho tui xem kiến thức cơ bản về xác suất thống kê lớp 10",
     ],
     "STUDY_PLAN_CREATE": [
         "Lập kế hoạch học tập cá nhân hóa cho mình với",
@@ -655,6 +691,17 @@ BASE_INTENT_UTTERANCES: dict[str, list[str]] = {
         "Cách khắc phục lỗi sai tính nhẩm và quên đổi đơn vị SI khi làm đề",
         "Hướng dẫn chiến thuật sửa lỗi sai triệt để sau mỗi lần nộp đề",
         "Bí quyết đạt điểm 9 điểm 10 ở các đề thi STEM chuẩn 2025",
+        # Văn nói & chiến thuật thi 2025 / nước rút (V8.4)
+        "Sợ câu đúng sai 4 ý chuẩn 2025 quá làm sao đỡ mất điểm oan zậy",
+        "Làm phần trả lời ngắn đề 2025 sao cho ko bị sai làm tròn số",
+        "Quản lý thời gian ôn thi nước rút 1 tuần cuối ntn cho kịp",
+        "Sắp thi cuối kỳ rồi bị ngợp quá nên ôn từ đâu trước zậy",
+        "Sao tui cứ hay sai đi sai lại cùng một dạng bài zậy",
+        "Cách dùng sổ tay câu sai để ko lặp lại lỗi cũ nữa ntn",
+        "Làm sao kéo điểm trung bình thông tư 22 lên loại tốt đc ko",
+        "Điểm giữa kỳ và cuối kỳ thông tư 22 tính hệ số ntn zậy",
+        "Tui mất điểm oan ở mệnh đề đúng sai suốt, chỉ mẹo đi",
+        "Chiến thuật ôn thi giữa kỳ nước rút trong 3 ngày hiệu quả",
     ],
     "CODING_ENGLISH_COACH": [
         "Mất gốc Tiếng Anh thì nên bắt đầu học từ trình độ nào?",
@@ -784,6 +831,51 @@ BASE_INTENT_UTTERANCES: dict[str, list[str]] = {
         "Bắt đầu học tiếng anh lớp 11 ngay",
         "Mình muốn học lập trình web cơ bản",
         "Em muốn luyện nói tiếng anh chuẩn giọng mỹ",
+        # Văn nói/phương ngữ VN chọn ngôn ngữ lập trình & tư vấn Coding/English (V8.4)
+        "Tui chưa biết dì về code hết thì học cái ngôn ngữ nào dễ dàng vậy",
+        "Tui chưa biết gì về lập trình thì nên học ngôn ngữ nào dễ nhất zậy",
+        "Người mới tinh chưa từng viết dòng code nào nên bắt đầu bằng python hay html css",
+        "Ko biết dì về code hết mà muốn học thì chọn ngôn ngữ nào đỡ nản zậy",
+        "Học lập trình từ con số 0 nên học ngôn ngữ gì trước cho dễ hiểu",
+        "Mới học code nên chọn ngôn ngữ nào dễ tiếp cận nhất vậy Pando",
+        "Tui muốn học lập trình nhma chưa biết bắt đầu từ ngôn ngữ nào",
+        "Học code có cần giỏi tiếng anh không zậy",
+        "Dốt tiếng anh có học lập trình được không vậy",
+        "Yếu tiếng anh có theo học code nổi ko",
+        "Mất gốc toán có học lập trình được không zậy",
+        "Học dở toán có học viết code đc ko",
+        "Nên học làm web hay học trí tuệ nhân tạo AI zậy",
+        "Phân vân giữa học web html css với học python làm AI",
+        "Tui muốn học lập trình web làm giao diện đẹp thì học cái dì",
+        "Học code hay quên cú pháp quá thì sửa sao zậy",
+        "Xem video hướng dẫn code hiểu nhma tự gõ lại ko đc thì làm sao",
+        "Học xong python cơ bản rồi thì học tiếp ngôn ngữ dì zậy",
+        "Cấp 2 lớp 7 lớp 8 mới bắt đầu học code thì chọn bài nào dễ",
+        "Tui mất gốc tiếng anh thì học sao zậy",
+        "Mất gốc tiếng anh hoàn toàn thì bắt đầu từ bài nào trước",
+        "Tui ko biết dì về tiếng anh hết thì học lại từ đâu cho nhanh",
+        "Học mãi ko nghe được tiếng anh thì luyện ntn zậy",
+        "Nhìn chữ tiếng anh hiểu nhma nghe người ta nói ko ra thì làm sao",
+        "Mẹo nhớ từ vựng tiếng anh lâu mà ko bị học trước quên sau",
+        "Sợ sai ngữ pháp tiếng anh lắm nên ôn mấy thì nào trước zậy",
+        "Làm sao hết ngại nói tiếng anh khi sợ phát âm sai",
+        "Cách sửa lỗi viết luận tiếng anh kiểu dịch từng chữ từ tiếng việt",
+        "Luyện viết tiếng anh theo 4 tiêu chí writing coach ntn cho lên band",
+        "Đọc hiểu tiếng anh chậm hay hết giờ thì dùng mẹo dì zậy",
+        "Ôn thi tiếng anh tốt nghiệp THPT 2025 dạng đọc điền thông báo sao cho đúng",
+        "Nên thi chứng chỉ IELTS TOEIC hay VSTEP thì phù hợp hơn zậy",
+        "Tui muốn luyện phát âm bảng IPA tiếng anh cho chuẩn hơn",
+        "Luyện giao tiếp tiếng anh mỗi ngày 15 phút sao cho có phản xạ",
+        "Tui muốn nâng giao tiếp tiếng anh lên tự tin B1 để thuyết trình",
+        "Cách viết thư VSTEP B1 B2 đúng văn phong trang trọng và thân mật",
+        "Chiến thuật làm TOEIC Part 5 bẫy từ loại và Part 7 đọc email nhanh",
+        "Tui muốn học tiếng anh lớp 9 ôn thi vào lớp 10",
+        "Học lập trình C phần con trỏ và mảng sao cho dễ hiểu zậy",
+        "Học lập trình Java hướng đối tượng OOP bắt đầu từ đâu",
+        "Tui muốn học C++ để đi thi học sinh giỏi tin học",
+        "Tui muốn học làm trang web từ con số 0 bằng HTML CSS",
+        "Có nên học Python song song với HTML CSS luôn ko zậy",
+        "Vừa yếu tiếng anh vừa muốn học lập trình thì chia lịch ntn",
     ],
     "FOCUS_MOTIVATION": [
         "Mình lười học quá làm sao có động lực ngồi vào bàn bây giờ?",
@@ -901,6 +993,19 @@ BASE_INTENT_UTTERANCES: dict[str, list[str]] = {
         "Lười học quá không biết lấy động lực ở đâu",
         "Hôm nay mệt nhoài chẳng muốn đụng tới toán",
         "Mất tập trung hoàn toàn không học vào nổi",
+        # Văn nói/phương ngữ VN trì hoãn, mệt mỏi, phủ định (V8.4)
+        "Nhma tui mệt quá ko học nổi bài nào nữa hết zậy",
+        "Chán quá chả muốn làm dì hết hôm nay luôn",
+        "Tui cứ trì hoãn mãi ko chịu ngồi vào bàn học đc",
+        "Đang bị ngợp bài tập nhiều quá chẳng muốn đụng tới sách vở",
+        "Hôm nay tụt mood quá ko muốn học toán chút nào",
+        "Học mãi ko vào đầu chán nản quá cổ vũ tui đi",
+        "Tui hok muốn học lý hôm nay đâu mệt quá rồi",
+        "Đuối sức quá rồi cần mẹo lấy lại động lực tập trung",
+        "Ngồi học mà đầu óc cứ phân tâm lướt điện thoại suốt",
+        "Sao dạo này tui lười học quá zậy cho lời khuyên đi",
+        "Mệt mỏi áp lực bài vở quá ko tập trung nổi nữa",
+        "Tui hk muốn học hóa hôm nay chút nào hết",
     ],
     "GREETING_META": [
         "Chào Pando!",
@@ -1231,6 +1336,27 @@ BASE_INTENT_UTTERANCES: dict[str, list[str]] = {
         "Rút ngắn lại thành 3 gạch đầu dòng cốt lõi đi Pando",
         "Làm sáng tỏ hơn ý bạn vừa nêu ở tin nhắn trước giúp mình",
         "Cho ví dụ đời sống dễ hiểu nhất về điều vừa rồi đi",
+        # Văn nói nối tiếp đa lượt (V8.4)
+        "Nói kỹ hơn về cái đó đi zậy tui vẫn chưa hiểu rõ",
+        "Cho thêm ví dụ khác dễ hiểu hơn đc ko Pando",
+        "Nhma áp dụng cái kiến thức vừa rồi vào bài tập ntn",
+        "Tóm tắt ngắn gọn lại phần ở trên giúp tui với",
+        "Giải thích nôm na lại cái vừa nói đi tui hơi rối",
+        "Cái phần vừa rồi có ứng dụng dì trong đời sống zậy",
+        "Ghi lại 3 ý cốt lõi nhất của điều bạn vừa giảng đi",
+        "Mở rộng thêm chút nữa về ví dụ ở trên đc ko",
+        "Cho tui xem 1 trường hợp thực tế của cái vừa học đi",
+        "Giải thích đơn giản hơn nữa về phần trên giúp mik",
+        "Cụ thể hơn cái bước vừa nói đi Pando ơi",
+        "Cái đó khác gì với trường hợp thông thường zậy",
+        "Phân tích sâu hơn một chút về ý vừa nãy đc ko",
+        "Nói ngắn lại dễ nhớ hơn cho cái chủ đề vừa rồi đi",
+        "Lấy thêm ví dụ minh họa cho phần vừa trao đổi nhé",
+        "Vậy bước tiếp theo sau phần trên là làm dì zậy",
+        "Cho tui thử 1 ví dụ số cụ thể cho công thức vừa nói đi",
+        "Tóm lại phần ở trên cần nhớ nhất điểm nào zậy",
+        "Nhắc lại thật gọn ý chính của bài vừa rồi đi",
+        "Giảng kỹ hơn chỗ dễ nhầm của phần trên giúp tui",
     ],
     "QUICK_ACTION_TOOL": [
         "Lưu công thức này thành thẻ ôn SM-2 giúp mình",
@@ -1441,6 +1567,17 @@ BASE_INTENT_UTTERANCES: dict[str, list[str]] = {
         "Tư vấn phương án kèm cặp sát năng lực thực tế của em Bảo Trâm",
         "Chẩn đoán nhanh học sinh hs_yeu đang thiếu hụt kỹ năng gì nhất",
         "Thiết lập kế hoạch hỗ trợ riêng cho học sinh có điểm TT22 chưa đạt",
+        # Bổ sung ngữ cảnh chẩn đoán & kèm cặp học sinh cá nhân (V8.4)
+        "Kiểm tra xem học sinh Bảo Trâm cần bồi dưỡng thêm phần kiến thức nào",
+        "Phân tích điểm mạnh điểm yếu cá nhân của học sinh hs_trungbinh giúp thầy",
+        "Đề xuất lộ trình kèm cặp 1-1 củng cố gốc cho em Hoàng Khang",
+        "Lập kế hoạch hỗ trợ riêng giúp học sinh Đặng Quốc Bảo cải thiện điểm số",
+        "Chẩn đoán nguyên nhân hổng kiến thức và hướng phụ đạo cho em Thanh Tùng",
+        "Gợi ý phương án can thiệp sư phạm 1-1 cho học sinh yếu có dự báo thấp",
+        "Học sinh hs_yeu cần ưu tiên ôn tập 3 bước nào để vượt ngưỡng Đạt?",
+        "Xem hồ sơ chẩn đoán SHAP cá nhân của em Phạm Gia Huy để kèm riêng",
+        "Tư vấn lộ trình phụ đạo cá nhân hóa cho học sinh đang xếp loại Chưa đạt",
+        "Xây dựng kế hoạch kèm cặp trực tiếp theo từng tuần cho học sinh nguy cơ cao",
     ],
     "TEACHER_LESSON_EXAM_DRAFT": [
         "Soạn khung giáo án 5E bài Định luật Ôm môn Vật lý lớp 9",
@@ -1665,9 +1802,9 @@ def _build_grouped_dataset(
     return train_rows, test_rows, active_used
 
 
-def _build_pipeline(model_kind: str, seed: int = 42) -> Pipeline:
-    """Pipeline 100% chuẩn scikit-learn (pickle-safe tuyệt đối ở mọi tiến trình import)."""
-    features = FeatureUnion(
+def _build_features() -> FeatureUnion:
+    """Bộ trích xuất đặc trưng kép Word 1–3g + Char-wb 3–5g (`max_features=25000`, `min_df=2`)."""
+    return FeatureUnion(
         transformer_list=[
             (
                 "word_tfidf",
@@ -1685,40 +1822,47 @@ def _build_pipeline(model_kind: str, seed: int = 42) -> Pipeline:
                     analyzer="char_wb",
                     ngram_range=(3, 5),
                     min_df=2,
-                    max_features=30000,
+                    max_features=25000,
                     sublinear_tf=True,
                 ),
             ),
         ],
         transformer_weights={"word_tfidf": 1.35, "char_tfidf": 0.9},
     )
+
+
+def _build_classifier(model_kind: str, seed: int = 42) -> Any:
     if model_kind == "CalibratedLinearSVC":
-        clf = CalibratedClassifierCV(
+        return CalibratedClassifierCV(
             estimator=LinearSVC(C=1.1, class_weight="balanced", random_state=seed),
             cv=3,
             method="sigmoid",
         )
-    elif model_kind == "ComplementNB":
-        clf = ComplementNB(alpha=0.3)
-    elif model_kind == "SGDClassifier":
-        clf = SGDClassifier(
+    if model_kind == "ComplementNB":
+        return ComplementNB(alpha=0.3)
+    if model_kind == "SGDClassifier":
+        return SGDClassifier(
             loss="modified_huber",
             alpha=1e-4,
             class_weight="balanced",
             max_iter=1000,
             random_state=seed,
         )
-    else:
-        clf = LogisticRegression(
-            C=4.0,
-            max_iter=1000,
-            class_weight="balanced",
-            random_state=seed,
-        )
+    return LogisticRegression(
+        C=4.0,
+        tol=1e-3,
+        max_iter=500,
+        class_weight="balanced",
+        random_state=seed,
+    )
+
+
+def _build_pipeline(model_kind: str, seed: int = 42) -> Pipeline:
+    """Pipeline 100% chuẩn scikit-learn (pickle-safe tuyệt đối ở mọi tiến trình import)."""
     return Pipeline(
         [
-            ("features", features),
-            ("classifier", clf),
+            ("features", _build_features()),
+            ("classifier", _build_classifier(model_kind, seed=seed)),
         ]
     )
 
@@ -1727,7 +1871,7 @@ def train_and_save_intent_model(
     seed: int = 42,
     extra_db_samples: Optional[list[dict[str, Any]]] = None,
 ) -> dict[str, Any]:
-    """Huấn luyện đối chứng 4 thuật toán NLP trên 12 ý định tiếng Việt và xuất .joblib + .json + .csv."""
+    """Huấn luyện đối chứng 4 thuật toán NLP trên 16 ý định tiếng Việt và xuất .joblib + .json + .csv."""
     ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
     train_rows, test_rows, active_used = _build_grouped_dataset(
         seed=seed,
@@ -1745,12 +1889,30 @@ def train_and_save_intent_model(
         writer.writerows(all_rows)
 
     x_train = [normalize_vi_for_intent(r["text"]) for r in train_rows]
-    y_train = [r["intent"] for r in train_rows]
-    g_train = [r["group_id"] for r in train_rows]
+    y_train = np.array([r["intent"] for r in train_rows])
+    g_train = np.array([r["group_id"] for r in train_rows])
     x_test = [normalize_vi_for_intent(r["text"]) for r in test_rows]
-    y_test = [r["intent"] for r in test_rows]
+    y_test = np.array([r["intent"] for r in test_rows])
 
+    # Tối ưu tốc độ huấn luyện (< 10 giây) mà vẫn bảo đảm 0% rò rỉ dữ liệu:
+    # Fit riêng FeatureUnion cho từng fold 1 lần dùng chung cho cả 4 thuật toán (song song đa luồng, 0% data leakage).
     cv = GroupKFold(n_splits=5)
+    fold_splits = list(cv.split(x_train, y_train, groups=g_train))
+
+    def _vectorize_fold(split_pair: tuple[np.ndarray, np.ndarray]) -> tuple[Any, np.ndarray, Any, np.ndarray]:
+        tr_idx, va_idx = split_pair
+        fold_vec = _build_features()
+        x_tr_f = fold_vec.fit_transform([x_train[int(i)] for i in tr_idx])
+        x_va_f = fold_vec.transform([x_train[int(i)] for i in va_idx])
+        return (x_tr_f, y_train[tr_idx], x_va_f, y_train[va_idx])
+
+    with ThreadPoolExecutor(max_workers=5) as pool:
+        fold_matrices = list(pool.map(_vectorize_fold, fold_splits))
+
+    full_features = _build_features()
+    x_train_full = full_features.fit_transform(x_train)
+    x_test_full = full_features.transform(x_test)
+
     candidates = [
         "CalibratedLinearSVC",
         "LogisticRegression",
@@ -1759,40 +1921,54 @@ def train_and_save_intent_model(
     ]
     benchmarks: list[dict[str, Any]] = []
     best_name = ""
-    best_pipe: Optional[Pipeline] = None
+    best_clf: Optional[Any] = None
     best_score_key = (-1.0, -1.0)
     best_preds: Optional[np.ndarray] = None
 
-    for name in candidates:
-        t0 = time.perf_counter()
-        pipe = _build_pipeline(name, seed=seed)
-        cv_scores = cross_val_score(pipe, x_train, y_train, cv=cv, groups=g_train, scoring="f1_macro")
-        pipe.fit(x_train, y_train)
-        preds = pipe.predict(x_test)
-        elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 1)
+    def _eval_fold_clf(args: tuple[str, int, Any, np.ndarray, Any, np.ndarray]) -> float:
+        m_name, m_seed, x_tr_f, y_tr_f, x_va_f, y_va_f = args
+        clf_f = _build_classifier(m_name, seed=m_seed)
+        clf_f.fit(x_tr_f, y_tr_f)
+        preds_f = clf_f.predict(x_va_f)
+        return float(f1_score(y_va_f, preds_f, average="macro", zero_division=0))
 
-        acc = float(accuracy_score(y_test, preds))
-        macro_f1 = float(f1_score(y_test, preds, average="macro", zero_division=0))
-        cv_mean = float(np.mean(cv_scores))
+    with ThreadPoolExecutor(max_workers=5) as pool:
+        for name in candidates:
+            t0 = time.perf_counter()
+            cv_f1_list = list(
+                pool.map(
+                    _eval_fold_clf,
+                    [(name, seed, x_tr_f, y_tr_f, x_va_f, y_va_f) for x_tr_f, y_tr_f, x_va_f, y_va_f in fold_matrices],
+                )
+            )
+            clf = _build_classifier(name, seed=seed)
+            clf.fit(x_train_full, y_train)
+            preds = clf.predict(x_test_full)
+            elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 1)
 
-        benchmarks.append(
-            {
-                "name": name,
-                "accuracy": round(acc, 4),
-                "macro_f1": round(macro_f1, 4),
-                "cv_f1_mean": round(cv_mean, 4),
-                "train_time_ms": elapsed_ms,
-                "is_selected": False,
-            }
-        )
-        score_key = (macro_f1, cv_mean)
-        if score_key > best_score_key:
-            best_score_key = score_key
-            best_name = name
-            best_pipe = pipe
-            best_preds = preds
+            acc = float(accuracy_score(y_test, preds))
+            macro_f1 = float(f1_score(y_test, preds, average="macro", zero_division=0))
+            cv_mean = float(np.mean(cv_f1_list))
 
-    assert best_pipe is not None and best_preds is not None
+            benchmarks.append(
+                {
+                    "name": name,
+                    "accuracy": round(acc, 4),
+                    "macro_f1": round(macro_f1, 4),
+                    "cv_f1_mean": round(cv_mean, 4),
+                    "train_time_ms": elapsed_ms,
+                    "is_selected": False,
+                }
+            )
+            score_key = (macro_f1, cv_mean)
+            if score_key > best_score_key:
+                best_score_key = score_key
+                best_name = name
+                best_clf = clf
+                best_preds = preds
+
+    assert best_clf is not None and best_preds is not None
+    best_pipe = Pipeline([("features", full_features), ("classifier", best_clf)])
     for b in benchmarks:
         b["is_selected"] = b["name"] == best_name
 
@@ -1816,9 +1992,9 @@ def train_and_save_intent_model(
     selected_bench = next(b for b in benchmarks if b["is_selected"])
 
     metrics: dict[str, Any] = {
-        "model_version": "v8.2.0-pando-nlp-pro",
+        "model_version": "v8.4.0-pando-nlp-pro",
         "selected_model": best_name,
-        "feature_pipeline": "FeatureUnion(Word TF-IDF 1–3g + Char-wb TF-IDF 3–5g, Dual Accented/Unaccented/Teencode)",
+        "feature_pipeline": "VN Slang Normalizer V8.4 + FeatureUnion(Word TF-IDF 1–3g + Char-wb TF-IDF 3–5g, Dual Accented/Unaccented)",
         "split_strategy": "GroupShuffleSplit 80/20 + 5-Fold GroupKFold (0 Data Leakage)",
         "trained_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "seed": seed,
@@ -1860,7 +2036,7 @@ def train_and_save_intent_model(
         "labels": INTENT_LABELS,
         "metrics": metrics,
     }
-    joblib.dump(bundle, INTENT_BUNDLE_PATH, compress=3)
+    joblib.dump(bundle, INTENT_BUNDLE_PATH, compress=1)
     INTENT_METRICS_PATH.write_text(json.dumps(metrics, ensure_ascii=False, indent=2), encoding="utf-8")
 
     with _MODEL_LOCK:
@@ -1918,8 +2094,9 @@ def predict_intent(
     bundle = ensure_intent_model_loaded()
     pipe: Pipeline = bundle["pipeline"]
     clean_msg = (message or "").strip()
+    norm_slang = normalize_vietnamese_slang(clean_msg)
     norm_input = normalize_vi_for_intent(clean_msg)
-    plain = strip_vi_accents(clean_msg.lower())
+    plain = strip_vi_accents(norm_slang.lower())
     route = (current_route or "").strip().lower()
 
     probs = pipe.predict_proba([norm_input])[0]
