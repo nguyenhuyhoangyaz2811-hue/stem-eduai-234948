@@ -360,11 +360,12 @@ class TutorService:
         recent_history = TutorService.get_history(current_user, limit=10)
         memory = tutor_agent.resolve_conversation_memory(recent_history)
         slots = tutor_slot_extractor.extract_slots(clean_msg)
-        intent_res = tutor_intent_trainer.predict_intent(
+        raw_intent_res = tutor_intent_trainer.predict_intent(
             clean_msg,
             current_route=clean_route,
             has_prior_context=memory["has_memory"],
         )
+        intent_res = tutor_agent.disambiguate_intent_with_slots(clean_msg, raw_intent_res, slots)
         ctx = tutor_agent.build_live_tutor_context(current_user)
 
         def _create_plan_bridge(days: int, focus: str) -> dict[str, Any]:

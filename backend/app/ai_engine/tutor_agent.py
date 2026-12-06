@@ -1110,6 +1110,345 @@ TEACHER_INTENTS: frozenset[str] = frozenset(
     }
 )
 
+_NEGATION_FATIGUE_RAW_CUES: tuple[str, ...] = (
+    "chán",
+    "lười",
+    "mệt",
+    "nản",
+    "ngán",
+    "buồn ngủ",
+    "mất tập trung",
+    "áp lực",
+    "động viên",
+    "cổ vũ",
+    "an ủi",
+    "bỏ cuộc",
+    "kiệt sức",
+    "trì hoãn",
+    "tự ti",
+    "không muốn",
+    "chẳng muốn",
+    "chả muốn",
+    "không học nổi",
+    "học không vào",
+)
+
+_NEGATION_FATIGUE_PLAIN_CUES: tuple[str, ...] = (
+    "khong muon",
+    "ko muon",
+    "k muon",
+    "chang muon",
+    "cha muon",
+    "khong hoc noi",
+    "hoc khong vao",
+    "luoi",
+    "buon ngu",
+    "mat tap trung",
+    "stress",
+    "ap luc",
+    "pomodoro",
+    "dong vien",
+    "co vu",
+    "an ui",
+    "ngu gat",
+    "kiet suc",
+    "burnout",
+    "bo cuoc",
+    "tri hoan",
+    "tut mood",
+    "tut nang luong",
+    "tut hung",
+    "ngan ngam",
+    "kho nho",
+    "quen sach",
+)
+
+_CODING_ENGLISH_PLAIN_CUES: tuple[str, ...] = (
+    "python",
+    "c++",
+    "cpp",
+    "java",
+    "html",
+    "css",
+    "code",
+    "coding",
+    "lap trinh",
+    "tieng anh",
+    "english",
+    "ielts",
+    "toeic",
+    "vstep",
+    "cambridge",
+    "luyen noi",
+    "luyen viet",
+    "speaking",
+    "writing",
+    "mat goc",
+)
+
+_LEARNING_AFFIRMATIVE_PLAIN_CUES: tuple[str, ...] = (
+    "muon hoc",
+    "hoc bai",
+    "xem bai",
+    "day tui",
+    "day minh",
+    "day em",
+    "bat dau hoc",
+    "vao hoc",
+    "cho tui hoc",
+    "cho minh hoc",
+    "cho em hoc",
+    "co bai gi",
+    "bai giang",
+    "tim bai",
+    "on bai",
+    "mo bai",
+)
+
+
+def _has_fatigue_or_negation(raw_message: str, plain_message: str) -> bool:
+    """Kiểm tra chặt xem câu có tín hiệu phủ định muốn học / mệt mỏi / chán nản / cần động viên hay không."""
+    low = (raw_message or "").lower()
+    if any(c in low for c in _NEGATION_FATIGUE_RAW_CUES):
+        return True
+    if any(c in plain_message for c in _NEGATION_FATIGUE_PLAIN_CUES):
+        return True
+    # Bắt "chan" / "met" / "nan" / "ngan" không dấu theo ngữ cảnh để tránh nhầm "chân trời", "mét", "ngắn"
+    if re.search(r"\b(?:chan|met|nan|ngan)\s+(?:hoc|qua|moi|roi|lam|ghe|nan|doi|mon|bai)\b", plain_message):
+        return True
+    if re.search(r"\b(?:hoc|mon|bai)\b.*\b(?:chan|nan|met)\s+(?:qua|roi|lam)\b", plain_message):
+        return True
+    return False
+
+
+def disambiguate_intent_with_slots(
+    message: str,
+    intent_res: dict[str, Any],
+    slots: dict[str, Any],
+) -> dict[str, Any]:
+    """
+    Tầng Phân giải Ngữ nghĩa theo Slot (V8.3.1 — Slot-Aware Disambiguation):
+    1. Chống nhầm `FOCUS_MOTIVATION` khi câu KHÔNG có tín hiệu mệt/chán/phủ định nhưng nêu rõ môn học hoặc muốn học.
+    2. Bảo vệ câu độ tin cậy thấp (< 0.60) khi có `slots.subject_code` và ý định học rõ ràng.
+    """
+    from app.ai_engine import tutor_intent_trainer
+
+    raw = (message or "").strip()
+    plain = strip_vi_accents(raw.lower())
+    orig_intent = str(intent_res.get("intent") or "GREETING_META")
+    conf = float(intent_res.get("confidence") or 0.0)
+    subj_code = slots.get("subject_code")
+
+    has_neg_fatigue = _has_fatigue_or_negation(raw, plain)
+    is_coding_eng = bool(
+        (subj_code and (subj_code.startswith("CODING_") or subj_code == "ENGLISH"))
+        or any(k in plain for k in _CODING_ENGLISH_PLAIN_CUES)
+    )
+    has_learn_cue = any(k in plain for k in _LEARNING_AFFIRMATIVE_PLAIN_CUES) or bool(
+        re.search(r"\b(?:hoc|on|day|xem|tim|bai)\b", plain)
+    )
+
+    new_intent: Optional[str] = None
+    reason_vi = ""
+
+    # Quy tắc 1: Chống bẫy phủ định nhầm FOCUS_MOTIVATION trên câu khẳng định muốn học
+    if orig_intent == "FOCUS_MOTIVATION" and not has_neg_fatigue:
+        if is_coding_eng:
+            new_intent = "CODING_ENGLISH_COACH"
+            reason_vi = "Không có tín hiệu mệt/phủ định, phát hiện môn Lập trình/Tiếng Anh"
+        elif subj_code or has_learn_cue:
+            new_intent = "LESSON_CONCEPT_QA"
+            reason_vi = "Không có tín hiệu mệt/phủ định, phát hiện yêu cầu học môn STEM"
+
+    # Quy tắc 2: Bảo vệ độ tin cậy thấp (< 0.60) khi có thực thể môn học + ý định học
+    elif (
+        conf < 0.60
+        and subj_code
+        and not has_neg_fatigue
+        and orig_intent not in TEACHER_INTENTS
+        and orig_intent not in ("STUDY_PLAN_CREATE", "QUIZ_ME_PRACTICE", "COMPARE_DEEP_DIVE", "QUICK_ACTION_TOOL")
+    ):
+        if is_coding_eng and orig_intent != "CODING_ENGLISH_COACH":
+            new_intent = "CODING_ENGLISH_COACH"
+            reason_vi = "Độ tin cậy thấp (<60%), định tuyến theo thực thể Lập trình/Tiếng Anh"
+        elif has_learn_cue and orig_intent != "LESSON_CONCEPT_QA":
+            new_intent = "LESSON_CONCEPT_QA"
+            reason_vi = "Độ tin cậy thấp (<60%), định tuyến theo thực thể môn học STEM"
+
+    if not new_intent or new_intent == orig_intent:
+        return intent_res
+
+    meta = tutor_intent_trainer.INTENT_META_VI.get(new_intent, {"label_vi": new_intent})
+    return {
+        **intent_res,
+        "intent": new_intent,
+        "intent_label_vi": meta["label_vi"],
+        "confidence": round(max(conf, 0.86), 4),
+        "disambiguated_from": orig_intent,
+        "disambiguation_reason": reason_vi,
+    }
+
+
+def _is_subject_launch_query(message: str, slots: dict[str, Any]) -> bool:
+    """Phát hiện câu yêu cầu mở bài / bắt đầu học cả 1 môn STEM cụ thể (VD: 'tui muốn học toán', 'học vật lý lớp 10')."""
+    if not slots.get("discipline_code"):
+        return False
+    plain = strip_vi_accents((message or "").strip().lower())
+    specific_concept_cues = (
+        "la gi",
+        "cong thuc",
+        "phat bieu",
+        "giai thich",
+        "quy tac",
+        "dinh luat",
+        "dinh ly",
+        "co che",
+        "phuong trinh",
+        "thang do",
+        "khai niem",
+        "ban chat",
+        "nguyen ly",
+        "hien tuong",
+        "bang chan tri",
+        "do phuc tap",
+        "tinh toan",
+        "cach tinh",
+    )
+    launch_cues = (
+        "muon hoc",
+        "vao hoc",
+        "bat dau hoc",
+        "cho tui hoc",
+        "cho minh hoc",
+        "cho em hoc",
+        "co bai gi",
+        "co nhung bai nao",
+        "xem bai",
+        "danh sach bai",
+        "day tui",
+        "day minh",
+        "day em",
+        "bai giang",
+        "mo bai",
+        "can hoc",
+    )
+    if any(k in plain for k in launch_cues) and not any(c in plain for c in ("la gi", "cong thuc", "phat bieu", "giai thich")):
+        return True
+    words = plain.split()
+    if len(words) <= 7 and not any(c in plain for c in specific_concept_cues):
+        if re.search(r"\b(?:hoc|on|day|xem|mo|tim)\b", plain):
+            return True
+    return False
+
+
+def _build_subject_launcher_payload(
+    *,
+    ctx: dict[str, Any],
+    slots: dict[str, Any],
+) -> Optional[dict[str, Any]]:
+    """Truy vấn SQLite lấy 4 bài học 5E, 2 Phòng Lab Canvas & 2 Đề kiểm tra 2025 thật của đúng môn học."""
+    disc_code = slots.get("discipline_code")
+    if not disc_code:
+        return None
+    uid = int(ctx["user_id"])
+    target_grade = int(slots.get("grade_level") or ctx.get("grade_level") or 10)
+    subject_vi = slots.get("subject_label_vi") or disc_code
+
+    lessons = BaseRepository.fetch_all(
+        """
+        SELECT l.lesson_id, l.title, t.grade_level, t.title AS topic_title,
+               COALESCE(lp.is_completed, 0) AS is_completed
+        FROM lessons l
+        JOIN topics t ON t.topic_id = l.topic_id
+        JOIN disciplines d ON d.discipline_id = t.discipline_id
+        LEFT JOIN lesson_progress lp ON lp.lesson_id = l.lesson_id AND lp.user_id = ?
+        WHERE d.code = ?
+        ORDER BY
+            CASE WHEN t.grade_level = ? THEN 0 ELSE 1 END ASC,
+            COALESCE(lp.is_completed, 0) ASC,
+            ABS(COALESCE(t.grade_level, 10) - ?) ASC,
+            l.lesson_id ASC
+        LIMIT 4
+        """,
+        (uid, disc_code, target_grade, target_grade),
+    )
+    if not lessons:
+        return None
+
+    sims = BaseRepository.fetch_all(
+        """
+        SELECT sim.sim_id, sim.title
+        FROM simulations sim
+        JOIN lessons l ON l.lesson_id = sim.lesson_id
+        JOIN topics t ON t.topic_id = l.topic_id
+        JOIN disciplines d ON d.discipline_id = t.discipline_id
+        WHERE d.code = ?
+        ORDER BY
+            CASE WHEN t.grade_level = ? THEN 0 ELSE 1 END ASC,
+            sim.sim_id ASC
+        LIMIT 2
+        """,
+        (disc_code, target_grade),
+    )
+    quizzes = BaseRepository.fetch_all(
+        """
+        SELECT q.quiz_id, q.title, t.grade_level
+        FROM quizzes q
+        JOIN lessons l ON l.lesson_id = q.lesson_id
+        JOIN topics t ON t.topic_id = l.topic_id
+        JOIN disciplines d ON d.discipline_id = t.discipline_id
+        WHERE d.code = ?
+        ORDER BY
+            CASE WHEN t.grade_level = ? THEN 0 ELSE 1 END ASC,
+            q.quiz_id ASC
+        LIMIT 2
+        """,
+        (disc_code, target_grade),
+    )
+
+    lesson_lines = "\n".join(
+        f"{i}. **{r['title']}** *(Lớp {r['grade_level']} · {'Đã hoàn thành' if r['is_completed'] else 'Chưa học — ưu tiên'})*"
+        for i, r in enumerate(lessons, start=1)
+    )
+    sim_block = (
+        "\n\n**Phòng Thí nghiệm Ảo Canvas 60 FPS liên kết:**\n"
+        + "\n".join(f"- **{s['title']}**" for s in sims)
+        if sims
+        else ""
+    )
+    quiz_block = (
+        "\n\n**Đề kiểm tra chuẩn 2025 luyện tập:**\n"
+        + "\n".join(f"- **{q['title']}** *(Lớp {q['grade_level']})*" for q in quizzes)
+        if quizzes
+        else ""
+    )
+
+    grade_note = f" (ưu tiên Khối {target_grade})" if slots.get("grade_level") else f" (gợi ý theo Lớp {target_grade} của bạn)"
+    draft = (
+        f"### Tuyệt vời! Pando mở ngay lộ trình **{subject_vi}**{grade_note} cho {ctx['full_name']} nè!\n\n"
+        f"**Bài học 5E gợi ý bắt đầu ngay:**\n{lesson_lines}"
+        f"{sim_block}"
+        f"{quiz_block}\n\n"
+        "Bạn có thể bấm trực tiếp vào bài học bên dưới để vào học ngay, hoặc nhắn *\"Đố mình 1 câu "
+        f"{subject_vi}\"* để khởi động Mini-Quiz (+10 XP)!"
+    )
+
+    links: list[dict[str, str]] = [
+        {"label": f"Học ngay: {lessons[0]['title'][:32]}", "route": f"/lessons/{lessons[0]['lesson_id']}"},
+    ]
+    if sims:
+        links.append({"label": f"Mở Lab: {sims[0]['title'][:28]}", "route": f"/simulations/{sims[0]['sim_id']}"})
+    if quizzes:
+        links.append({"label": f"Làm đề {subject_vi}", "route": "/quizzes"})
+    else:
+        links.append({"label": f"Xem đủ bài {subject_vi}", "route": "/curriculum"})
+
+    return {
+        "draft": draft,
+        "action_links": links,
+        "top_lesson_title": lessons[0]["title"],
+    }
+
 
 def _resolve_teacher_classroom(
     ctx: dict[str, Any],
@@ -1736,80 +2075,97 @@ def synthesize_tutor_reply(
         for m in matched_mods:
             action_links.append({"label": f"Mở {m['title'].split('(')[0].strip()}", "route": m["route"]})
 
-    # 2. GIẢI ĐÁP KIẾN THỨC & BÀI HỌC (HYBRID DENSE-SPARSE CHUNKED RAG)
+    # 2. GIẢI ĐÁP KIẾN THỨC & BÀI HỌC (SUBJECT LEARNING LAUNCHER + HYBRID DENSE-SPARSE CHUNKED RAG)
     elif intent == "LESSON_CONCEPT_QA":
-        pando_mood = "thinking"
         route_ctx = load_route_content_context(current_route)
-        rag_query = message
-        if route_ctx and len(message.split()) <= 10:
-            rag_query = f"{message} {route_ctx['title']}"
-        elif slots.get("is_followup_pronoun") and memory.get("has_memory") and memory.get("last_topic"):
-            memory_used = True
-            rag_query = f"{memory['last_topic']} {message}"
-
-        hits = rag_engine.retrieve(
-            rag_query,
-            top_k=3,
-            user_id=ctx["user_id"],
-            subject_code=effective_subject,
+        launcher = (
+            _build_subject_launcher_payload(ctx=ctx, slots=slots)
+            if _is_subject_launch_query(message, slots)
+            else None
         )
-        citations = rag_engine.format_citations(hits)
-
-        formulas: list[str] = []
-        if route_ctx and route_ctx.get("formulas"):
-            formulas.extend(route_ctx["formulas"][:2])
-        if not formulas:
-            for h in hits:
-                if h.get("formulas"):
-                    formulas.extend(h["formulas"][:2])
-                    break
-
-        formula_md = ""
-        if formulas:
-            formula_md = "\n\n**Công thức cốt lõi (KaTeX):**\n" + "\n".join(f"$${f}$$" for f in formulas[:2])
-
-        if hits:
-            primary = hits[0]
-            draft = (
-                f"### Giải đáp Hybrid RAG: {primary['title']}\n\n"
-                f"**Phân hệ:** {primary['category']} *(khớp RRF {primary['similarity_pct']}%)*\n\n"
-                f"{primary['snippet']}"
-                f"{formula_md}\n\n"
-                "Bạn có thể hỏi tiếp *\"cho ví dụ thực tế đi\"*, bấm **Lưu thành thẻ SM-2** bên dưới hoặc mở thẳng bài học gốc!"
+        if launcher:
+            pando_mood = "cheer"
+            draft = launcher["draft"]
+            action_links.extend(launcher["action_links"])
+            hits = rag_engine.retrieve(
+                f"{slots.get('subject_label_vi') or ''} {launcher['top_lesson_title']}",
+                top_k=2,
+                user_id=ctx["user_id"],
+                subject_code=effective_subject,
             )
-            action_links.append({"label": f"Mở bài: {primary['title'][:36]}", "route": primary["route"]})
-            tool_cards.append(
-                _build_quick_flashcard_tool(
-                    primary["title"],
-                    primary["snippet"],
-                    formulas,
-                    subject_code=effective_subject,
-                    subject_label_vi=primary["category"],
-                )
-            )
-        elif route_ctx:
-            draft = (
-                f"### Trọng tâm nội dung đang mở: {route_ctx['title']}\n\n"
-                f"{route_ctx['snippet']}"
-                f"{formula_md}\n\n"
-                "Nếu bạn muốn Pando cho ví dụ thực tế hoặc ra 1 câu đố kiểm tra kiến thức này, cứ nhắn ngay nhé!"
-            )
-            action_links.append({"label": "Mở bài học chi tiết", "route": route_ctx["route"]})
-            tool_cards.append(
-                _build_quick_flashcard_tool(
-                    route_ctx["title"],
-                    route_ctx["snippet"],
-                    formulas,
-                    subject_code=effective_subject,
-                    subject_label_vi=route_ctx["category"],
-                )
-            )
+            citations = rag_engine.format_citations(hits)
         else:
-            draft = (
-                "Pando đã tra cứu Hybrid RAG (426 đoạn tri thức) nhưng chưa thấy khái niệm trùng khớp cao với câu hỏi này. "
-                "Bạn hãy nêu rõ tên **định luật, công thức hoặc môn học** (ví dụ: *Định luật Ôm*, *Bảng Punnett*, *Con trỏ C*, *Câu điều kiện loại 2*) nhé!"
+            pando_mood = "thinking"
+            rag_query = message
+            if route_ctx and len(message.split()) <= 10:
+                rag_query = f"{message} {route_ctx['title']}"
+            elif slots.get("is_followup_pronoun") and memory.get("has_memory") and memory.get("last_topic"):
+                memory_used = True
+                rag_query = f"{memory['last_topic']} {message}"
+
+            hits = rag_engine.retrieve(
+                rag_query,
+                top_k=3,
+                user_id=ctx["user_id"],
+                subject_code=effective_subject,
             )
-            action_links.append({"label": "Khám phá 8 Môn học 5E", "route": "/curriculum"})
+            citations = rag_engine.format_citations(hits)
+
+            formulas: list[str] = []
+            if route_ctx and route_ctx.get("formulas"):
+                formulas.extend(route_ctx["formulas"][:2])
+            if not formulas:
+                for h in hits:
+                    if h.get("formulas"):
+                        formulas.extend(h["formulas"][:2])
+                        break
+
+            formula_md = ""
+            if formulas:
+                formula_md = "\n\n**Công thức cốt lõi (KaTeX):**\n" + "\n".join(f"$${f}$$" for f in formulas[:2])
+
+            if hits:
+                primary = hits[0]
+                draft = (
+                    f"### Giải đáp Hybrid RAG: {primary['title']}\n\n"
+                    f"**Phân hệ:** {primary['category']} *(khớp RRF {primary['similarity_pct']}%)*\n\n"
+                    f"{primary['snippet']}"
+                    f"{formula_md}\n\n"
+                    "Bạn có thể hỏi tiếp *\"cho ví dụ thực tế đi\"*, bấm **Lưu thành thẻ SM-2** bên dưới hoặc mở thẳng bài học gốc!"
+                )
+                action_links.append({"label": f"Mở bài: {primary['title'][:36]}", "route": primary["route"]})
+                tool_cards.append(
+                    _build_quick_flashcard_tool(
+                        primary["title"],
+                        primary["snippet"],
+                        formulas,
+                        subject_code=effective_subject,
+                        subject_label_vi=primary["category"],
+                    )
+                )
+            elif route_ctx:
+                draft = (
+                    f"### Trọng tâm nội dung đang mở: {route_ctx['title']}\n\n"
+                    f"{route_ctx['snippet']}"
+                    f"{formula_md}\n\n"
+                    "Nếu bạn muốn Pando cho ví dụ thực tế hoặc ra 1 câu đố kiểm tra kiến thức này, cứ nhắn ngay nhé!"
+                )
+                action_links.append({"label": "Mở bài học chi tiết", "route": route_ctx["route"]})
+                tool_cards.append(
+                    _build_quick_flashcard_tool(
+                        route_ctx["title"],
+                        route_ctx["snippet"],
+                        formulas,
+                        subject_code=effective_subject,
+                        subject_label_vi=route_ctx["category"],
+                    )
+                )
+            else:
+                draft = (
+                    "Pando đã tra cứu Hybrid RAG (426 đoạn tri thức) nhưng chưa thấy khái niệm trùng khớp cao với câu hỏi này. "
+                    "Bạn hãy nêu rõ tên **định luật, công thức hoặc môn học** (ví dụ: *Định luật Ôm*, *Bảng Punnett*, *Con trỏ C*, *Câu điều kiện loại 2*) nhé!"
+                )
+                action_links.append({"label": "Khám phá 8 Môn học 5E", "route": "/curriculum"})
 
     # 3. ĐỐ VUI & MINI-QUIZ TƯƠNG TÁC NGAY TRONG CHAT (V8.2)
     elif intent == "QUIZ_ME_PRACTICE":
@@ -2220,6 +2576,8 @@ def synthesize_tutor_reply(
         "intent": intent,
         "intent_label_vi": intent_label_vi,
         "confidence": float(intent_res["confidence"]),
+        "disambiguated_from": intent_res.get("disambiguated_from"),
+        "disambiguation_reason": intent_res.get("disambiguation_reason"),
         "extracted_slots": slots,
         "memory_used": memory_used,
         "memory_topic": memory.get("last_topic") if memory_used else None,

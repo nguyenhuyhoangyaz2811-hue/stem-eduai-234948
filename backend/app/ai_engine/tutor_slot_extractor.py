@@ -115,16 +115,20 @@ def extract_slots(message: str) -> dict[str, Any]:
         if subject_code:
             break
 
-    # Xử lý ngắn gọn "lý" / "hóa" / "sinh" / "toán" khi có ngữ cảnh môn học
+    # Xử lý ngắn gọn "lý" / "hóa" / "sinh" / "toán" / "điện" / "tin" khi có ngữ cảnh môn học
     if not subject_code:
-        if re.search(r"\b(?:mon|cau|de|bai|hoc|on)\s+ly\b", plain):
+        if re.search(r"\b(?:mon|cau|de|bai|hoc|on|day(?:\s+\w+){0,2}|thi\s+thu|test(?:\s+nhanh)?)\s+ly\b", plain):
             subject_code, discipline_code, subject_label_vi = "PHYSICS", "PHYSICS", "Vật lý"
-        elif re.search(r"\b(?:mon|cau|de|bai|hoc|on)\s+hoa\b", plain):
+        elif re.search(r"\b(?:mon|cau|de|bai|hoc|on|day(?:\s+\w+){0,2}|thi\s+thu|test(?:\s+nhanh)?)\s+hoa\b", plain):
             subject_code, discipline_code, subject_label_vi = "CHEMISTRY", "CHEMISTRY", "Hóa học"
-        elif re.search(r"\b(?:mon|cau|de|bai|hoc|on)\s+sinh\b", plain):
+        elif re.search(r"\b(?:mon|cau|de|bai|hoc|on|day(?:\s+\w+){0,2}|thi\s+thu|test(?:\s+nhanh)?)\s+sinh\b", plain):
             subject_code, discipline_code, subject_label_vi = "BIOLOGY", "BIOLOGY", "Sinh học"
-        elif re.search(r"\b(?:mon|cau|de|bai|hoc|on)\s+toan\b", plain):
+        elif re.search(r"\b(?:mon|cau|de|bai|hoc|on|day(?:\s+\w+){0,2}|thi\s+thu|test(?:\s+nhanh)?)\s+toan\b", plain):
             subject_code, discipline_code, subject_label_vi = "APPLIED_MATH", "APPLIED_MATH", "Toán học Ứng dụng"
+        elif re.search(r"\b(?:mon|cau|de|bai|hoc|on|day(?:\s+\w+){0,2})\s+dien\b", plain):
+            subject_code, discipline_code, subject_label_vi = "ELECTRICAL_ENG", "ELECTRICAL_ENG", "Kỹ thuật Điện – Điện tử"
+        elif re.search(r"\b(?:mon|cau|de|bai|hoc|on|day(?:\s+\w+){0,2})\s+tin\b", plain):
+            subject_code, discipline_code, subject_label_vi = "COMPUTER_SCIENCE", "COMPUTER_SCIENCE", "Tin học & Thuật toán"
 
     # 2. Khối lớp (6..12)
     grade_level: Optional[int] = None
